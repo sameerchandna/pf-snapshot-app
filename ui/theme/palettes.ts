@@ -10,13 +10,23 @@ export type ScreenPalette = {
   textSecondary: string;
 };
 
+/**
+ * Per-tab screen palettes — Urban Slate family.
+ *
+ * All tabs share the same flat neutral background and card treatment; per-tab
+ * identity comes from a muted accent drawn from the Urban Slate palette:
+ *   snapshot → slate blue · projection → warm taupe · entry → dark warm grey
+ *   whatIf → deep slate · settings → grey slate · teal → muted green-slate
+ *
+ * To re-theme the app, edit these values and ui/theme/theme.ts only.
+ */
 export const palettes = {
-  snapshot:   { bg: '#e7f5ff', accent: '#1971c2', sectionHeaderBg: '#a5d8ff', cardBg: '#ffffff', cardBorder: '#1e1e1e', text: '#1e1e1e', textSecondary: '#868e96' },
-  projection: { bg: '#f8f1ee', accent: '#f08c00', sectionHeaderBg: '#ffec99', cardBg: '#ffffff', cardBorder: '#1e1e1e', text: '#1e1e1e', textSecondary: '#868e96' },
-  entry:      { bg: '#f8f0fc', accent: '#9c36b5', sectionHeaderBg: '#eebefa', cardBg: '#ffffff', cardBorder: '#1e1e1e', text: '#1e1e1e', textSecondary: '#868e96' },
-  whatIf:     { bg: '#ebfbee', accent: '#2f9e44', sectionHeaderBg: '#b2f2bb', cardBg: '#ffffff', cardBorder: '#1e1e1e', text: '#1e1e1e', textSecondary: '#868e96' },
-  settings:   { bg: '#e9ecef', accent: '#868e96', sectionHeaderBg: '#e9ecef', cardBg: '#ffffff', cardBorder: '#1e1e1e', text: '#1e1e1e', textSecondary: '#868e96' },
-  teal:       { bg: '#e6fcf5', accent: '#0ca678', sectionHeaderBg: '#96f2d7', cardBg: '#ffffff', cardBorder: '#1e1e1e', text: '#1e1e1e', textSecondary: '#868e96' },
+  snapshot:   { bg: '#F2F0F1', accent: '#6B7C98', sectionHeaderBg: '#EBEEF3', cardBg: '#ffffff', cardBorder: '#DCD8D9', text: '#2E2A28', textSecondary: '#7B7F8A' },
+  projection: { bg: '#F2F0F1', accent: '#AB978C', sectionHeaderBg: '#F1ECE8', cardBg: '#ffffff', cardBorder: '#DCD8D9', text: '#2E2A28', textSecondary: '#7B7F8A' },
+  entry:      { bg: '#F2F0F1', accent: '#5E5653', sectionHeaderBg: '#ECE9E8', cardBg: '#ffffff', cardBorder: '#DCD8D9', text: '#2E2A28', textSecondary: '#7B7F8A' },
+  whatIf:     { bg: '#F2F0F1', accent: '#566882', sectionHeaderBg: '#E7EBF1', cardBg: '#ffffff', cardBorder: '#DCD8D9', text: '#2E2A28', textSecondary: '#7B7F8A' },
+  settings:   { bg: '#F2F0F1', accent: '#7B7F8A', sectionHeaderBg: '#ECEBED', cardBg: '#ffffff', cardBorder: '#DCD8D9', text: '#2E2A28', textSecondary: '#7B7F8A' },
+  teal:       { bg: '#F2F0F1', accent: '#5F8A6E', sectionHeaderBg: '#EDF3EF', cardBg: '#ffffff', cardBorder: '#DCD8D9', text: '#2E2A28', textSecondary: '#7B7F8A' },
 } as const;
 
 const ScreenPaletteContext = createContext<ScreenPalette>(palettes.snapshot);

@@ -1,129 +1,149 @@
 /**
  * Central theme system for UI styling.
- * 
+ *
  * This file defines light and dark theme tokens for colors, typography, radius, and shadows.
- * 
- * Light theme values match current dominant hardcoded values to preserve visuals.
- * Dark theme provides a complete palette for future dark mode support.
- * 
- * Phase 7.3: Typography, radius, and shadow tokens added (define only, not yet used).
+ *
+ * Design language: "Urban Slate" — clean, modern, professional.
+ * Palette source colours:
+ *   #E9E6E7 light grey (surfaces) · #5E5653 dark warm grey (text)
+ *   #6B7C98 slate blue (primary accent) · #7B7F8A grey slate (secondary text)
+ *   #AB978C warm taupe (secondary accent)
+ *
+ * To re-theme the app, edit the colour values here and in ui/theme/palettes.ts only —
+ * no screen or component hardcodes colours.
  */
 
-// Shared sketch typography — used by both themes (Virgil font, 4-size scale)
-const sketchTypography = {
-  // New 4-size sketch scale
-  tiny:   { fontFamily: 'Virgil', fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
-  small:  { fontFamily: 'Virgil', fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
-  medium: { fontFamily: 'Virgil', fontSize: 20, fontWeight: '400' as const, lineHeight: 26 },
-  large:  { fontFamily: 'Virgil', fontSize: 28, fontWeight: '400' as const, lineHeight: 34 },
+// System-font professional type scale — weights 400 / 600 / 700 only.
+const urbanTypography = {
+  // 4-size core scale (kept from the previous system for compatibility)
+  tiny:   { fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
+  small:  { fontSize: 14, fontWeight: '400' as const, lineHeight: 20 },
+  medium: { fontSize: 17, fontWeight: '600' as const, lineHeight: 22 },
+  large:  { fontSize: 24, fontWeight: '700' as const, lineHeight: 30 },
 
-  // Aliases mapping old tokens → new sketch sizes (for migration)
-  caption:      { fontFamily: 'Virgil', fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
-  bodySmall:    { fontFamily: 'Virgil', fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
-  label:        { fontFamily: 'Virgil', fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
-  groupTitle:   { fontFamily: 'Virgil', fontSize: 12, fontWeight: '400' as const, lineHeight: 16, letterSpacing: 0.6 },
-  body:         { fontFamily: 'Virgil', fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
-  bodyMedium:   { fontFamily: 'Virgil', fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
-  bodyLarge:    { fontFamily: 'Virgil', fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
-  input:        { fontFamily: 'Virgil', fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
-  button:       { fontFamily: 'Virgil', fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
-  header:       { fontFamily: 'Virgil', fontSize: 20, fontWeight: '400' as const, lineHeight: 26 },
-  sectionTitle: { fontFamily: 'Virgil', fontSize: 20, fontWeight: '400' as const, lineHeight: 26 },
-  value:        { fontFamily: 'Virgil', fontSize: 20, fontWeight: '400' as const, lineHeight: 26 },
-  valueSmall:   { fontFamily: 'Virgil', fontSize: 20, fontWeight: '400' as const, lineHeight: 26 },
-  valueLarge:   { fontFamily: 'Virgil', fontSize: 28, fontWeight: '400' as const, lineHeight: 34 },
-  valueHero:    { fontFamily: 'Virgil', fontSize: 28, fontWeight: '400' as const, lineHeight: 34 },
+  // Semantic tokens
+  caption:      { fontSize: 12, fontWeight: '400' as const, lineHeight: 16 },
+  bodySmall:    { fontSize: 13, fontWeight: '400' as const, lineHeight: 18 },
+  label:        { fontSize: 13, fontWeight: '600' as const, lineHeight: 18 },
+  groupTitle:   { fontSize: 12, fontWeight: '600' as const, lineHeight: 16, letterSpacing: 0.6 },
+  body:         { fontSize: 15, fontWeight: '400' as const, lineHeight: 20 },
+  bodyMedium:   { fontSize: 15, fontWeight: '400' as const, lineHeight: 20 },
+  bodyLarge:    { fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
+  input:        { fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },
+  button:       { fontSize: 15, fontWeight: '600' as const, lineHeight: 20 },
+  header:       { fontSize: 20, fontWeight: '700' as const, lineHeight: 25, letterSpacing: -0.3 },
+  sectionTitle: { fontSize: 17, fontWeight: '600' as const, lineHeight: 22 },
+  value:        { fontSize: 17, fontWeight: '600' as const, lineHeight: 22 },
+  valueSmall:   { fontSize: 15, fontWeight: '600' as const, lineHeight: 20 },
+  valueLarge:   { fontSize: 22, fontWeight: '700' as const, lineHeight: 28, letterSpacing: -0.3 },
+  valueHero:    { fontSize: 30, fontWeight: '700' as const, lineHeight: 36, letterSpacing: -0.5 },
 } as const;
 
-const sketchShadows = { none: {}, small: {}, medium: {} } as const;
+const urbanShadows = {
+  none: {},
+  small: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  medium: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+} as const;
 
 export const lightTheme = {
   colors: {
     brand: {
-      primary: '#2F5BEA',
-      primaryPressed: '#254EDB', // Darker shade of primary for pressed/active states
-      tint: '#e8f0ff', // Light blue tint for active states and highlights
-      onPrimary: '#ffffff', // Content color used on top of brand.primary surfaces (icons, checkmarks, labels)
+      primary: '#6B7C98',        // Urban Slate blue
+      primaryPressed: '#566882', // Darker slate for pressed/active states
+      tint: '#EBEEF3',           // Slate tint for active states and highlights
+      onPrimary: '#ffffff',      // Content colour on top of brand.primary surfaces
     },
     text: {
-      primary: '#000',
-      secondary: '#666',
-      tertiary: '#333', // Used for #333 and #444 mappings
-      subtle: '#777',   // Mid-tone text between secondary and muted
-      muted: '#888',
-      disabled: '#aaa', // Used in ScreenHeader subtitleFootnote
+      primary: '#2E2A28',
+      secondary: '#5E5653',
+      tertiary: '#46403D',
+      subtle: '#7B7F8A',
+      muted: '#9A9491',
+      disabled: '#BDB8B5',
     },
     bg: {
-      app: '#F7F6F2',
-      card: '#fff',
-      subtle: '#fafafa',
-      input: '#fbfbfb', // Interactive input surface - subtly darker than card, softer tone
-      cardGradientTop: '#fff', // Derived from bg.card (same value for subtle gradient start)
-      cardGradientBottom: '#f8f8f8', // Derived from bg.subtle, slightly darker than card for subtle gradient end
-      subtlePressed: '#eaeaea', // Pressed state for subtle/secondary interactive surfaces
+      app: '#F2F0F1',            // Lightened #E9E6E7 — flat app background
+      card: '#ffffff',
+      subtle: '#F7F5F6',
+      input: '#FAF9F9',          // Interactive input surface — subtly warmer than card
+      cardGradientTop: '#ffffff',
+      cardGradientBottom: '#F9F8F8',
+      subtlePressed: '#E9E6E7',  // Pressed state for subtle/secondary interactive surfaces
     },
     border: {
-      default: '#e0e0e0',
-      subtle: '#f0f0f0',
-      muted: 'rgba(240, 240, 240, 0.35)', // Very subtle border for reduced visual noise (~35% opacity)
-      separator: 'rgba(60, 60, 67, 0.29)', // Apple-standard separator color for grouped lists
+      default: '#DCD8D9',
+      subtle: '#E9E6E7',
+      muted: 'rgba(123, 127, 138, 0.16)', // Very subtle border for reduced visual noise
+      separator: 'rgba(94, 86, 83, 0.22)', // Separator colour for grouped lists
     },
     semantic: {
-      error: '#dc2626',
-      errorText: '#8a1f1f',
-      errorBg: '#fff5f5',
-      errorBorder: '#ffd6d6',
-      warning: '#f59e0b',
-      warningBg: '#fff7db',
-      warningText: '#5a4b1b',
-      success: '#22c55e',
-      successText: '#2d8659',
-      successBg: '#eaf7ee',
-      successBorder: '#d0e8d6',
-      info: '#5B8DEF', // Muted brand blue for informational content
-      infoText: '#5B8DEF', // Muted brand blue for informational text (scenario deltas, muted values)
+      error: '#B04A4A',
+      errorText: '#8A3B3B',
+      errorBg: '#F7EDED',
+      errorBorder: '#E7D2D2',
+      warning: '#B08447',
+      warningBg: '#F6F0E4',
+      warningText: '#6E5426',
+      success: '#5F8A6E',
+      successText: '#43705A',
+      successBg: '#EDF3EF',
+      successBorder: '#D3E1D8',
+      info: '#6B7C98',     // Slate blue for informational content
+      infoText: '#6B7C98', // Slate blue for informational text (scenario deltas, muted values)
     },
     domain: {
-      asset: '#5A8A5A',
-      liability: '#B85A5A',
+      asset: '#5F8A6E',     // Muted green, harmonised with Urban Slate
+      liability: '#B06A62', // Muted terracotta red
     },
     chart: {
-      netWorthFill: '#999999', // Neutral grey, no hue
-      markerLine: '#888888', // Muted grey for age reference line
+      netWorthFill: '#7B7F8A', // Grey slate
+      markerLine: '#9A9DA6',   // Muted grey slate for age reference line
     },
     overlay: {
-      scrim25: 'rgba(0,0,0,0.25)',
-      scrim40: 'rgba(0,0,0,0.4)',
-      scrim50: 'rgba(0,0,0,0.5)',
-      heroNumberGlow: 'rgba(47, 91, 234, 0.12)', // Derived from brand.primary (#2F5BEA) at 12% opacity for subtle glow
+      scrim25: 'rgba(46,42,40,0.25)',
+      scrim40: 'rgba(46,42,40,0.4)',
+      scrim50: 'rgba(46,42,40,0.5)',
+      heroNumberGlow: 'rgba(107, 124, 152, 0.14)', // brand.primary at 14% for subtle glow
     },
     shadow: {
-      color: '#000', // Canonical shadow color — use instead of hardcoding '#000' in shadow styles
+      color: '#000', // Canonical shadow colour — use instead of hardcoding '#000'
     },
     actions: {
       edit: {
-        bg: 'rgba(0,0,0,0.04)',
-        bgPressed: 'rgba(0,0,0,0.08)', // 2× alpha for pressed feedback
-        icon: '#000', // Matches text.primary
+        bg: 'rgba(94,86,83,0.06)',
+        bgPressed: 'rgba(94,86,83,0.12)', // 2× alpha for pressed feedback
+        icon: '#2E2A28', // Matches text.primary
       },
       delete: {
-        bg: 'rgba(255,59,48,0.12)',
-        bgPressed: 'rgba(255,59,48,0.22)', // +0.1 alpha for pressed feedback
-        icon: '#FF3B30',
+        bg: 'rgba(176,74,74,0.10)',
+        bgPressed: 'rgba(176,74,74,0.20)', // +0.1 alpha for pressed feedback
+        icon: '#B04A4A',
       },
     },
     whatif: {
-      sage:       { cardBg: '#EDF5ED', cardBgPressed: '#DCF0DC', iconBg: '#CEEACE', title: '#254A25', body: '#4A7A4A' },
-      teal:       { cardBg: '#EDF5F5', cardBgPressed: '#D0EBEB', iconBg: '#C0E0E0', title: '#1A4A4A', body: '#3A7070' },
-      rose:       { cardBg: '#F5EDEE', cardBgPressed: '#EDD8DA', iconBg: '#EDD0D2', title: '#5E2830', body: '#8A5058' },
-      amber:      { cardBg: '#FBF5EC', cardBgPressed: '#F2E2C6', iconBg: '#F5DEBC', title: '#5A3800', body: '#8A6020' },
-      periwinkle: { cardBg: '#EDF0FC', cardBgPressed: '#D8DFF8', iconBg: '#C8D4F4', title: '#1A3478', body: '#4060A8' },
-      lavender:   { cardBg: '#F1EDFC', cardBgPressed: '#E0D4F5', iconBg: '#D8CCF4', title: '#321878', body: '#6048A8' },
-      mint:       { cardBg: '#EDFAF2', cardBgPressed: '#D0F0DE', iconBg: '#C0EDD4', title: '#1A4A30', body: '#3A7A50' },
-      grey:       { cardBg: '#F1F1F5', cardBgPressed: '#E4E4EC', iconBg: '#E4E4EA', title: '#BBBBCC', body: '#CCCCDD' },
+      sage:       { cardBg: '#ECEFEA', cardBgPressed: '#DFE5DB', iconBg: '#D8DFD2', title: '#44523F', body: '#6C7A66' },
+      teal:       { cardBg: '#E9EFEF', cardBgPressed: '#DBE6E6', iconBg: '#D1DEDE', title: '#3D5252', body: '#657878' },
+      rose:       { cardBg: '#F1ECEC', cardBgPressed: '#E8DEDE', iconBg: '#E0D3D3', title: '#5A4444', body: '#7E6666' },
+      amber:      { cardBg: '#F2EFE9', cardBgPressed: '#EAE3D7', iconBg: '#E2D9C8', title: '#5C4F35', body: '#7F7155' },
+      periwinkle: { cardBg: '#EBEEF3', cardBgPressed: '#DEE3EB', iconBg: '#D3DAE6', title: '#3E4C63', body: '#66748C' },
+      lavender:   { cardBg: '#EEECF2', cardBgPressed: '#E2DFEA', iconBg: '#D8D4E3', title: '#4A4260', body: '#6F6788' },
+      mint:       { cardBg: '#EAF0ED', cardBgPressed: '#DCE7E1', iconBg: '#D0DED6', title: '#3F5449', body: '#66786E' },
+      grey:       { cardBg: '#EFEEEF', cardBgPressed: '#E4E2E3', iconBg: '#DDDBDC', title: '#8E8A8B', body: '#A5A1A2' },
     },
   },
-  typography: sketchTypography,
+  typography: urbanTypography,
   radius: {
     none: 0,
     small: 4,
@@ -135,96 +155,96 @@ export const lightTheme = {
     rounded: 16,
     pill: 24,
   },
-  shadows: sketchShadows,
+  shadows: urbanShadows,
 } as const;
 
 export const darkTheme = {
   colors: {
     brand: {
-      primary: '#4C7DFF', // Brighter, more saturated blue for dark mode visibility
-      primaryPressed: '#3A6BFF', // Lighter pressed state for dark mode (pressing lightens in dark mode)
-      tint: '#1a2f5a', // Darker blue tint for dark mode active states
-      onPrimary: '#ffffff', // Content color used on top of brand.primary surfaces (icons, checkmarks, labels)
+      primary: '#8FA3C2',        // Lighter slate blue for dark mode visibility
+      primaryPressed: '#A2B3CE', // Pressing lightens in dark mode
+      tint: '#2A3547',           // Dark slate tint for active states
+      onPrimary: '#1A1B1E',      // Dark content on light-slate primary surfaces
     },
     text: {
-      primary: '#ffffff',
-      secondary: '#b3b3b3',
-      tertiary: '#cccccc',
-      subtle: '#8a8a8a',   // Mid-tone text between secondary and muted (dark mode)
-      muted: '#707070',
-      disabled: '#666666',
+      primary: '#F0EEEC',
+      secondary: '#B8B2AE',
+      tertiary: '#D0CBC7',
+      subtle: '#8D919B',
+      muted: '#75716E',
+      disabled: '#5B5754',
     },
     bg: {
-      app: '#000000',
-      card: '#1C1C1E',
-      subtle: '#2a2a2a',
-      input: '#000000', // Interactive input surface - matches bg.app in dark mode
-      cardGradientTop: '#1f1f1f', // Derived from bg.card, slightly lighter for subtle gradient start
-      cardGradientBottom: '#1a1a1a', // Derived from bg.card (same value for subtle gradient end)
-      subtlePressed: '#353535', // Pressed state for subtle/secondary interactive surfaces (dark mode)
+      app: '#1A1B1E',
+      card: '#242629',
+      subtle: '#2E3033',
+      input: '#1F2023',
+      cardGradientTop: '#26282B',
+      cardGradientBottom: '#222427',
+      subtlePressed: '#383A3E',
     },
     border: {
-      default: '#404040',
-      subtle: '#333333',
-      muted: 'rgba(51, 51, 51, 0.4)', // Very subtle border for reduced visual noise (~40% opacity, slightly higher for dark mode contrast)
-      separator: 'rgba(84, 84, 88, 0.5)', // Apple-standard separator color for grouped lists (dark mode) - reduced alpha for subtlety
+      default: '#3B3D42',
+      subtle: '#313337',
+      muted: 'rgba(141, 145, 155, 0.18)',
+      separator: 'rgba(240, 238, 236, 0.14)',
     },
     semantic: {
-      error: '#ef4444',
-      errorText: '#ffcccc',
-      errorBg: '#3d1f1f',
-      errorBorder: '#5a2d2d',
-      warning: '#f59e0b',
-      warningBg: '#3d2f00',
-      warningText: '#ffd700',
-      success: '#22c55e',
-      successText: '#4ade80',
-      successBg: '#1a3d2e',
-      successBorder: '#2d5a3d',
-      info: '#6B9DEF', // Muted brand blue for dark mode (slightly lighter for contrast)
-      infoText: '#6B9DEF', // Muted brand blue for dark mode informational text
+      error: '#C97C74',
+      errorText: '#E8BCB6',
+      errorBg: '#362524',
+      errorBorder: '#4E3432',
+      warning: '#C9A063',
+      warningBg: '#35301F',
+      warningText: '#E3C588',
+      success: '#7BA98C',
+      successText: '#9CC4AB',
+      successBg: '#24322A',
+      successBorder: '#35473C',
+      info: '#8FA3C2',
+      infoText: '#8FA3C2',
     },
     domain: {
-      asset: '#6A9A6A',
-      liability: '#C86A6A',
+      asset: '#7BA98C',
+      liability: '#C98A80',
     },
     chart: {
-      netWorthFill: '#666666', // Neutral grey for dark mode (slightly lighter for contrast)
-      markerLine: '#999999', // Muted grey for dark mode
+      netWorthFill: '#8D919B',
+      markerLine: '#75716E',
     },
     overlay: {
       scrim25: 'rgba(0,0,0,0.5)',
       scrim40: 'rgba(0,0,0,0.6)',
       scrim50: 'rgba(0,0,0,0.75)',
-      heroNumberGlow: 'rgba(76, 125, 255, 0.18)', // Derived from brand.primary (#4C7DFF) at 18% opacity for subtle glow
+      heroNumberGlow: 'rgba(143, 163, 194, 0.18)',
     },
     shadow: {
-      color: '#000', // Canonical shadow color — same in both themes
+      color: '#000',
     },
     actions: {
       edit: {
         bg: 'rgba(255,255,255,0.06)',
-        bgPressed: 'rgba(255,255,255,0.12)', // 2× alpha for pressed feedback
-        icon: '#ffffff', // Matches text.primary
+        bgPressed: 'rgba(255,255,255,0.12)',
+        icon: '#F0EEEC',
       },
       delete: {
-        bg: 'rgba(255,59,48,0.18)',
-        bgPressed: 'rgba(255,59,48,0.28)', // +0.1 alpha for pressed feedback
-        icon: '#FF453A',
+        bg: 'rgba(201,124,116,0.18)',
+        bgPressed: 'rgba(201,124,116,0.28)',
+        icon: '#C97C74',
       },
     },
     whatif: {
-      sage:       { cardBg: '#192819', cardBgPressed: '#223C22', iconBg: '#2A4A2A', title: '#7EC47E', body: '#568A56' },
-      teal:       { cardBg: '#142424', cardBgPressed: '#1E3A3A', iconBg: '#204040', title: '#70C4C4', body: '#408080' },
-      rose:       { cardBg: '#2A1618', cardBgPressed: '#3E2024', iconBg: '#4A2428', title: '#D47480', body: '#9A5058' },
-      amber:      { cardBg: '#281E10', cardBgPressed: '#3A2A18', iconBg: '#4A3418', title: '#D4A060', body: '#9A7030' },
-      periwinkle: { cardBg: '#141824', cardBgPressed: '#1E2438', iconBg: '#243060', title: '#7898EE', body: '#4A68B8' },
-      lavender:   { cardBg: '#1A1428', cardBgPressed: '#261E3C', iconBg: '#382460', title: '#9A80EE', body: '#6848B8' },
-      mint:       { cardBg: '#142820', cardBgPressed: '#1E3C2C', iconBg: '#204A34', title: '#70C490', body: '#408A58' },
-      grey:       { cardBg: '#1C1C1E', cardBgPressed: '#252528', iconBg: '#2A2A30', title: '#444444', body: '#383838' },
+      sage:       { cardBg: '#23271F', cardBgPressed: '#2D3327', iconBg: '#37402F', title: '#A9BC9D', body: '#7E9071' },
+      teal:       { cardBg: '#1F2727', cardBgPressed: '#283333', iconBg: '#304040', title: '#9BBCBC', body: '#6F8F8F' },
+      rose:       { cardBg: '#2A2222', cardBgPressed: '#362B2B', iconBg: '#423434', title: '#C7A3A3', body: '#977676' },
+      amber:      { cardBg: '#2A2620', cardBgPressed: '#363129', iconBg: '#423B30', title: '#C5B08A', body: '#95805E' },
+      periwinkle: { cardBg: '#22262D', cardBgPressed: '#2B313A', iconBg: '#343C48', title: '#A3B2CB', body: '#75849D' },
+      lavender:   { cardBg: '#26232D', cardBgPressed: '#302C3A', iconBg: '#3B3648', title: '#B0A6C7', body: '#807696' },
+      mint:       { cardBg: '#202822', cardBgPressed: '#29332C', iconBg: '#324036', title: '#9DBFA9', body: '#6F8F7C' },
+      grey:       { cardBg: '#242629', cardBgPressed: '#2D2F33', iconBg: '#37393E', title: '#8E8A8B', body: '#6D6A6B' },
     },
   },
-  typography: sketchTypography,
+  typography: urbanTypography,
   radius: {
     none: 0,
     small: 4,
@@ -236,7 +256,7 @@ export const darkTheme = {
     rounded: 16,
     pill: 24,
   },
-  shadows: sketchShadows,
+  shadows: urbanShadows,
 } as const;
 
 // Theme type that accepts both light and dark themes
@@ -252,7 +272,7 @@ export const radius = {
   small: 4,
   base: 6,
   medium: 8,
-  card: 10,   // Apple-standard card/section corner radius
+  card: 10,   // Standard card/section corner radius
   large: 12,
   modal: 14,  // Modal sheet top corner radius
   rounded: 16, // Rounded cards and bottom sheet corners
@@ -263,4 +283,4 @@ export const radius = {
  * Standalone typography tokens — same values as theme.typography, exported separately
  * so static StyleSheets (outside components) can use them without needing useTheme().
  */
-export const typography = sketchTypography;
+export const typography = urbanTypography;
