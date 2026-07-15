@@ -49,10 +49,15 @@ Theme must NOT include:
 
 ### Color Tokens
 
-**Brand Colors:**
-- `brand.primary` - Primary brand color (#2F5BEA)
-- `brand.tint` - Brand tint background (#e8f0ff) - Light blue tint for active states and highlights
+**Brand Colors ("Urban Slate" palette):**
+- `brand.primary` - Primary brand color (#6B7C98, slate blue)
+- `brand.tint` - Brand tint background (#EBEEF3) - Light slate tint for active states and highlights
 - `brand.onPrimary` - Content color used on top of brand.primary surfaces (icons, checkmarks, labels)
+
+Source palette (edit only in `ui/theme/theme.ts` and `ui/theme/palettes.ts` to re-theme):
+`#E9E6E7` light grey · `#5E5653` dark warm grey · `#6B7C98` slate blue ·
+`#7B7F8A` grey slate · `#AB978C` warm taupe. See
+`docs/plans/design-refresh-urban-slate.md` for the full rationale.
 
 **Text Colors:**
 - `text.primary` - Primary text color (highest contrast)
@@ -313,17 +318,18 @@ React Native has limitations that require some inline styles:
 
 ## Current Status
 
-- **Colors** - Complete light/dark palettes defined and in use
-- **Typography** - Tokens defined and in use across shared components and most screens; any remaining hardcoded values should be migrated when a screen is touched
-- **Radius** - Tokens defined and in use across shared components and most screens
-- **Shadows** - Tokens defined and in use across shared components and most screens
+- **Colors** - Complete light/dark "Urban Slate" palettes defined and in use across all 33 screens
+- **Typography** - System-font scale (SF Pro on iOS / Roboto on Android via RN platform default) in use everywhere; the hand-drawn "Virgil" font has been fully removed from the app (font file, expo-font dependency, and all `fontFamily: 'Virgil'` references)
+- **Radius** - Tokens defined and in use across shared components and all screens
+- **Shadows** - Real elevation shadows (`shadows.small` / `shadows.medium`) defined and in use; previously these tokens were empty placeholders
 - **Spacing/layout** - Explicitly excluded from theme (see `spacing.ts` and `layout.ts`)
-- **Shared components** - Theme-aware (SectionCard, SectionHeader, GroupHeader, ScreenHeader, EducationBox, DetailScreenShell, Icon, IconButton, Row, Divider, Button, ControlBar, ItemEditor)
-- **Screens** - Most screens migrated; treat any remaining hardcoded values as tech debt to clean up opportunistically
+- **Shared components** - Theme-aware (SectionCard, SectionHeader, GroupHeader, ScreenHeader, EducationBox, DetailScreenShell, Icon, IconButton, Row, Divider, Button, ControlBar, ItemEditor, and all `Sketch*` primitives)
+- **Screens** - All screens migrated to theme tokens; no hardcoded hex colors remain outside the documented exceptions (shadow color, geometric half-radii)
 
 ## Implementation Notes
 
 - Components use inline style overrides for theme colors while keeping `StyleSheet.create()` for static styles
-- Light theme values match current dominant hardcoded values to preserve visuals
-- Dark theme is complete and ready for use once all screens are tokenized
-- Theme hook automatically handles light/dark switching based on system preference
+- Light theme values reflect the "Urban Slate" design language (see `docs/plans/design-refresh-urban-slate.md`)
+- Dark theme is complete and ready for use once `useTheme()` is wired to respect system/manual overrides — it currently always returns the light theme (see `ui/theme/useTheme.ts`)
+- Theme hook will automatically handle light/dark switching based on system preference once enabled
+- The `Sketch*`-prefixed component names (SketchCard, SketchCircle, SketchLine, SketchBackground, SketchBranch, SketchCurvedArrow, SketchHighlight, SketchSegmentedControl) are a historical naming holdover from the original hand-drawn design — they now render clean, flat surfaces (hairline borders, soft shadows, straight lines) but keep their original names/APIs so call sites didn't need to change during the redesign

@@ -3288,7 +3288,7 @@ export default function ProjectionResultsScreen() {
                   tickLabelComponent={<VictoryLabel dy={6} />}
                   style={{
                     axis: { stroke: chartPalette.axis },
-                    tickLabels: { fontSize: theme.typography.bodySmall.fontSize, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                    tickLabels: { fontSize: theme.typography.bodySmall.fontSize, fill: chartPalette.tickLabels },
                     grid: { stroke: 'transparent' }, // Phase 7.11: Remove horizontal gridlines
                   }}
                 />
@@ -3298,7 +3298,7 @@ export default function ProjectionResultsScreen() {
                   tickFormat={t => formatCurrencyCompact(Number(t))}
                   style={{
                     axis: { stroke: chartPalette.axis },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: chartPalette.tickLabels },
                     grid: { stroke: 'transparent' }, // Phase 7.11: Remove vertical gridlines
                   }}
                 />

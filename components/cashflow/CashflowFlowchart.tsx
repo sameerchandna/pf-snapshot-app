@@ -45,7 +45,6 @@ const SIDE_GAP = spacing.xl;
 function FlowNode({
   title,
   value,
-  borderColor,
   fillColor,
   valueColor,
   highlight = false,
@@ -54,7 +53,6 @@ function FlowNode({
 }: {
   title: string;
   value: string;
-  borderColor: string;
   fillColor: string;
   valueColor?: string;
   highlight?: boolean;
@@ -64,7 +62,7 @@ function FlowNode({
   const { theme } = useTheme();
   const palette = useScreenPalette();
   const inner = (
-    <SketchCard borderColor={borderColor} fillColor={fillColor} style={styles.node}>
+    <SketchCard borderColor={theme.colors.border.default} fillColor={fillColor} style={styles.node}>
       {highlight ? (
         <SketchHighlight color={`${palette.sectionHeaderBg}30`}>
           <Text style={[styles.nodeValue, theme.typography.medium, { color: valueColor || theme.colors.text.primary }]}>
@@ -122,10 +120,9 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
   const [liabilitiesRowCenterY, setLiabilitiesRowCenterY] = useState(0);
 
   const cardFill = theme.colors.bg.card;
-  const redBorder = theme.colors.semantic.error;
-  const greenBorder = theme.colors.semantic.success;
-  const blueBorder = theme.colors.brand.primary;
-  const blackBorder = theme.colors.text.primary;
+  const liabilityColor = theme.colors.domain.liability;
+  const assetColor = theme.colors.domain.asset;
+  const accentColor = theme.colors.brand.primary;
 
   // Curved arrows: Gross Income → Deductions (LHS) and Gross Income → Pension (RHS)
   const FLOAT = 8;
@@ -167,7 +164,6 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
         <FlowNode
           title="Gross Income"
           value={props.grossIncome}
-          borderColor={blackBorder}
           fillColor={cardFill}
           onPress={props.onPressGrossIncome}
           width="50%"
@@ -230,7 +226,7 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
           <FlowNode
             title="Deductions"
             value={props.deductions}
-            borderColor={redBorder}
+            valueColor={liabilityColor}
             fillColor={cardFill}
           />
         </View>
@@ -239,7 +235,7 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
           <FlowNode
             title="Pension"
             value={props.pension}
-            borderColor={greenBorder}
+            valueColor={assetColor}
             fillColor={cardFill}
             onPress={props.onPressPension}
           />
@@ -253,7 +249,6 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
         <FlowNode
           title="Net Income"
           value={props.netIncome}
-          borderColor={blackBorder}
           fillColor={cardFill}
           onPress={props.onPressNetIncome}
           width="50%"
@@ -267,7 +262,7 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
         <FlowNode
           title="Expenses"
           value={props.expenses}
-          borderColor={redBorder}
+          valueColor={liabilityColor}
           fillColor={cardFill}
           onPress={props.onPressExpenses}
           width="42%"
@@ -295,7 +290,7 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
         <FlowNode
           title="Available Cash"
           value={props.availableCash}
-          borderColor={blueBorder}
+          valueColor={accentColor}
           fillColor={cardFill}
           width="50%"
         />
@@ -345,7 +340,7 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
           <FlowNode
             title="Reduce Liabilities"
             value={props.liabilityReduction}
-            borderColor={greenBorder}
+            valueColor={assetColor}
             fillColor={cardFill}
             onPress={props.onPressLiabilityReduction}
           />
@@ -355,7 +350,7 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
           <FlowNode
             title="Increase Assets"
             value={props.assetContribution}
-            borderColor={greenBorder}
+            valueColor={assetColor}
             fillColor={cardFill}
             onPress={props.onPressAssetContribution}
           />
@@ -383,9 +378,8 @@ export default function CashflowFlowchart(props: CashflowFlowchartProps) {
         <FlowNode
           title="Remaining Cash in Hand"
           value={props.remainingCash}
-          borderColor={blueBorder}
           fillColor={cardFill}
-          valueColor={blueBorder}
+          valueColor={accentColor}
           highlight
           width="75%"
         />

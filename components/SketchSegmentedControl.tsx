@@ -1,10 +1,7 @@
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import SketchCard from './SketchCard';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
 import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { radius, typography } from '../ui/theme/theme';
 
 type Props = {
@@ -14,54 +11,72 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
+/**
+ * Segmented control — neutral track with a white pill behind the selected
+ * segment (Urban Slate). Previously rendered inside a hand-drawn wobbly card;
+ * the API is unchanged.
+ */
 export default function SketchSegmentedControl({ values, selectedIndex, onChange, style }: Props) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   return (
-    <SketchCard
-      borderColor={palette.accent}
-      fillColor={theme.colors.bg.card}
-      borderRadius={radius.large}
-      style={[styles.card, style]}
+    <View
+      style={[
+        styles.track,
+        { backgroundColor: theme.colors.bg.subtle, borderColor: theme.colors.border.subtle },
+        style,
+      ]}
     >
-      <View style={styles.row}>
-        {values.map((value, index) => {
-          const isSelected = index === selectedIndex;
-          return (
-            <Pressable key={value} onPress={() => onChange(index)} style={styles.segment}>
-              <Text
-                style={[
-                  typography.body,
-                  {
-                    color: isSelected ? palette.accent : theme.colors.text.disabled,
-                    textAlign: 'center',
-                  },
-                ]}
-              >
-                {value}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </SketchCard>
+      {values.map((value, index) => {
+        const isSelected = index === selectedIndex;
+        return (
+          <Pressable
+            key={value}
+            onPress={() => onChange(index)}
+            style={[
+              styles.segment,
+              isSelected && [
+                styles.segmentSelected,
+                { backgroundColor: theme.colors.bg.card },
+                theme.shadows.small,
+              ],
+            ]}
+          >
+            <Text
+              style={[
+                typography.body,
+                {
+                  color: isSelected ? theme.colors.text.primary : theme.colors.text.muted,
+                  fontWeight: isSelected ? '600' : '400',
+                  textAlign: 'center',
+                },
+              ]}
+            >
+              {value}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingVertical: 0,
-    paddingHorizontal: spacing.xs,
-  },
-  row: {
+  track: {
     flexDirection: 'row',
     alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: radius.large,
+    padding: spacing.tiny,
   },
   segment: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: layout.inputPadding,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
+    borderRadius: radius.base,
+  },
+  segmentSelected: {
+    // Shadow + background applied inline via theme
   },
 });

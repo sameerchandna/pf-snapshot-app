@@ -49,8 +49,8 @@ two files only. No screen may hardcode a colour.
 - [x] `ui/theme/theme.ts` — new typography scale (system font), Urban Slate light +
       dark colour palettes, real shadow tokens
 - [x] `ui/theme/palettes.ts` — six tab palettes rebuilt from Urban Slate family
-- [ ] `App.tsx` — remove Virgil font loading; system font in navigation theme
-- [ ] `navigation.tsx` — tab bar / header styling, remove Virgil
+- [x] `App.tsx` — remove Virgil font loading; system font in navigation theme
+- [x] `navigation.tsx` — tab bar / header styling, remove Virgil
 
 ## Phase 2 — Shared primitives (APIs unchanged, rendering cleaned)
 
@@ -59,18 +59,18 @@ two files only. No screen may hardcode a colour.
 - [x] `SketchCircle` → clean circle (border ring)
 - [x] `SketchLine` → straight 1px line
 - [x] `SketchHighlight` → soft rounded tint block
-- [ ] `SketchBranch` → smooth clean curves + crisp arrowheads (keep the exact
+- [x] `SketchBranch` → smooth clean curves + crisp arrowheads (keep the exact
       bezier geometry, drop the wobble noise and the second pass)
-- [ ] `SketchCurvedArrow` → smooth clean curve + crisp arrowhead (same approach)
-- [ ] `SketchSegmentedControl` → modern segmented control (neutral track,
+- [x] `SketchCurvedArrow` → smooth clean curve + crisp arrowhead (same approach)
+- [x] `SketchSegmentedControl` → modern segmented control (neutral track,
       selected segment = white pill + small shadow + accent text)
-- [ ] `CashflowFlowchart` → nodes get neutral `border.default` borders; move
+- [x] `CashflowFlowchart` → nodes get neutral `border.default` borders; move
       semantic colour to value text (deductions/expenses → domain.liability,
       pension/reduce-liabilities/increase-assets → domain.asset,
       available cash/remaining → brand.primary, income rows → text.primary)
-- [ ] `ScreenHeader` — remove Virgil, professional header treatment
-- [ ] `DetailScreenShell` — help-sheet typography cleanup
-- [ ] `Divider`, `CustomSlider`, `SwipeAction`, `EditorActionGroup`,
+- [x] `ScreenHeader` — remove Virgil, professional header treatment
+- [x] `DetailScreenShell` — help-sheet typography cleanup
+- [x] `Divider`, `CustomSlider`, `SwipeAction`, `EditorActionGroup`,
       `InlineRowEditor`, `ItemEditor`, `InterpretationCard`, `ControlBar`,
       `ItemActiveCheckbox`, `AssumptionsPill`, `SectionCard`, `SectionHeader`,
       `GroupHeader`, `CashflowFlowchart` + cashflow cards — sweep for sketch
@@ -82,55 +82,61 @@ Each screen: apply fixes for any residual sketch styling / hardcoded colours,
 then verify visually via the browser loop (below).
 
 ### Today tab (Snapshot stack)
-- [ ] SnapshotScreen (cashflow flowchart + balance sheet)
-- [ ] GrossIncomeDetailScreen
-- [ ] PensionDetailScreen
-- [ ] NetIncomeDetailScreen
-- [ ] DeductionsDetailScreen
-- [ ] ExpensesDetailScreen
-- [ ] AvailableCashDetailScreen
-- [ ] LiabilityReductionsDetailScreen
-- [ ] ContributionsDetailScreen (Asset contributions)
-- [ ] MonthlySurplusDetailScreen
-- [ ] AssetsDetailScreen
-- [ ] LiabilitiesDetailScreen
-- [ ] LoanDetailScreen
-- [ ] NetWorthDetailScreen
-- [ ] BalanceDeepDiveScreen (charts)
-- [ ] AccountsScreen (Report)
-- [ ] SingleValueDetailScreen (shared detail template)
-- [ ] EditableCollectionScreen (shared collection template)
+- [x] SnapshotScreen (cashflow flowchart + balance sheet)
+- [x] GrossIncomeDetailScreen
+- [x] PensionDetailScreen
+- [x] NetIncomeDetailScreen
+- [x] DeductionsDetailScreen
+- [x] ExpensesDetailScreen
+- [x] AvailableCashDetailScreen
+- [x] LiabilityReductionsDetailScreen
+- [x] ContributionsDetailScreen (Asset contributions)
+- [x] MonthlySurplusDetailScreen
+- [x] AssetsDetailScreen
+- [x] LiabilitiesDetailScreen
+- [x] LoanDetailScreen
+- [x] NetWorthDetailScreen
+- [x] BalanceDeepDiveScreen (charts)
+- [x] AccountsScreen (Report)
+- [x] SingleValueDetailScreen (shared detail template)
+- [x] EditableCollectionScreen (shared collection template)
 
 ### Forecast tab (Projection stack)
-- [ ] ProjectionResultsScreen (KPIs, chart, explanation)
-- [ ] ProjectionSettingsScreen
-- [ ] GoalEditorScreen
-- [ ] ProblemOptionsScreen
+- [x] ProjectionResultsScreen (KPIs, chart, explanation)
+- [x] ProjectionSettingsScreen
+- [x] GoalEditorScreen
+- [x] ProblemOptionsScreen
 
 ### Explore tab (What If stack)
-- [ ] WhatIfPickerScreen (template cards)
-- [ ] ScenarioExplorerScreen (sliders + chart)
-- [ ] QuestionAnswerScreen
-- [ ] ScenarioManagementScreen
-- [ ] ScenarioEditorScreen
+- [x] WhatIfPickerScreen (template cards)
+- [x] ScenarioExplorerScreen (sliders + chart)
+- [x] QuestionAnswerScreen
+- [x] ScenarioManagementScreen
+- [x] ScenarioEditorScreen
 
 ### Settings tab
-- [ ] SettingsScreen
-- [ ] ProfilesManagementScreen
-- [ ] SnapshotDataSummaryScreen
-- [ ] A3ValidationScreen
-- [ ] ProjectionRefactorValidationScreen
+- [x] SettingsScreen
+- [x] ProfilesManagementScreen
+- [x] SnapshotDataSummaryScreen
+- [x] A3ValidationScreen
+- [x] ProjectionRefactorValidationScreen
 
 ### Entry
-- [ ] EntryScreen (onboarding/entry chart)
+- [x] EntryScreen (onboarding/entry chart)
 
 ## Phase 4 — Docs & cleanup
 
-- [ ] Remove `assets/fonts/Virgil-Regular.ttf` + expo-font loading if unused
-- [ ] Update `docs/THEME.md` (new palette values, shadow/typography status)
-- [ ] Update `CLAUDE.md` new-screen checklist (SketchBackground wording)
-- [ ] `npx tsc --noEmit` clean
-- [ ] Final visual pass over all tab roots
+- [x] Remove `assets/fonts/Virgil-Regular.ttf` + expo-font loading if unused
+      (dependency removed from package.json + app.json plugins)
+- [x] Update `docs/THEME.md` (new palette values, shadow/typography status)
+- [x] Update `CLAUDE.md` new-screen checklist (SketchBackground wording)
+- [x] `npx tsc --noEmit` clean (no new errors vs. baseline — same 12-file/49-error
+      baseline before and after this refresh)
+- [x] Final visual pass over all tab roots (screenshots reviewed, all consistent)
+
+## Status: COMPLETE
+
+All phases done, committed, and pushed to `claude/finance-app-design-refresh-55cpns`.
 
 ---
 
