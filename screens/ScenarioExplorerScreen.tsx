@@ -1294,7 +1294,7 @@ export default function ScenarioExplorerScreen() {
                   tickFormat={(age: number) => `${age}`}
                   style={{
                     axis: { stroke: theme.colors.border.default },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted, fontFamily: 'Virgil' },
+                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted },
                     grid: { stroke: 'transparent' },
                   }}
                 />
@@ -1303,7 +1303,7 @@ export default function ScenarioExplorerScreen() {
                   tickFormat={(v: number) => v < 0 ? `-${formatCurrencyCompact(v)}` : formatCurrencyCompact(v)}
                   style={{
                     axis: { stroke: theme.colors.border.default },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted, fontFamily: 'Virgil' },
+                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted },
                     grid: { stroke: theme.colors.border.subtle, strokeDasharray: '4,4' },
                   }}
                 />
@@ -1432,7 +1432,7 @@ export default function ScenarioExplorerScreen() {
                   fillOpacity={pressed ? 0.8 : 1}
                   style={styles.sketchButton}
                 >
-                  <Text style={[theme.typography.button, { color: isSaveDisabled ? theme.colors.text.disabled : '#ffffff', textAlign: 'center' }]}>
+                  <Text style={[theme.typography.button, { color: isSaveDisabled ? theme.colors.text.disabled : theme.colors.brand.onPrimary, textAlign: 'center' }]}>
                     Save scenario
                   </Text>
                 </SketchCard>

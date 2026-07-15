@@ -5,6 +5,7 @@ import ScreenHeader from './ScreenHeader';
 import SketchBackground from './SketchBackground';
 import { HelpContent } from '../screens/EditableCollectionScreen';
 import { useScreenPalette } from '../ui/theme/palettes';
+import { useTheme } from '../ui/theme/useTheme';
 import IconButton from './IconButton';
 import Divider from './Divider';
 import { spacing } from '../ui/spacing';
@@ -26,6 +27,7 @@ export default function DetailScreenShell({
   children,
 }: Props) {
   const palette = useScreenPalette();
+  const { theme } = useTheme();
   const [isHintOpen, setIsHintOpen] = useState(false);
   const hasHints = Boolean(helpContent);
 
@@ -59,7 +61,10 @@ export default function DetailScreenShell({
             onRequestClose={() => setIsHintOpen(false)}
           >
             <>
-              <Pressable style={styles.hintBackdrop} onPress={() => setIsHintOpen(false)} />
+              <Pressable
+                style={[styles.hintBackdrop, { backgroundColor: theme.colors.overlay.scrim25 }]}
+                onPress={() => setIsHintOpen(false)}
+              />
               <View style={[styles.hintSheet, { backgroundColor: palette.cardBg }]}>
                 {helpContent ? (
                   <>
@@ -120,7 +125,6 @@ const styles = StyleSheet.create({
   hintBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.25)',
   },
   hintSheet: {
     borderTopLeftRadius: radius.rounded,
@@ -163,6 +167,6 @@ const styles = StyleSheet.create({
     marginBottom: layout.inputPadding,
   },
   helpExampleBold: {
-    fontFamily: 'Virgil',
+    fontWeight: '600',
   },
 });

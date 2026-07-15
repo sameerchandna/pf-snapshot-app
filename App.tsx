@@ -1,8 +1,7 @@
-import React, { useCallback } from 'react';
-import { View } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import AppNavigator from './navigation';
 import { SnapshotProvider } from './context/SnapshotContext';
@@ -11,21 +10,18 @@ import { useTheme } from './ui/theme/useTheme';
 
 SplashScreen.preventAutoHideAsync();
 
+// System font family per platform — matches ui/theme/theme.ts typography, which
+// omits fontFamily so it falls through to React Native's platform default
+// (San Francisco on iOS, Roboto on Android). Named here only for the
+// navigation library's font contract.
+const SYSTEM_FONT = Platform.select({ ios: 'System', android: 'sans-serif', default: 'System' });
+
 function AppContent() {
   const { theme, isDark } = useTheme();
-  const [fontsLoaded] = useFonts({
-    Virgil: require('./assets/fonts/Virgil-Regular.ttf'),
-  });
 
-  const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded) {
-      await SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded]);
-
-  if (!fontsLoaded) {
-    return null;
-  }
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
 
   const navigationTheme = {
     dark: isDark,
@@ -39,26 +35,26 @@ function AppContent() {
     },
     fonts: {
       regular: {
-        fontFamily: 'Virgil',
+        fontFamily: SYSTEM_FONT,
         fontWeight: '400' as const,
       },
       medium: {
-        fontFamily: 'Virgil',
-        fontWeight: '400' as const,
+        fontFamily: SYSTEM_FONT,
+        fontWeight: '600' as const,
       },
       bold: {
-        fontFamily: 'Virgil',
-        fontWeight: '400' as const,
+        fontFamily: SYSTEM_FONT,
+        fontWeight: '700' as const,
       },
       heavy: {
-        fontFamily: 'Virgil',
-        fontWeight: '400' as const,
+        fontFamily: SYSTEM_FONT,
+        fontWeight: '700' as const,
       },
     },
   };
 
   return (
-    <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
+    <View style={{ flex: 1 }}>
       <SnapshotProvider>
         <NavigationContainer theme={navigationTheme}>
           <AppNavigator />

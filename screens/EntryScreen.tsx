@@ -308,7 +308,7 @@ export default function EntryScreen() {
                     tickFormat={t => `${Number(t)}`}
                     tickLabelComponent={<VictoryLabel dy={6} />}
                     label="Age"
-                    axisLabelComponent={<VictoryLabel dy={24} style={{ fontSize: 10, fill: chartPalette.tickLabels, fontFamily: 'Virgil' }} />}
+                    axisLabelComponent={<VictoryLabel dy={24} style={{ fontSize: 10, fill: chartPalette.tickLabels }} />}
                     style={{
                       axis: { stroke: chartPalette.axis },
                       tickLabels: { fontSize: 11, fill: chartPalette.tickLabels },
@@ -320,7 +320,7 @@ export default function EntryScreen() {
                     tickFormat={t => formatCurrencyCompact(Number(t))}
                     style={{
                       axis: { stroke: chartPalette.axis },
-                      tickLabels: { fontSize: 10, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                      tickLabels: { fontSize: 10, fill: chartPalette.tickLabels },
                       grid: { stroke: chartPalette.grid, strokeDasharray: '2,4' },
                     }}
                   />

@@ -3,7 +3,7 @@
 //   CI=1 npx expo start --web --port 8090
 // Usage: node scripts/design-shot.js <name> [actions...]
 //   tap:<visible text>  — taps the first element containing the text
-//   scroll:<pixels>     — scrolls the page down by N pixels
+//   scroll:<pixels>     — scrolls the tallest scrollable container by N pixels
 // Output: screenshots/<name>.png (git-ignored)
 const { chromium } = require('playwright-core');
 const path = require('path');
@@ -20,6 +20,7 @@ const URL = process.env.SHOT_URL || 'http://localhost:8090';
   });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on('pageerror', e => console.log('PAGEERROR:', e.message));
+  page.on('dialog', d => d.accept());
   await page.goto(URL, { waitUntil: 'networkidle', timeout: 120000 });
   await page.waitForTimeout(4000);
   for (const a of actions) {
@@ -28,7 +29,13 @@ const URL = process.env.SHOT_URL || 'http://localhost:8090';
       await page.locator(`text=${text}`).first().click({ timeout: 10000 });
       await page.waitForTimeout(1500);
     } else if (a.startsWith('scroll:')) {
-      await page.mouse.wheel(0, parseInt(a.slice(7), 10));
+      const px = parseInt(a.slice(7), 10);
+      await page.evaluate((dy) => {
+        const scrollers = Array.from(document.querySelectorAll('div'))
+          .filter(el => el.scrollHeight > el.clientHeight + 10);
+        scrollers.sort((a, b) => (b.scrollHeight - b.clientHeight) - (a.scrollHeight - a.clientHeight));
+        if (scrollers[0]) scrollers[0].scrollTop += dy;
+      }, px);
       await page.waitForTimeout(600);
     }
   }

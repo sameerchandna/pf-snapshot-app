@@ -157,14 +157,14 @@ export default function AppNavigator() {
       screenOptions={{
         headerShown: TAB_HEADER_SHOWN,
         tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: '#e0e0e0',
+          backgroundColor: theme.colors.bg.card,
+          borderTopColor: theme.colors.border.subtle,
         },
-        tabBarActiveTintColor: '#1e1e1e',
-        tabBarInactiveTintColor: '#868e96',
+        tabBarActiveTintColor: theme.colors.brand.primary,
+        tabBarInactiveTintColor: theme.colors.text.muted,
         tabBarLabelStyle: {
-          fontFamily: 'Virgil',
           fontSize: 12,
+          fontWeight: '600',
         },
       }}
     >
