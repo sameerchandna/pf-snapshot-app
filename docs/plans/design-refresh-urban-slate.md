@@ -31,24 +31,43 @@ two files only. No screen may hardcode a colour.
 
 ---
 
+## Execution notes (state as of the foundations commit)
+
+- Design preview approved direction: see the "Urban Slate design preview"
+  artifact shared in the session (3 phone mockups). Reference intent:
+  white cards + hairline neutral borders + soft shadows; semantic colour
+  moves from card *borders* to *value text* (e.g. cashflow flowchart nodes).
+- Pre-existing `tsc --noEmit` errors exist on the base commit in 12 files
+  (ControlBar, kpiDefinitions, index.ts, persistence/*, several screens) —
+  out of scope; do not fix or worry about them. Only keep the error count
+  from growing.
+- `useTheme()` always returns light theme (`useTheme.ts`) — dark palette is
+  defined but unused; light mode is what's being verified.
+
 ## Phase 1 — Foundations (changes every screen at once)
 
-- [ ] `ui/theme/theme.ts` — new typography scale (system font), Urban Slate light +
+- [x] `ui/theme/theme.ts` — new typography scale (system font), Urban Slate light +
       dark colour palettes, real shadow tokens
-- [ ] `ui/theme/palettes.ts` — six tab palettes rebuilt from Urban Slate family
+- [x] `ui/theme/palettes.ts` — six tab palettes rebuilt from Urban Slate family
 - [ ] `App.tsx` — remove Virgil font loading; system font in navigation theme
 - [ ] `navigation.tsx` — tab bar / header styling, remove Virgil
 
 ## Phase 2 — Shared primitives (APIs unchanged, rendering cleaned)
 
-- [ ] `SketchBackground` → flat clean background (no hatch lines)
-- [ ] `SketchCard` → clean card: white fill, hairline border, subtle shadow
-- [ ] `SketchCircle` → clean circle (border ring)
-- [ ] `SketchLine` → straight 1px line
-- [ ] `SketchHighlight` → soft rounded tint block
-- [ ] `SketchBranch` → smooth clean curves + crisp arrowheads (no wobble)
-- [ ] `SketchCurvedArrow` → smooth clean curve + crisp arrowhead
-- [ ] `SketchSegmentedControl` → modern segmented control (pill on selected segment)
+- [x] `SketchBackground` → flat clean background (no hatch lines)
+- [x] `SketchCard` → clean card: white fill, hairline border, subtle shadow
+- [x] `SketchCircle` → clean circle (border ring)
+- [x] `SketchLine` → straight 1px line
+- [x] `SketchHighlight` → soft rounded tint block
+- [ ] `SketchBranch` → smooth clean curves + crisp arrowheads (keep the exact
+      bezier geometry, drop the wobble noise and the second pass)
+- [ ] `SketchCurvedArrow` → smooth clean curve + crisp arrowhead (same approach)
+- [ ] `SketchSegmentedControl` → modern segmented control (neutral track,
+      selected segment = white pill + small shadow + accent text)
+- [ ] `CashflowFlowchart` → nodes get neutral `border.default` borders; move
+      semantic colour to value text (deductions/expenses → domain.liability,
+      pension/reduce-liabilities/increase-assets → domain.asset,
+      available cash/remaining → brand.primary, income rows → text.primary)
 - [ ] `ScreenHeader` — remove Virgil, professional header treatment
 - [ ] `DetailScreenShell` — help-sheet typography cleanup
 - [ ] `Divider`, `CustomSlider`, `SwipeAction`, `EditorActionGroup`,
@@ -117,12 +136,28 @@ then verify visually via the browser loop (below).
 
 ## Verification loop (no user intervention needed)
 
-1. `npx expo start --web` (Metro, react-native-web) on a fixed port.
-2. Playwright + pre-installed Chromium at iPhone viewport (390×844).
-3. Navigate tab-by-tab and into every stack screen via accessibility labels /
-   text selectors; screenshot each to `scratchpad/screens/<name>.png`.
-4. Review screenshots, fix, re-run until every checklist item passes.
-5. Caveat: native-only modules (haptics, gestures) may degrade on web — visual
+Harness is committed at `scripts/design-shot.js`. Exact steps:
+
+1. One-time setup (already done in the current session, repeat if environment
+   is fresh): `npm install` then `npm i --no-save playwright-core`
+   (`react-native-web`, `react-dom`, `@expo/metro-runtime` are in package.json).
+2. Start the web server once, in the background:
+   `CI=1 npx expo start --web --port 8090`  (wait ~25s, then
+   `curl -s -o /dev/null -w "%{http_code}" http://localhost:8090` → 200).
+3. Screenshot a screen:
+   `node scripts/design-shot.js <name> [tap:<text>] [scroll:<px>] ...`
+   e.g. `node scripts/design-shot.js settings tap:Settings`
+   or   `node scripts/design-shot.js expenses tap:Expenses`.
+   Output lands in `screenshots/<name>.png` (git-ignored). Read the PNG to
+   review it visually.
+4. Data: fresh profile shows £0 everywhere. First tap Settings → "Load Test
+   Profile" once to populate realistic data (persists in browser localStorage
+   for subsequent runs in the same browser context; the harness launches a
+   fresh context each run, so prefer asserting layout on the £0 profile or
+   load the test profile within the same run via tap actions).
+5. Review screenshot, fix code, re-run (Metro in CI mode does not hot-reload —
+   restart the server after code changes), tick the checklist box.
+6. Caveat: native-only modules (haptics, gestures) may degrade on web — visual
    layout is what's being verified. Final device check happens in Expo Go /
    TestFlight by the user at the end.
 
