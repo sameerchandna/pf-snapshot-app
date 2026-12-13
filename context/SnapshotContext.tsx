@@ -299,7 +299,9 @@ export function SnapshotProvider({ children }: { children: React.ReactNode }) {
     const previousActiveProfileId = previousActiveProfileIdRef.current;
 
     if (previousActiveProfileId !== null && previousActiveProfileId !== currentActiveProfileId) {
-      console.log(`Profile switched from ${previousActiveProfileId} to ${currentActiveProfileId}`);
+      if (__DEV__) {
+        console.log(`Profile switched from ${previousActiveProfileId} to ${currentActiveProfileId}`);
+      }
       setTimeout(() => {
         setIsProfileSwitching(false);
       }, 0);

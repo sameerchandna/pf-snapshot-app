@@ -2,20 +2,11 @@ import React, { useMemo } from 'react';
 import { View, StyleProp, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-let instanceCounter = 0;
-
-function rand(seed: number): number {
-  const x = Math.sin(seed * 9301 + 49297) * 49297;
-  return (x - Math.floor(x)) * 2 - 1;
-}
-
 function arrowHead(
   result: string[],
   ex: number, ey: number,
   dx: number, dy: number,
   arrowSize: number,
-  seed: number,
-  wobble: number,
 ) {
   const len = Math.sqrt(dx * dx + dy * dy) || 1;
   const ux = dx / len, uy = dy / len;
@@ -25,12 +16,11 @@ function arrowHead(
   const ry = ey - uy * arrowSize;
   const w = arrowSize * 0.6;
 
-  for (let wing = 0; wing < 2; wing++) {
-    const sign = wing === 0 ? 1 : -1;
-    const sx = rx + nx * w * sign + rand(seed + wing * 7) * wobble;
-    const sy = ry + ny * w * sign + rand(seed + wing * 7 + 1) * wobble;
-    const cpx = (sx + ex) / 2 + rand(seed + wing * 7 + 2) * wobble * 0.5;
-    const cpy = (sy + ey) / 2 + rand(seed + wing * 7 + 3) * wobble * 0.5;
+  for (const sign of [1, -1]) {
+    const sx = rx + nx * w * sign;
+    const sy = ry + ny * w * sign;
+    const cpx = (sx + ex) / 2;
+    const cpy = (sy + ey) / 2;
     result.push(`M ${sx} ${sy} Q ${cpx} ${cpy} ${ex} ${ey}`);
   }
 }
@@ -57,19 +47,22 @@ interface SketchCurvedArrowProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/**
+ * Curved connector arrow — clean smooth quadratic bezier with a crisp arrowhead
+ * (Urban Slate). Previously rendered a hand-drawn wobbly double-stroke; the API
+ * and geometry are unchanged, only the noise has been dropped.
+ */
 export default function SketchCurvedArrow({
   width,
   height,
   from,
   to,
   curvature = 0.35,
-  color = '#1e1e1e',
+  color = '#DCD8D9',
   strokeWidth = 1.5,
   arrowSize = 7,
   style,
 }: SketchCurvedArrowProps) {
-  const [seed] = React.useState(() => ++instanceCounter * 17 + 8888);
-
   const fromX = from ? from[0] : width / 2;
   const fromY = from ? from[1] : 0;
   const toX   = to   ? to[0]   : width / 2;
@@ -95,22 +88,10 @@ export default function SketchCurvedArrow({
     const ex = toX - (tdx / tlen) * arrowSize;
     const ey = toY - (tdy / tlen) * arrowSize;
 
-    const wobble = 2.0;
-    const result: string[] = [];
-
-    // Two wobbly passes for the body
-    for (let pass = 0; pass < 2; pass++) {
-      const s = seed + pass * 53;
-      const wcpx = cpx + rand(s) * wobble;
-      const wcpy = cpy + rand(s + 1) * wobble;
-      result.push(`M ${fromX} ${fromY} Q ${wcpx} ${wcpy} ${ex} ${ey}`);
-    }
-
-    // Arrowhead at tip, oriented along the arc tangent
-    arrowHead(result, toX, toY, tdx, tdy, arrowSize, seed + 200, wobble);
-
+    const result: string[] = [`M ${fromX} ${fromY} Q ${cpx} ${cpy} ${ex} ${ey}`];
+    arrowHead(result, toX, toY, tdx, tdy, arrowSize);
     return result;
-  }, [fromX, fromY, toX, toY, curvature, arrowSize, seed]);
+  }, [fromX, fromY, toX, toY, curvature, arrowSize]);
 
   return (
     <View style={[{ width, height }, style]}>

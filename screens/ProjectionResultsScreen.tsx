@@ -69,6 +69,15 @@ import { DEFAULT_KPI_IDS } from '../domain/kpi/kpiDefinitions';
 import type { KpiData } from '../domain/kpi/kpiDefinitions';
 import { loadSelectedKpiIds, saveSelectedKpiIds } from '../domain/kpi/kpiStorage';
 
+/** Monthly amount for surplus-redirect scenarios. Other kinds have no amountMonthly field. */
+function flowAmountMonthly(scenario: Scenario | null | undefined): number | undefined {
+  if (!scenario) return undefined;
+  if (scenario.kind === 'FLOW_TO_ASSET' || scenario.kind === 'FLOW_TO_DEBT') {
+    return scenario.amountMonthly;
+  }
+  return undefined;
+}
+
 // Phase 3.3: Removed local computeMonthlySurplus() - use selectMonthlySurplus() or selectMonthlySurplusWithScenario() instead
 // Monthly surplus is now single-sourced from selectors (no manual computation, no clamping)
 
@@ -1886,7 +1895,7 @@ export default function ProjectionResultsScreen() {
         // Works for both Quick What-If and persisted scenarios
         const scenarioAmountMonthly = scenario.isActive 
           ? scenario.monthlyAmount 
-          : (activeScenario?.amountMonthly ?? 0);
+          : (flowAmountMonthly(activeScenario) ?? 0);
         
         if (scenarioAmountMonthly > 0) {
           const horizonMonths = (state.projection.endAge - state.projection.currentAge) * 12;
@@ -1916,7 +1925,7 @@ export default function ProjectionResultsScreen() {
         // Note: Overpayments stop when loans pay off early, so actual may be less than full horizon
         const scenarioAmountMonthly = scenario.isActive 
           ? scenario.monthlyAmount 
-          : (activeScenario?.amountMonthly ?? 0);
+          : (flowAmountMonthly(activeScenario) ?? 0);
         
         if (scenarioAmountMonthly > 0) {
           const horizonMonths = (state.projection.endAge - state.projection.currentAge) * 12;
@@ -2872,7 +2881,9 @@ export default function ProjectionResultsScreen() {
   const legendPrimary = useMemo(() => {
     if (effectiveScenarioActive && effectiveScenarioSeries) {
       // Use persisted scenario amount if active, otherwise Quick What-If amount
-      const monthlyAmount = activeScenario ? activeScenario.amountMonthly : scenario.monthlyAmount;
+      const monthlyAmount = activeScenario
+        ? (flowAmountMonthly(activeScenario) ?? 0)
+        : scenario.monthlyAmount;
       const formattedAmount = formatCurrencyFull(monthlyAmount);
       return [
         { label: 'Net worth', color: theme.colors.brand.primary },
@@ -3288,7 +3299,7 @@ export default function ProjectionResultsScreen() {
                   tickLabelComponent={<VictoryLabel dy={6} />}
                   style={{
                     axis: { stroke: chartPalette.axis },
-                    tickLabels: { fontSize: theme.typography.bodySmall.fontSize, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                    tickLabels: { fontSize: theme.typography.bodySmall.fontSize, fill: chartPalette.tickLabels },
                     grid: { stroke: 'transparent' }, // Phase 7.11: Remove horizontal gridlines
                   }}
                 />
@@ -3298,7 +3309,7 @@ export default function ProjectionResultsScreen() {
                   tickFormat={t => formatCurrencyCompact(Number(t))}
                   style={{
                     axis: { stroke: chartPalette.axis },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: chartPalette.tickLabels },
                     grid: { stroke: 'transparent' }, // Phase 7.11: Remove vertical gridlines
                   }}
                 />
@@ -3631,7 +3642,7 @@ export default function ProjectionResultsScreen() {
               return (
                 <CashflowCardStack>
                   {/* Gross Income */}
-                  <CashflowCardWrapper reserveActionSpace={false}>
+                  <CashflowCardWrapper>
                     <CashflowPrimaryCard
                       title="Gross Income"
                       description="Income before deductions"
@@ -3645,7 +3656,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Pension */}
-                  <CashflowCardWrapper reserveActionSpace={false}>
+                  <CashflowCardWrapper>
                     <CashflowSubCard
                       title="Pension"
                       description="Pre-tax savings"
@@ -3660,7 +3671,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Other Deductions */}
-                  <CashflowCardWrapper reserveActionSpace={false}>
+                  <CashflowCardWrapper>
                     <CashflowSubCard
                       title="Other Deductions"
                       description="Tax and payroll deductions"
@@ -3675,7 +3686,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Net Income */}
-                  <CashflowCardWrapper marginTop={spacing.base} reserveActionSpace={false}>
+                  <CashflowCardWrapper marginTop={spacing.base}>
                     <CashflowPrimaryCard
                       title="Net Income"
                       description="Take-home pay"
@@ -3689,7 +3700,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Expenses */}
-                  <CashflowCardWrapper reserveActionSpace={false}>
+                  <CashflowCardWrapper>
                     <CashflowSubCard
                       title="Expenses"
                       description="Monthly spending"
@@ -3704,7 +3715,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Available Cash */}
-                  <CashflowCardWrapper marginTop={spacing.base} reserveActionSpace={false}>
+                  <CashflowCardWrapper marginTop={spacing.base}>
                     <CashflowPrimaryCard
                       title="Available Cash"
                       description="After expenses"
@@ -3719,7 +3730,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Asset Contribution */}
-                  <CashflowCardWrapper reserveActionSpace={false}>
+                  <CashflowCardWrapper>
                     <CashflowSubCard
                       title="Asset Contribution"
                       description="Saved or invested"
@@ -3734,7 +3745,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Liability Reduction */}
-                  <CashflowCardWrapper reserveActionSpace={false}>
+                  <CashflowCardWrapper>
                     <CashflowSubCard
                       title="Liability Reduction"
                       description="Debt repayments"
@@ -3749,7 +3760,7 @@ export default function ProjectionResultsScreen() {
                   </CashflowCardWrapper>
 
                   {/* Monthly Surplus */}
-                  <CashflowCardWrapper marginTop={spacing.base} isLast={true} reserveActionSpace={false}>
+                  <CashflowCardWrapper marginTop={spacing.base} isLast={true}>
                     <CashflowPrimaryCard
                       title="Monthly Surplus"
                       description="Unallocated cash"

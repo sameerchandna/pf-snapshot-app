@@ -64,7 +64,7 @@ export const layout = {
   chartPaddingRight: spacing.xl,          // 16 - standard chart right padding
 
   // Chart padding presets (use these objects directly as Victory chart padding props)
-  chartInsetPadding: { top: 8, bottom: 48, left: 44, right: 16 },   // Standard inset chart (EntryScreen, ProjectionResultsScreen)
+  chartInsetPadding: { top: 8, bottom: 48, left: 44, right: 16 },   // Standard inset chart (ProjectionResultsScreen)
   chartDeepDivePadding: { left: 50, top: 20, right: 20, bottom: 40 }, // Deep dive / expanded chart (BalanceDeepDiveScreen)
 
 

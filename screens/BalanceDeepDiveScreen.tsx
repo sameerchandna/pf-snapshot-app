@@ -802,7 +802,7 @@ export default function BalanceDeepDiveScreen() {
               ? [
                   {
                     type: 'icon' as const,
-                    icon: 'info' as const,
+                    icon: 'information-circle-outline' as const,
                     onPress: handleToggleSavingsEducation,
                     accessibilityLabel: 'Savings information',
                     active: savingsEducationOpen,
@@ -813,7 +813,7 @@ export default function BalanceDeepDiveScreen() {
               ? [
                   {
                     type: 'icon' as const,
-                    icon: 'info' as const,
+                    icon: 'information-circle-outline' as const,
                     onPress: handleToggleMortgageEducation,
                     accessibilityLabel: 'Mortgage information',
                     active: mortgageEducationOpen,
@@ -849,7 +849,7 @@ export default function BalanceDeepDiveScreen() {
                       tickLabelComponent={<VictoryLabel dy={6} />}
                       style={{
                         axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 11, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                        tickLabels: { fontSize: 11, fill: chartPalette.tickLabels },
                         grid: { stroke: 'transparent' },
                       }}
                     />
@@ -858,7 +858,7 @@ export default function BalanceDeepDiveScreen() {
                       tickFormat={t => formatCurrencyCompact(Number(t))}
                       style={{
                         axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 10, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                        tickLabels: { fontSize: 10, fill: chartPalette.tickLabels },
                         grid: { stroke: chartPalette.grid, strokeDasharray: '2,4' },
                       }}
                     />
@@ -942,7 +942,7 @@ export default function BalanceDeepDiveScreen() {
                       tickLabelComponent={<VictoryLabel dy={6} />}
                       style={{
                         axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 11, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                        tickLabels: { fontSize: 11, fill: chartPalette.tickLabels },
                         grid: { stroke: 'transparent' },
                       }}
                     />
@@ -951,7 +951,7 @@ export default function BalanceDeepDiveScreen() {
                       tickFormat={t => formatCurrencyCompact(Number(t))}
                       style={{
                         axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 10, fill: chartPalette.tickLabels, fontFamily: 'Virgil' },
+                        tickLabels: { fontSize: 10, fill: chartPalette.tickLabels },
                         grid: { stroke: chartPalette.grid, strokeDasharray: '2,4' },
                       }}
                     />

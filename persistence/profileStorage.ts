@@ -160,6 +160,7 @@ function getInitialSnapshotState(): SnapshotState {
     projection: {
       currentAge: 30,
       endAge: 60,
+      retirementAge: 67,
       inflationPct: 0.0,
       monthlyDebtReduction: 0,
     },

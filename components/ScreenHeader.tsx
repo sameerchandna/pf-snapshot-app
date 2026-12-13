@@ -1,9 +1,9 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import { spacing } from '../ui/spacing';
 import { typography } from '../ui/theme/theme';
 import { useScreenPalette } from '../ui/theme/palettes';
+import { useTheme } from '../ui/theme/useTheme';
 import Divider from './Divider';
 
 type Props = {
@@ -16,31 +16,20 @@ type Props = {
 
 export default function ScreenHeader({ title, rightAccessory }: Props) {
   const palette = useScreenPalette();
+  const { theme } = useTheme();
   return (
     <View>
       <View style={[styles.header, styles.safeHeader]}>
-        <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
+        <Text style={[styles.title, { color: theme.colors.text.primary }]}>{title}</Text>
         {rightAccessory ? (
           <View style={styles.rightAccessory}>{rightAccessory}</View>
         ) : (
-          <View style={styles.aiBadge}>
-            <Svg width={45} height={42}>
-              <Circle cx={22.5} cy={21} r={19} fill="#ffffff" stroke={palette.accent} strokeWidth={1.5} />
-              <SvgText
-                x={22.5}
-                y={25}
-                textAnchor="middle"
-                fill={palette.accent}
-                fontSize={14}
-                fontFamily="Virgil"
-              >
-                AI
-              </SvgText>
-            </Svg>
+          <View style={[styles.aiBadge, { backgroundColor: theme.colors.brand.tint, borderColor: theme.colors.border.subtle }]}>
+            <Text style={[styles.aiBadgeText, { color: palette.accent }]}>AI</Text>
           </View>
         )}
       </View>
-      <Divider color={palette.text} />
+      <Divider variant="subtle" />
     </View>
   );
 }
@@ -57,7 +46,7 @@ const styles = StyleSheet.create({
     marginTop: Platform.OS === 'ios' ? 10 : 0,
   },
   title: {
-    ...typography.medium,
+    ...typography.header,
     flex: 1,
   },
   rightAccessory: {
@@ -65,5 +54,14 @@ const styles = StyleSheet.create({
   },
   aiBadge: {
     marginLeft: spacing.sm,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiBadgeText: {
+    ...typography.label,
   },
 });

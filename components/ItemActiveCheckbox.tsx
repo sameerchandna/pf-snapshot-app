@@ -56,7 +56,7 @@ export default function ItemActiveCheckbox({
           styles.checkboxCircle,
           { borderColor: theme.colors.border.default },
           isActive
-            ? { backgroundColor: palette.sectionHeaderBg, borderColor: palette.sectionHeaderBg }
+            ? { backgroundColor: palette.accent, borderColor: palette.accent }
             : null,
         ]}
       >

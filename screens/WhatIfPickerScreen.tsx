@@ -113,7 +113,7 @@ export default function WhatIfPickerScreen() {
         {({ pressed }) => (
           <SketchCard
             borderColor={accentColor}
-            fillColor={pressed && isEnabled ? accentColor : theme.colors.bg.default}
+            fillColor={pressed && isEnabled ? accentColor : theme.colors.bg.card}
             fillOpacity={pressed && isEnabled ? 0.15 : 1}
             borderRadius={theme.radius.rounded}
             style={styles.tile}
@@ -127,9 +127,9 @@ export default function WhatIfPickerScreen() {
                 borderRadius={theme.radius.large}
                 style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}
               >
-                <TemplateIcon name={template.icon} color={isEnabled ? theme.colors.bg.default : theme.colors.text.disabled} size={22} />
+                <TemplateIcon name={template.icon} color={isEnabled ? theme.colors.text.primary : theme.colors.text.disabled} size={22} />
               </SketchCard>
-              <Text style={[theme.typography.bodyLarge, { color: isEnabled ? theme.colors.bg.default : theme.colors.text.disabled, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
+              <Text style={[theme.typography.bodyLarge, { color: isEnabled ? theme.colors.text.primary : theme.colors.text.disabled, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
                 {label}
               </Text>
             </View>
@@ -183,9 +183,9 @@ export default function WhatIfPickerScreen() {
                 borderRadius={theme.radius.large}
                 style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}
               >
-                <TemplateIcon name={question.icon} color={theme.colors.bg.default} size={22} />
+                <TemplateIcon name={question.icon} color={theme.colors.text.primary} size={22} />
               </SketchCard>
-              <Text style={[theme.typography.bodyLarge, { color: theme.colors.bg.default, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
+              <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
                 {label}
               </Text>
             </View>

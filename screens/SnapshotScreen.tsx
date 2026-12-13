@@ -172,7 +172,7 @@ export default function SnapshotScreen() {
               <View style={styles.balanceThreeColSide}>
                 <Pressable onPress={() => navigation.navigate('AssetsDetail')} style={({ pressed }) => pressed && { opacity: 0.7 }}>
                   <SketchCard
-                    borderColor={theme.colors.semantic.success}
+                    borderColor={theme.colors.border.default}
                     fillColor={theme.colors.bg.card}
                     style={styles.balanceNode}
                   >
@@ -188,7 +188,7 @@ export default function SnapshotScreen() {
               <View style={styles.balanceThreeColSide}>
                 <Pressable onPress={() => navigation.navigate('LiabilitiesDetail')} style={({ pressed }) => pressed && { opacity: 0.7 }}>
                   <SketchCard
-                    borderColor={theme.colors.semantic.error}
+                    borderColor={theme.colors.border.default}
                     fillColor={theme.colors.bg.card}
                     style={styles.balanceNode}
                   >

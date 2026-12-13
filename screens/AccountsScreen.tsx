@@ -163,7 +163,7 @@ export default function AccountsScreen() {
                   { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' }
                 ]}
               >
-                <Text style={[styles.emptyButtonText, { color: theme.colors.text.tertiary }]}>[ Add asset ]</Text>
+                <Text style={[styles.emptyButtonText, { color: palette.accent }]}>Add asset  ›</Text>
               </Pressable>
             </View>
           ) : (
@@ -210,7 +210,7 @@ export default function AccountsScreen() {
                   { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' }
                 ]}
               >
-                <Text style={[styles.emptyButtonText, { color: theme.colors.text.tertiary }]}>[ Add liability ]</Text>
+                <Text style={[styles.emptyButtonText, { color: palette.accent }]}>Add liability  ›</Text>
               </Pressable>
             </View>
           ) : (

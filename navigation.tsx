@@ -140,9 +140,13 @@ function SettingsStackNavigator() {
     <ScreenPaletteProvider value={palettes.settings}>
       <SettingsStack.Navigator screenOptions={{ headerShown: STACK_HEADER_SHOWN }}>
         <SettingsStack.Screen name="Settings" component={SettingsScreen} />
-        <SettingsStack.Screen name="A3Validation" component={A3ValidationScreen} />
-        <SettingsStack.Screen name="ProjectionRefactorValidation" component={ProjectionRefactorValidationScreen} />
-        <SettingsStack.Screen name="SnapshotDataSummary" component={SnapshotDataSummaryScreen} />
+        {__DEV__ && (
+          <>
+            <SettingsStack.Screen name="A3Validation" component={A3ValidationScreen} />
+            <SettingsStack.Screen name="ProjectionRefactorValidation" component={ProjectionRefactorValidationScreen} />
+            <SettingsStack.Screen name="SnapshotDataSummary" component={SnapshotDataSummaryScreen} />
+          </>
+        )}
       </SettingsStack.Navigator>
     </ScreenPaletteProvider>
   );
@@ -157,14 +161,14 @@ export default function AppNavigator() {
       screenOptions={{
         headerShown: TAB_HEADER_SHOWN,
         tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: '#e0e0e0',
+          backgroundColor: theme.colors.bg.card,
+          borderTopColor: theme.colors.border.subtle,
         },
-        tabBarActiveTintColor: '#1e1e1e',
-        tabBarInactiveTintColor: '#868e96',
+        tabBarActiveTintColor: theme.colors.brand.primary,
+        tabBarInactiveTintColor: theme.colors.text.muted,
         tabBarLabelStyle: {
-          fontFamily: 'Virgil',
           fontSize: 12,
+          fontWeight: '600',
         },
       }}
     >
