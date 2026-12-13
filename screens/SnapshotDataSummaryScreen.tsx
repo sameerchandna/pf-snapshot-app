@@ -199,6 +199,7 @@ export default function SnapshotDataSummaryScreen() {
         })),
         currentAge: state.projection.currentAge,
         endAge: state.projection.endAge,
+        retirementAge: state.projection.retirementAge,
         inflationRatePct: state.projection.inflationPct,
         assetContributionsMonthly: state.assetContributions.map(c => ({
           assetId: c.assetId,

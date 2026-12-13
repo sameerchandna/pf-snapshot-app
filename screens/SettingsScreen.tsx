@@ -92,22 +92,24 @@ export default function SettingsScreen() {
       <SketchBackground color={palette.accent} style={styles.container}>
       <ScreenHeader title="Settings" />
       <View style={styles.content}>
-        <View style={styles.section}>
-          <SectionHeader title="Appearance (Testing)" />
-          <View style={styles.themeToggleContainer}>
-            <Text style={[styles.themeToggleLabel, { color: theme.colors.text.secondary }]}>
-              Theme override for testing dark mode
-            </Text>
-            <SegmentedControl
-              values={['Light', 'Dark', 'System']}
-              selectedIndex={themeSelectedIndex}
-              onChange={handleThemeChange}
-              style={styles.segmentedControl}
-              fontStyle={{ color: theme.colors.text.disabled }}
-              activeFontStyle={{ color: theme.colors.text.primary }}
-            />
+        {__DEV__ && (
+          <View style={styles.section}>
+            <SectionHeader title="Appearance (Testing)" />
+            <View style={styles.themeToggleContainer}>
+              <Text style={[styles.themeToggleLabel, { color: theme.colors.text.secondary }]}>
+                Theme override for testing dark mode
+              </Text>
+              <SegmentedControl
+                values={['Light', 'Dark', 'System']}
+                selectedIndex={themeSelectedIndex}
+                onChange={handleThemeChange}
+                style={styles.segmentedControl}
+                fontStyle={{ color: theme.colors.text.disabled }}
+                activeFontStyle={{ color: theme.colors.text.primary }}
+              />
+            </View>
           </View>
-        </View>
+        )}
         <View style={styles.section}>
           <SectionHeader title="Data" />
           <Pressable
@@ -144,24 +146,27 @@ export default function SettingsScreen() {
               <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Restore from a backup file (replaces current data)</Text>
             </View>
           </Pressable>
-          <Pressable
-            onPress={handleLoadTestProfile}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
-              }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Load test profile"
-          >
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Load Test Profile</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Replace all data with the shared fixture (for testing)</Text>
-            </View>
-          </Pressable>
+          {__DEV__ && (
+            <Pressable
+              onPress={handleLoadTestProfile}
+              style={({ pressed }) => [
+                styles.row,
+                {
+                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
+                  borderColor: theme.colors.border.subtle,
+                }
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Load test profile"
+            >
+              <View style={styles.rowLeft}>
+                <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Load Test Profile</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Replace all data with the shared fixture (for testing)</Text>
+              </View>
+            </Pressable>
+          )}
         </View>
+        {__DEV__ && (
         <View style={styles.section}>
           <SectionHeader title="Advanced" />
           <Pressable
@@ -225,6 +230,7 @@ export default function SettingsScreen() {
             </Text>
           </Pressable>
         </View>
+        )}
       </View>
       </SketchBackground>
     </SafeAreaView>

@@ -94,7 +94,7 @@ export default function ControlBar({
         {item.icon && (
           <Icon
             name={item.icon}
-            size="md"
+            size="medium"
             color={isActive ? theme.colors.brand.primary : theme.colors.text.secondary}
           />
         )}
@@ -165,7 +165,7 @@ export default function ControlBar({
         </View>
         <Icon
           name="chevron-down-outline"
-          size="md"
+          size="medium"
           color={isActive ? theme.colors.brand.primary : theme.colors.text.secondary}
           style={styles.itemButtonChevron}
         />

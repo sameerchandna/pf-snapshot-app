@@ -19,6 +19,7 @@ import {
   Receipt,
   Target,
   TrendUp,
+  type IconProps,
 } from 'phosphor-react-native';
 import { formatCurrencyCompact } from '../../ui/formatters';
 import type { InterpretationResult } from '../../insights/interpretProjection';
@@ -66,7 +67,7 @@ export interface KpiDefinition {
   label: string;
   /** Short description shown in the picker modal only */
   description: string;
-  Icon: React.ComponentType<{ size?: number; color?: string; weight?: string }>;
+  Icon: React.ComponentType<IconProps>;
   /** Returns a formatted value string, or null when the metric is not applicable */
   compute: (data: KpiData) => string | null;
 }

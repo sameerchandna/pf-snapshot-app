@@ -93,7 +93,7 @@ export default function ScenarioEditorScreen() {
           if (scenario.kind === 'FLOW_TO_ASSET') {
             setAssetId(scenario.assetId);
             setAmountMonthly(String(scenario.amountMonthly));
-          } else {
+          } else if (scenario.kind === 'FLOW_TO_DEBT') {
             setLiabilityId(scenario.liabilityId);
             setAmountMonthly(String(scenario.amountMonthly));
           }

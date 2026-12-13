@@ -1,6 +1,6 @@
 /**
- * Theme hook — always returns light (sketch) theme.
- * Dark mode deferred until sketch look is validated.
+ * Theme hook — always returns the light Urban Slate theme.
+ * Dark palette tokens exist, but dark mode is not wired up yet.
  */
 
 import { lightTheme, type Theme } from './theme';

@@ -88,7 +88,9 @@ export async function migrateLegacyStateToProfiles(): Promise<ProfilesState | nu
     return null;
   }
 
-  console.log('Starting legacy state migration to ProfilesState...');
+  if (__DEV__) {
+    console.log('Starting legacy state migration to ProfilesState...');
+  }
 
   try {
     // Load legacy snapshot state
@@ -130,6 +132,8 @@ export async function migrateLegacyStateToProfiles(): Promise<ProfilesState | nu
         scenarios: legacyScenarios,
         activeScenarioId: legacyActiveScenarioId,
       },
+      // Goals did not exist in the legacy store. Empty matches a fresh profile.
+      goalState: { goals: [] },
       meta: {
         name: 'My Profile',
         createdAt: now,
@@ -152,7 +156,9 @@ export async function migrateLegacyStateToProfiles(): Promise<ProfilesState | nu
     // Mark migration as complete
     await markMigrationComplete();
 
-    console.log('Legacy state migration completed successfully');
+    if (__DEV__) {
+      console.log('Legacy state migration completed successfully');
+    }
     return profilesState;
   } catch (error) {
     console.error('Error during legacy state migration:', error);

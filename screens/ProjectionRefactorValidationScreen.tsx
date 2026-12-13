@@ -298,16 +298,17 @@ export default function ProjectionRefactorValidationScreen() {
 
       setValidationResult(result);
 
-      // Log results to console for easy inspection
-      console.log('=== PROJECTION REFACTOR VALIDATION RESULTS ===');
-      console.log('Aggregate Determinism:', aggregateDeterminism);
-      console.log('Attribution Reconciliation:', attributionReconciliation);
-      console.log('Asset Helper Sanity:', assetHelperSanity);
-      console.log('Liability Helper Sanity:', liabilityHelperSanity);
-      if (errors.length > 0) {
-        console.log('Errors:', errors);
+      if (__DEV__) {
+        console.log('=== PROJECTION REFACTOR VALIDATION RESULTS ===');
+        console.log('Aggregate Determinism:', aggregateDeterminism);
+        console.log('Attribution Reconciliation:', attributionReconciliation);
+        console.log('Asset Helper Sanity:', assetHelperSanity);
+        console.log('Liability Helper Sanity:', liabilityHelperSanity);
+        if (errors.length > 0) {
+          console.log('Errors:', errors);
+        }
+        console.log('===============================================');
       }
-      console.log('===============================================');
     } catch (error) {
       setValidationResult({
         aggregateDeterminism: 'FAIL',

@@ -802,7 +802,7 @@ export default function BalanceDeepDiveScreen() {
               ? [
                   {
                     type: 'icon' as const,
-                    icon: 'info' as const,
+                    icon: 'information-circle-outline' as const,
                     onPress: handleToggleSavingsEducation,
                     accessibilityLabel: 'Savings information',
                     active: savingsEducationOpen,
@@ -813,7 +813,7 @@ export default function BalanceDeepDiveScreen() {
               ? [
                   {
                     type: 'icon' as const,
-                    icon: 'info' as const,
+                    icon: 'information-circle-outline' as const,
                     onPress: handleToggleMortgageEducation,
                     accessibilityLabel: 'Mortgage information',
                     active: mortgageEducationOpen,

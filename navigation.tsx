@@ -140,9 +140,13 @@ function SettingsStackNavigator() {
     <ScreenPaletteProvider value={palettes.settings}>
       <SettingsStack.Navigator screenOptions={{ headerShown: STACK_HEADER_SHOWN }}>
         <SettingsStack.Screen name="Settings" component={SettingsScreen} />
-        <SettingsStack.Screen name="A3Validation" component={A3ValidationScreen} />
-        <SettingsStack.Screen name="ProjectionRefactorValidation" component={ProjectionRefactorValidationScreen} />
-        <SettingsStack.Screen name="SnapshotDataSummary" component={SnapshotDataSummaryScreen} />
+        {__DEV__ && (
+          <>
+            <SettingsStack.Screen name="A3Validation" component={A3ValidationScreen} />
+            <SettingsStack.Screen name="ProjectionRefactorValidation" component={ProjectionRefactorValidationScreen} />
+            <SettingsStack.Screen name="SnapshotDataSummary" component={SnapshotDataSummaryScreen} />
+          </>
+        )}
       </SettingsStack.Navigator>
     </ScreenPaletteProvider>
   );
