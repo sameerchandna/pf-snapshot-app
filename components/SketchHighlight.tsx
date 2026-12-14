@@ -30,7 +30,7 @@ export default function SketchHighlight({
         {
           alignSelf: 'center',
           backgroundColor: color,
-          borderRadius: radius.base,
+          borderRadius: radius.segment,
           paddingHorizontal: paddingH,
           paddingVertical: paddingV,
         },

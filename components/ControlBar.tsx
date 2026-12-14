@@ -1,10 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, spacing, layout } from '../ui/theme/theme';
 import Icon, { type IconName } from './Icon';
 import IconButton from './IconButton';
 
@@ -73,7 +70,6 @@ export default function ControlBar({
   containerStyle,
 }: ControlBarProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   const renderPillItem = (item: ControlBarPillItem, index: number) => {
     const isActive = item.active ?? false;
@@ -86,23 +82,23 @@ export default function ControlBar({
         disabled={isDisabled}
         style={({ pressed }) => [
           styles.pillButton,
-          isActive && { backgroundColor: theme.colors.brand.tint },
+          isActive && { backgroundColor: theme.colors.accent.tint },
           isDisabled && styles.pillButtonDisabled,
-          pressed && !isActive && !isDisabled && { backgroundColor: theme.colors.bg.subtle },
+          pressed && !isActive && !isDisabled && { backgroundColor: theme.colors.surface.secondary },
         ]}
       >
         {item.icon && (
           <Icon
             name={item.icon}
             size="medium"
-            color={isActive ? theme.colors.brand.primary : theme.colors.text.secondary}
+            color={isActive ? theme.colors.accent.strong : theme.colors.text.secondary}
           />
         )}
         <Text
           style={[
             styles.pillButtonText,
             item.emphasis && styles.pillButtonTextEmphasis,
-            isActive && [styles.pillButtonTextActive, { color: theme.colors.brand.primary }],
+            isActive && [styles.pillButtonTextActive, { color: theme.colors.accent.strong }],
             isDisabled && { color: theme.colors.text.disabled },
           ]}
         >
@@ -111,7 +107,7 @@ export default function ControlBar({
         <Text
           style={[
             styles.pillChevron,
-            isActive && { color: theme.colors.brand.primary },
+            isActive && { color: theme.colors.accent.strong },
             isDisabled && { color: theme.colors.text.disabled },
           ]}
         >
@@ -132,10 +128,10 @@ export default function ControlBar({
         disabled={isDisabled}
         style={({ pressed }) => [
           styles.itemButton,
-          { borderRadius: theme.radius.base },
-          isActive && { backgroundColor: theme.colors.brand.tint },
+          { borderRadius: theme.radius.segment },
+          isActive && { backgroundColor: theme.colors.accent.tint },
           isDisabled && styles.itemButtonDisabled,
-          pressed && !isActive && !isDisabled && { backgroundColor: theme.colors.bg.subtle },
+          pressed && !isActive && !isDisabled && { backgroundColor: theme.colors.surface.secondary },
         ]}
       >
         <View style={styles.itemButtonContent}>
@@ -143,7 +139,7 @@ export default function ControlBar({
             style={[
               styles.itemButtonTitle,
               { color: theme.colors.text.primary },
-              isActive && { color: theme.colors.brand.primary },
+              isActive && { color: theme.colors.accent.strong },
               isDisabled && { color: theme.colors.text.disabled },
             ]}
             numberOfLines={1}
@@ -166,7 +162,7 @@ export default function ControlBar({
         <Icon
           name="chevron-down-outline"
           size="medium"
-          color={isActive ? theme.colors.brand.primary : theme.colors.text.secondary}
+          color={isActive ? theme.colors.accent.strong : theme.colors.text.secondary}
           style={styles.itemButtonChevron}
         />
       </Pressable>
@@ -182,7 +178,7 @@ export default function ControlBar({
         variant={item.variant ?? 'default'}
         onPress={item.onPress}
         accessibilityLabel={item.accessibilityLabel}
-        style={item.active ? { backgroundColor: theme.colors.brand.primary } : undefined}
+        style={item.active ? { backgroundColor: theme.colors.accent.strong } : undefined}
       />
     );
   };
@@ -211,10 +207,10 @@ export default function ControlBar({
         style={[
           styles.surface,
           {
-            backgroundColor: theme.colors.bg.card,
-            borderColor: theme.colors.border.subtle,
+            backgroundColor: theme.colors.surface.solid,
+            borderColor: theme.colors.border.hairline,
             borderRadius: theme.radius.medium,
-            ...theme.shadows.small,
+
           },
         ]}
       >
@@ -273,7 +269,7 @@ const styles = StyleSheet.create({
   pillButton: {
     height: 28,
     paddingHorizontal: spacing.base,
-    borderRadius: radius.modal,
+    borderRadius: radius.sheet,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
@@ -283,7 +279,7 @@ const styles = StyleSheet.create({
     ...typography.body,
   },
   pillButtonTextEmphasis: {
-    ...typography.bodyLarge,
+    ...typography.input,
     fontWeight: '600',
   },
   pillButtonTextActive: {
@@ -311,7 +307,7 @@ const styles = StyleSheet.create({
   },
   itemButtonTitle: {
     ...typography.button,
-    marginBottom: layout.componentGapTiny,
+    marginBottom: spacing.hair,
   },
   itemButtonSubtitle: {
     ...typography.bodySmall,

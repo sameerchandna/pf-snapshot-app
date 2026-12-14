@@ -8,8 +8,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
+import { spacing } from '../ui/theme/theme';
 
 type Props = {
   isActive: boolean;
@@ -23,7 +22,6 @@ export default function ItemActiveCheckbox({
   disabled = false,
 }: Props) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   // Propagation guard: ensure checkbox press never triggers parent row press
   const handlePress = (e?: any) => {
@@ -45,7 +43,7 @@ export default function ItemActiveCheckbox({
       hitSlop={10}
       style={({ pressed }) => [
         styles.checkbox,
-        { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
+        { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
       ]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isActive }}
@@ -56,7 +54,7 @@ export default function ItemActiveCheckbox({
           styles.checkboxCircle,
           { borderColor: theme.colors.border.default },
           isActive
-            ? { backgroundColor: palette.accent, borderColor: palette.accent }
+            ? { backgroundColor: theme.colors.accent.strong, borderColor: theme.colors.accent.strong }
             : null,
         ]}
       >
@@ -65,7 +63,7 @@ export default function ItemActiveCheckbox({
             style={[
               styles.checkboxCheckmark,
               theme.typography.caption,
-              { fontWeight: '700', color: theme.colors.brand.onPrimary },
+              { fontWeight: '700', color: theme.colors.text.onInk },
             ]}
           >
             ✓

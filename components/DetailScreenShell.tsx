@@ -1,172 +1,82 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import ScreenHeader from './ScreenHeader';
-import SketchBackground from './SketchBackground';
+import GlassScreen from './glass/GlassScreen';
+import GlassSheet from './glass/GlassSheet';
 import { HelpContent } from '../screens/EditableCollectionScreen';
-import { useScreenPalette } from '../ui/theme/palettes';
 import { useTheme } from '../ui/theme/useTheme';
 import IconButton from './IconButton';
 import Divider from './Divider';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { typography, radius } from '../ui/theme/theme';
 
 type Props = {
   title: string;
-  totalText: string;
+  totalText?: string;
   subtextMain?: string;
   subtextFootnote?: string;
   helpContent?: HelpContent;
   children: React.ReactNode;
 };
 
-export default function DetailScreenShell({
-  title,
-  helpContent,
-  children,
-}: Props) {
-  const palette = useScreenPalette();
+/** Standard pushed detail screen: nav header (+ optional help sheet) over a scrolling glass screen. */
+export default function DetailScreenShell({ title, helpContent, children }: Props) {
   const { theme } = useTheme();
-  const [isHintOpen, setIsHintOpen] = useState(false);
-  const hasHints = Boolean(helpContent);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const body = [theme.typography.bodySmall, { color: theme.colors.text.primary, marginBottom: theme.layout.inputPadding }];
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={styles.container}>
+    <GlassScreen
+      header={
         <ScreenHeader
           title={title}
           rightAccessory={
-            hasHints ? (
-              <IconButton
-                icon="help-circle-outline"
-                size="md"
-                variant="neutral"
-                onPress={() => setIsHintOpen(true)}
-                accessibilityLabel="Help"
-              />
+            helpContent ? (
+              <IconButton icon="help-circle-outline" size="md" variant="neutral" onPress={() => setIsHelpOpen(true)} accessibilityLabel="Help" />
             ) : undefined
           }
         />
+      }
+    >
+      {children}
 
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-
-        {hasHints ? (
-          <Modal
-            transparent={true}
-            visible={isHintOpen}
-            animationType="slide"
-            onRequestClose={() => setIsHintOpen(false)}
-          >
-            <>
-              <Pressable
-                style={[styles.hintBackdrop, { backgroundColor: theme.colors.overlay.scrim25 }]}
-                onPress={() => setIsHintOpen(false)}
-              />
-              <View style={[styles.hintSheet, { backgroundColor: palette.cardBg }]}>
-                {helpContent ? (
-                  <>
-                    <Text style={[styles.hintTitle, { color: palette.text }]}>{helpContent.title}</Text>
-                    <ScrollView style={styles.hintScroll} contentContainerStyle={styles.hintScrollContent} showsVerticalScrollIndicator={false}>
-                      {helpContent.sections.map((section, sectionIdx) => (
-                        <View key={sectionIdx} style={sectionIdx > 0 ? styles.helpSectionSpacing : null}>
-                          {sectionIdx > 0 && <Divider variant="subtle" style={{ marginBottom: spacing.xl }} />}
-                          {section.heading ? (
-                            <Text style={[styles.helpSectionHeading, { color: palette.text }]}>{section.heading}</Text>
-                          ) : null}
-                          {section.paragraphs?.map((para, paraIdx) => (
-                            <Text key={paraIdx} style={[styles.helpParagraph, { color: palette.text }]}>{para}</Text>
-                          ))}
-                          {section.example ? (
-                            <Text style={[styles.helpExample, { color: palette.text }]}>
-                              {section.example.text}
-                              <Text style={styles.helpExampleBold}>{section.example.boldValue}</Text>
-                            </Text>
-                          ) : null}
-                          {section.bullets ? (
-                            <View style={styles.helpBulletsContainer}>
-                              {section.bullets.map((bullet, bulletIdx) => (
-                                <Text key={bulletIdx} style={[styles.helpBullet, { color: palette.text }]}>
-                                  • {bullet}
-                                </Text>
-                              ))}
-                            </View>
-                          ) : null}
-                          {section.paragraphsAfter?.map((para, paraIdx) => (
-                            <Text key={`after-${paraIdx}`} style={[styles.helpParagraph, { color: palette.text }]}>{para}</Text>
-                          ))}
-                        </View>
-                      ))}
-                    </ScrollView>
-                  </>
+      {helpContent ? (
+        <GlassSheet visible={isHelpOpen} onClose={() => setIsHelpOpen(false)} title={helpContent.title}>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {helpContent.sections.map((section, sectionIdx) => (
+              <View key={sectionIdx}>
+                {sectionIdx > 0 && <Divider style={{ marginVertical: theme.spacing.xl }} />}
+                {section.heading ? (
+                  <Text style={[theme.typography.rowTitle, { color: theme.colors.text.primary, marginBottom: theme.spacing.sm }]}>{section.heading}</Text>
                 ) : null}
+                {section.paragraphs?.map((para, i) => (
+                  <Text key={i} style={body}>{para}</Text>
+                ))}
+                {section.example ? (
+                  <Text style={body}>
+                    {section.example.text}
+                    <Text style={theme.typography.rowTitle}>{section.example.boldValue}</Text>
+                  </Text>
+                ) : null}
+                {section.bullets ? (
+                  <View style={styles.bullets}>
+                    {section.bullets.map((bullet, i) => (
+                      <Text key={i} style={[theme.typography.bodySmall, { color: theme.colors.text.primary, marginBottom: theme.spacing.xs }]}>
+                        • {bullet}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+                {section.paragraphsAfter?.map((para, i) => (
+                  <Text key={`after-${i}`} style={body}>{para}</Text>
+                ))}
               </View>
-            </>
-          </Modal>
-        ) : null}
-      </SketchBackground>
-    </SafeAreaView>
+            ))}
+          </ScrollView>
+        </GlassSheet>
+      ) : null}
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: spacing.xl,
-    paddingTop: spacing.base,
-  },
-  hintBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  hintSheet: {
-    borderTopLeftRadius: radius.rounded,
-    borderTopRightRadius: radius.rounded,
-    padding: spacing.xl,
-    maxHeight: '80%',
-  },
-  hintTitle: {
-    ...typography.medium,
-    marginBottom: spacing.xs,
-  },
-  hintScroll: {
-    marginTop: spacing.base,
-  },
-  hintScrollContent: {
-    paddingBottom: spacing.huge,
-  },
-  helpSectionSpacing: {
-    marginTop: spacing.xl,
-  },
-  helpSectionHeading: {
-    ...typography.small,
-    marginBottom: spacing.sm,
-  },
-  helpParagraph: {
-    ...typography.small,
-    marginBottom: layout.inputPadding,
-  },
-  helpBulletsContainer: {
-    marginTop: spacing.tiny,
-    marginBottom: layout.inputPadding,
-  },
-  helpBullet: {
-    ...typography.small,
-    marginBottom: spacing.xs,
-  },
-  helpExample: {
-    ...typography.small,
-    marginTop: spacing.tiny,
-    marginBottom: layout.inputPadding,
-  },
-  helpExampleBold: {
-    fontWeight: '600',
-  },
+  bullets: { marginVertical: 0 },
 });

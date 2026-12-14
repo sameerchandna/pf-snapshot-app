@@ -23,11 +23,8 @@ import { computeA3Attribution } from '../engines/computeA3Attribution';
 import { buildProjectionInputsFromState } from '../projection/buildProjectionInputs';
 import { UI_TOLERANCE, ATTRIBUTION_TOLERANCE } from '../constants';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { radius } from '../ui/theme/theme';
+import { radius, spacing, layout } from '../ui/theme/theme';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 
 type ValidationResult = {
   aggregateDeterminism: 'PASS' | 'FAIL' | 'PENDING';
@@ -44,15 +41,14 @@ type ValidationResult = {
 function Row({ label, value, valueStyle, theme }: { label: string; value: string; valueStyle?: any; theme: any }) {
   return (
     <View style={styles.row}>
-      <Text style={[styles.rowLabel, theme.typography.body, { color: theme.colors.text.tertiary }]}>{label}</Text>
-      <Text style={[styles.rowValue, theme.typography.label, { color: theme.colors.text.primary }, valueStyle]}>{value}</Text>
+      <Text style={[styles.rowLabel, theme.typography.body, { color: theme.colors.text.legend }]}>{label}</Text>
+      <Text style={[styles.rowValue, theme.typography.cardLabel, { color: theme.colors.text.primary }, valueStyle]}>{value}</Text>
     </View>
   );
 }
 
 export default function ProjectionRefactorValidationScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, isSwitching } = useSnapshot();
   const [validationResult, setValidationResult] = useState<ValidationResult>({
     aggregateDeterminism: 'PENDING',
@@ -324,18 +320,18 @@ export default function ProjectionRefactorValidationScreen() {
   }, [inputs, state, isSwitching]);
 
   const getStatusStyle = (status: 'PASS' | 'FAIL' | 'PENDING') => {
-    if (status === 'PASS') return [styles.statusPass, { color: theme.colors.semantic.success }];
-    if (status === 'FAIL') return [styles.statusFail, { color: theme.colors.semantic.error }];
+    if (status === 'PASS') return [styles.statusPass, { color: theme.colors.positive.text }];
+    if (status === 'FAIL') return [styles.statusFail, { color: theme.colors.negative.text }];
     return [styles.statusPending, { color: theme.colors.text.muted }];
   };
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title="Refactor Validation" />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
           <SectionHeader title="Validation Results" />
           <Row 
             label="Aggregate Determinism" 
@@ -364,13 +360,13 @@ export default function ProjectionRefactorValidationScreen() {
         </View>
 
         {validationResult.errors.length > 0 && (
-          <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+          <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
             <SectionHeader title="Errors" />
             {validationResult.errors.map((error, idx) => (
-              <View key={idx} style={[styles.errorItem, { backgroundColor: theme.colors.semantic.errorBg }]}>
-                <Text style={[styles.errorTest, theme.typography.button, { color: theme.colors.semantic.errorText }]}>{error.test}</Text>
-                <Text style={[styles.errorCause, theme.typography.body, { color: theme.colors.semantic.errorText }]}>{error.cause}</Text>
-                {error.details && <Text style={[styles.errorDetails, theme.typography.body, { color: theme.colors.semantic.errorText }]}>{error.details}</Text>}
+              <View key={idx} style={[styles.errorItem, { backgroundColor: theme.colors.negative.bg }]}>
+                <Text style={[styles.errorTest, theme.typography.button, { color: theme.colors.negative.text }]}>{error.test}</Text>
+                <Text style={[styles.errorCause, theme.typography.body, { color: theme.colors.negative.text }]}>{error.cause}</Text>
+                {error.details && <Text style={[styles.errorDetails, theme.typography.body, { color: theme.colors.negative.text }]}>{error.details}</Text>}
               </View>
             ))}
           </View>
@@ -413,7 +409,7 @@ const styles = StyleSheet.create({
     // color moved to inline style
   },
   rowValue: {
-    // Typography moved to inline style with theme token (13px/600 → 12px/600 via theme.typography.label)
+    // Typography moved to inline style with theme token (13px/600 → 12px/600 via theme.typography.cardLabel)
     // color moved to inline style
     textAlign: 'right',
   },
@@ -440,7 +436,7 @@ const styles = StyleSheet.create({
   errorCause: {
     // Typography moved to inline style with theme token (13px → 12px via theme.typography.body)
     // color moved to inline style
-    marginBottom: layout.componentGapTiny,
+    marginBottom: spacing.hair,
   },
   errorDetails: {
     // Typography moved to inline style with theme token

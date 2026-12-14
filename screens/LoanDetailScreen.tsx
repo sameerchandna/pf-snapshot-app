@@ -12,10 +12,8 @@ import { parseItemName } from '../domain/domainValidation';
 import { formatCurrencyFull, formatPercent } from '../ui/formatters';
 import { deriveLoanStateAsOfToday } from '../engines/loanDerivation';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import SketchCard from '../components/SketchCard';
+import { spacing, layout } from '../ui/theme/theme';
 
 type RouteParams = {
   template: 'mortgage' | 'loan';
@@ -65,7 +63,6 @@ function parseDdMmmYyyy(input: string): Date | null {
 
 export default function LoanDetailScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const styles = StyleSheet.create({
     container: {
       flex: 1,
@@ -78,20 +75,20 @@ export default function LoanDetailScreen() {
     doneButton: {
       paddingHorizontal: layout.inputPadding,
       paddingVertical: spacing.xs,
-      borderRadius: theme.radius.base,
-      backgroundColor: theme.colors.bg.app,
+      borderRadius: theme.radius.segment,
+      backgroundColor: theme.colors.bg.base,
       borderWidth: 1,
       borderColor: theme.colors.border.default,
     },
     doneButtonText: {
-      ...theme.typography.bodyMedium,
+      ...theme.typography.body,
       fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
+      color: theme.colors.text.legend,
     },
     errorCard: {
-      backgroundColor: theme.colors.semantic.errorBg,
+      backgroundColor: theme.colors.negative.bg,
       borderWidth: 1,
-      borderColor: theme.colors.semantic.errorBorder,
+      borderColor: theme.colors.negative.border,
       borderRadius: theme.radius.medium,
       padding: layout.inputPadding,
       marginBottom: spacing.base,
@@ -99,25 +96,25 @@ export default function LoanDetailScreen() {
     errorTitle: {
       ...theme.typography.body,
       fontWeight: '700' as const,
-      color: theme.colors.semantic.errorText,
+      color: theme.colors.negative.text,
       marginBottom: spacing.tiny,
     },
     errorText: {
       ...theme.typography.body,
-      color: theme.colors.semantic.errorText,
+      color: theme.colors.negative.text,
     },
     card: {
-      backgroundColor: theme.colors.bg.cardGradientBottom,
+      backgroundColor: theme.colors.surface.solid,
       borderWidth: 1,
       borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.card,
+      borderRadius: theme.radius.large,
       padding: spacing.base,
       marginBottom: spacing.base,
     },
     label: {
       ...theme.typography.body,
       fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
+      color: theme.colors.text.legend,
       marginBottom: spacing.xs,
     },
     fieldSpacing: {
@@ -136,17 +133,17 @@ export default function LoanDetailScreen() {
       marginTop: spacing.base,
     },
     actionButton: {
-      backgroundColor: theme.colors.border.subtle,
+      backgroundColor: theme.colors.border.hairline,
       borderWidth: 1,
       borderColor: theme.colors.border.default,
       borderRadius: theme.radius.medium,
       paddingVertical: layout.inputPadding,
-      paddingHorizontal: layout.lg,
+      paddingHorizontal: spacing.lg,
     },
     actionButtonText: {
       ...theme.typography.button,
       fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
+      color: theme.colors.text.legend,
     },
     readRow: {
       flexDirection: 'row' as const,
@@ -154,18 +151,18 @@ export default function LoanDetailScreen() {
       marginBottom: spacing.xs,
     },
     readLabel: {
-      ...theme.typography.bodyMedium,
+      ...theme.typography.body,
       color: theme.colors.text.secondary,
     },
     readValue: {
-      ...theme.typography.bodyMedium,
+      ...theme.typography.body,
       fontWeight: '600' as const,
       color: theme.colors.text.primary,
     },
     footnote: {
       ...theme.typography.body,
       marginTop: layout.inputPadding,
-      color: theme.colors.text.subtle,
+      color: theme.colors.text.muted,
     },
     helperText: {
       ...theme.typography.body,
@@ -174,7 +171,7 @@ export default function LoanDetailScreen() {
     },
     infoBlock: {
       marginTop: spacing.base,
-      backgroundColor: theme.colors.bg.card,
+      backgroundColor: theme.colors.surface.solid,
       borderWidth: 1,
       borderColor: theme.colors.border.default,
       borderRadius: theme.radius.medium,
@@ -183,7 +180,7 @@ export default function LoanDetailScreen() {
     infoTitle: {
       ...theme.typography.body,
       fontWeight: '700' as const,
-      color: theme.colors.text.tertiary,
+      color: theme.colors.text.legend,
       marginBottom: spacing.xs,
     },
     infoText: {
@@ -412,7 +409,7 @@ export default function LoanDetailScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader
         title={title}
         rightAccessory={
@@ -421,7 +418,7 @@ export default function LoanDetailScreen() {
             disabled={!canDone}
             style={({ pressed }) => [
               styles.doneButton,
-              { backgroundColor: !canDone ? 'transparent' : (pressed ? theme.colors.bg.subtlePressed : 'transparent'), opacity: !canDone ? 0.35 : 1 }
+              { backgroundColor: !canDone ? 'transparent' : (pressed ? theme.colors.surface.pressed : 'transparent'), opacity: !canDone ? 0.35 : 1 }
             ]}
             accessibilityRole="button"
             accessibilityLabel="Save"
@@ -441,7 +438,7 @@ export default function LoanDetailScreen() {
 
         <View style={styles.card}>
           <Text style={styles.label}>Name (optional)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
+          <SketchCard borderColor={theme.colors.accent.strong} fillColor={theme.colors.surface.solid} borderRadius={theme.radius.medium}>
             <TextInput
               style={styles.inputInner}
               value={draftName}
@@ -453,7 +450,7 @@ export default function LoanDetailScreen() {
           </SketchCard>
 
           <Text style={styles.label}>Outstanding balance (£)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
+          <SketchCard borderColor={theme.colors.accent.strong} fillColor={theme.colors.surface.solid} borderRadius={theme.radius.medium}>
             <TextInput
               style={styles.inputInner}
               value={draftBalance}
@@ -464,7 +461,7 @@ export default function LoanDetailScreen() {
           </SketchCard>
 
           <Text style={[styles.label, styles.fieldSpacing]}>Interest rate (% per year)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
+          <SketchCard borderColor={theme.colors.accent.strong} fillColor={theme.colors.surface.solid} borderRadius={theme.radius.medium}>
             <TextInput
               style={styles.inputInner}
               value={draftRatePct}
@@ -475,7 +472,7 @@ export default function LoanDetailScreen() {
           </SketchCard>
 
           <Text style={[styles.label, styles.fieldSpacing]}>Remaining term (years)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
+          <SketchCard borderColor={theme.colors.accent.strong} fillColor={theme.colors.surface.solid} borderRadius={theme.radius.medium}>
             <TextInput
               style={styles.inputInner}
               value={draftTermYears}
@@ -489,7 +486,7 @@ export default function LoanDetailScreen() {
           <Text style={styles.helperText}>
             If provided, the app estimates your loan’s current balance based on the original contract.
           </Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
+          <SketchCard borderColor={theme.colors.accent.strong} fillColor={theme.colors.surface.solid} borderRadius={theme.radius.medium}>
             <TextInput
               style={styles.inputInner}
               value={draftStartDate}
@@ -501,7 +498,7 @@ export default function LoanDetailScreen() {
           </SketchCard>
 
           <View style={styles.actionsRow}>
-            <Pressable onPress={calculate} style={({ pressed }) => [styles.actionButton, { backgroundColor: pressed ? theme.colors.bg.subtle : undefined }]}>
+            <Pressable onPress={calculate} style={({ pressed }) => [styles.actionButton, { backgroundColor: pressed ? theme.colors.surface.secondary : undefined }]}>
               <Text style={styles.actionButtonText}>Calculate</Text>
             </Pressable>
           </View>

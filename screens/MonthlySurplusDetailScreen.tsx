@@ -11,8 +11,7 @@ import {
   selectMonthlySurplus,
 } from '../engines/selectors';
 import { formatCurrencyFullSigned } from '../ui/formatters';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
+import { spacing, layout } from '../ui/theme/theme';
 
 const monthlySurplusHelpContent: HelpContent = {
   title: 'Monthly Surplus',
@@ -51,7 +50,7 @@ export default function MonthlySurplusDetailScreen() {
   const { theme } = useTheme();
   const styles = StyleSheet.create({
     block: {
-      backgroundColor: theme.colors.bg.cardGradientBottom,
+      backgroundColor: theme.colors.surface.solid,
       borderWidth: 1,
       borderColor: theme.colors.border.default,
       borderRadius: theme.radius.medium,
@@ -61,16 +60,16 @@ export default function MonthlySurplusDetailScreen() {
     blockTitle: {
       ...theme.typography.body,
       fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
+      color: theme.colors.text.legend,
       marginBottom: spacing.xs,
     },
     text: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.tertiary,
-      marginBottom: layout.micro,
+      ...theme.typography.input,
+      color: theme.colors.text.legend,
+      marginBottom: spacing.hair,
     },
     result: {
-      ...theme.typography.valueHero,
+      ...theme.typography.valueLarge,
       color: theme.colors.text.primary,
     },
   });

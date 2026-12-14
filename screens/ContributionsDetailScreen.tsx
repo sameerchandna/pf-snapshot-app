@@ -9,12 +9,9 @@ import { ContributionItem } from '../types';
 import { formatCurrencyFullSigned } from '../ui/formatters';
 import { parseMoney } from '../domain/domainValidation';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, spacing, layout } from '../ui/theme/theme';
 import SketchCard from '../components/SketchCard';
 import Icon from '../components/Icon';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 import InlineRowEditor from '../components/rows/InlineRowEditor';
 import Divider from '../components/Divider';
@@ -74,7 +71,6 @@ export default function ContributionsDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, setAssetContributions } = useSnapshot();
   const params = (route.params as RouteParams) || {};
 
@@ -129,8 +125,8 @@ export default function ContributionsDetailScreen() {
     return (
       <>
         <SketchCard
-          borderColor={palette.accent}
-          fillColor={theme.colors.bg.input}
+          borderColor={theme.colors.accent.strong}
+          fillColor={theme.colors.surface.secondary}
           borderRadius={theme.radius.medium}
         >
           <Pressable
@@ -143,7 +139,7 @@ export default function ContributionsDetailScreen() {
             }}
             style={({ pressed }) => [
               styles.selectorInner,
-              { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
+              { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Select asset"
@@ -167,8 +163,8 @@ export default function ContributionsDetailScreen() {
         {/* Asset picker modal */}
         <Modal transparent={true} visible={assetPickerOpen} animationType="slide" onRequestClose={() => setAssetPickerOpen(false)}>
           <View style={styles.modalRoot}>
-            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setAssetPickerOpen(false)} />
-            <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
+            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim }]} onPress={() => setAssetPickerOpen(false)} />
+            <View style={[styles.modalSheet, { backgroundColor: theme.colors.surface.solid }]}>
               <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select asset</Text>
               <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
                 {state.assets.map((a, index) => (
@@ -178,13 +174,13 @@ export default function ContributionsDetailScreen() {
                       style={({ pressed }) => [
                         styles.modalOption,
                         {
-                          backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+                          backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
                         }
                       ]}
                     >
                       <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>{a.name}</Text>
                     </Pressable>
-                    <Divider variant="subtle" />
+                    <Divider />
                   </React.Fragment>
                 ))}
                 <Pressable
@@ -195,7 +191,7 @@ export default function ContributionsDetailScreen() {
                   style={({ pressed }) => [
                     styles.modalOption,
                     {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+                      backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
                     }
                   ]}
                 >
@@ -392,15 +388,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalSheet: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     paddingHorizontal: layout.screenPadding,
     paddingTop: layout.modalPaddingTop,
     paddingBottom: layout.modalPaddingBottom,
     maxHeight: '70%',
   },
   modalTitle: {
-    ...typography.sectionTitle,
+    ...typography.navTitle,
     marginBottom: layout.inputPadding,
   },
   modalList: {

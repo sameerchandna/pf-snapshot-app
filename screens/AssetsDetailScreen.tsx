@@ -9,11 +9,8 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { parseItemName } from '../domain/domainValidation';
 import EducationBox from '../components/EducationBox';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, spacing, layout } from '../ui/theme/theme';
 import SketchCard from '../components/SketchCard';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { Swipeable } from 'react-native-gesture-handler';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 
@@ -66,7 +63,6 @@ export default function AssetsDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, setAssetGroups, setAssets } = useSnapshot();
 
   const createForContribution: boolean = Boolean(route?.params?.createForContribution);
@@ -197,20 +193,20 @@ export default function AssetsDetailScreen() {
             <View style={[
               styles.quickCreateCard,
               {
-                backgroundColor: theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
+                backgroundColor: theme.colors.surface.secondary,
+                borderColor: theme.colors.border.hairline,
               }
             ]}>
             <View style={styles.quickHeaderRow}>
-              <Text style={[styles.quickTitle, { color: theme.colors.text.tertiary }]}>Create asset</Text>
-              <Text style={[styles.quickContextTag, { color: theme.colors.brand.primary }]}>From Asset Contributions</Text>
+              <Text style={[styles.quickTitle, { color: theme.colors.text.legend }]}>Create asset</Text>
+              <Text style={[styles.quickContextTag, { color: theme.colors.accent.strong }]}>From Asset Contributions</Text>
             </View>
             <Text style={[styles.quickHint, { color: theme.colors.text.secondary }]}>Name only. Balance will start at £0.</Text>
-            {quickError ? <Text style={[styles.quickError, { color: theme.colors.semantic.errorText }]}>{quickError}</Text> : null}
+            {quickError ? <Text style={[styles.quickError, { color: theme.colors.negative.text }]}>{quickError}</Text> : null}
             <View style={styles.quickRow}>
               <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
+                borderColor={theme.colors.accent.strong}
+                fillColor={theme.colors.surface.solid}
                 borderRadius={radius.medium}
                 style={styles.quickInputWrapper}
               >
@@ -232,12 +228,12 @@ export default function AssetsDetailScreen() {
                 style={({ pressed }) => [
                   styles.quickButton,
                   {
-                    backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.brand.primary,
-                    borderColor: theme.colors.brand.primary,
+                    backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.accent.strong,
+                    borderColor: theme.colors.accent.strong,
                   }
                 ]}
               >
-                <Text style={[styles.quickButtonText, { color: theme.colors.brand.onPrimary }]}>Create</Text>
+                <Text style={[styles.quickButtonText, { color: theme.colors.text.onInk }]}>Create</Text>
               </Pressable>
             </View>
           </View>
@@ -349,7 +345,7 @@ export default function AssetsDetailScreen() {
 const styles = StyleSheet.create({
   quickCreateCard: {
     borderWidth: 1,
-    borderRadius: radius.card,
+    borderRadius: radius.large,
     padding: spacing.base,
     marginBottom: spacing.base,
   },

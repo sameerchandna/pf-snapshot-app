@@ -31,11 +31,8 @@ import type { ProjectionSeriesPoint } from '../engines/projectionEngine';
 import { selectMonthlySurplus, selectSnapshotExpenses } from '../engines/selectors';
 import { saveScenario, setActiveScenarioId } from '../scenarioState';
 import { formatCurrencyCompact, formatCurrencyCompactSigned } from '../ui/formatters';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, layout, spacing } from '../ui/theme/theme';
 import CustomSlider from '../components/CustomSlider';
 
 // ─── Series analysis helpers ──────────────────────────────────────────────────
@@ -652,7 +649,6 @@ function generateId(): string {
 
 export default function ScenarioExplorerScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { templateId, initialValue, initialGrowthRate, initialTargetId, returnToTab } = route.params as RouteParams;
@@ -1107,7 +1103,7 @@ export default function ScenarioExplorerScreen() {
   if (!template) {
     return (
       <SafeAreaView edges={['top']} style={styles.container}>
-        <SketchBackground color={palette.accent} style={{flex:1}}>
+        <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
         <ScreenHeader title="What If" />
         <View style={styles.errorState}>
           <Text style={[theme.typography.body, { color: theme.colors.text.muted }]}>Template not found.</Text>
@@ -1121,7 +1117,7 @@ export default function ScenarioExplorerScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title={template.question} />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
@@ -1140,7 +1136,7 @@ export default function ScenarioExplorerScreen() {
           <SectionCard>
             {template.targetSelector === 'asset' ? (
               <>
-                <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, marginBottom: spacing.sm }]}>
+                <Text style={[theme.typography.input, { color: theme.colors.text.primary, marginBottom: spacing.sm }]}>
                   No assets found
                 </Text>
                 <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: spacing.base }]}>
@@ -1156,7 +1152,7 @@ export default function ScenarioExplorerScreen() {
               </>
             ) : (
               <>
-                <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, marginBottom: spacing.sm }]}>
+                <Text style={[theme.typography.input, { color: theme.colors.text.primary, marginBottom: spacing.sm }]}>
                   No liabilities found
                 </Text>
                 <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: spacing.base }]}>
@@ -1192,13 +1188,13 @@ export default function ScenarioExplorerScreen() {
                     accessibilityLabel={template.targetSelector === 'asset' ? 'Select asset' : 'Select loan'}
                   >
                     <Text
-                      style={[theme.typography.body, { color: palette.accent, textDecorationLine: 'underline', flexShrink: 1 }]}
+                      style={[theme.typography.body, { color: theme.colors.accent.strong, textDecorationLine: 'underline', flexShrink: 1 }]}
                       numberOfLines={1}
                     >
                       {buildTargetLabel(template.targetSelector, selectedTargetId, state.assets, state.liabilities)
                         || (template.targetSelector === 'asset' ? 'Select asset' : 'Select loan')}
                     </Text>
-                    <Icon name="chevron-forward-outline" size="small" color={palette.accent} />
+                    <Icon name="chevron-forward-outline" size="small" color={theme.colors.accent.strong} />
                   </Pressable>
                 </View>
               ) : null}
@@ -1210,7 +1206,7 @@ export default function ScenarioExplorerScreen() {
                     <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
                       {getSliderSectionTitle(template.scenarioKind)}
                     </Text>
-                    <Text style={[theme.typography.body, { color: palette.accent }]}>
+                    <Text style={[theme.typography.body, { color: theme.colors.accent.strong }]}>
                       {formatSliderValue(template.scenarioKind, sliderValue)}
                     </Text>
                   </View>
@@ -1220,11 +1216,7 @@ export default function ScenarioExplorerScreen() {
                     step={defaults?.step ?? 50}
                     value={sliderValue}
                     onValueChange={handleSliderChange}
-                    trackColor={palette.accent}
-                    thumbColor={theme.colors.bg.card}
-                    trackBgColor={theme.colors.border.default}
                     showSteppers
-                    stepperColor={theme.colors.text.primary}
                   />
                 </View>
               ) : null}
@@ -1243,7 +1235,7 @@ export default function ScenarioExplorerScreen() {
                       <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
                         {label}
                       </Text>
-                      <Text style={[theme.typography.body, { color: palette.accent }]}>
+                      <Text style={[theme.typography.body, { color: theme.colors.accent.strong }]}>
                         {formatSliderConfigValue(sc.format, val)}
                       </Text>
                     </View>
@@ -1253,11 +1245,7 @@ export default function ScenarioExplorerScreen() {
                       step={sc.step}
                       value={val}
                       onValueChange={(v: number) => handleMultiSliderChange(sc.id, v, sc.step)}
-                      trackColor={palette.accent}
-                      thumbColor={theme.colors.bg.card}
-                      trackBgColor={theme.colors.border.default}
                       showSteppers
-                      stepperColor={theme.colors.text.primary}
                     />
                   </View>
                 );
@@ -1277,7 +1265,7 @@ export default function ScenarioExplorerScreen() {
                 <Text style={[theme.typography.caption, { color: theme.colors.text.muted }]}>Baseline</Text>
               </View>
               <View style={styles.legendItem}>
-                <View style={[styles.legendLine, { backgroundColor: palette.accent }]} />
+                <View style={[styles.legendLine, { backgroundColor: theme.colors.accent.strong }]} />
                 <Text style={[theme.typography.caption, { color: theme.colors.text.secondary }]}>Scenario</Text>
               </View>
             </View>
@@ -1288,13 +1276,13 @@ export default function ScenarioExplorerScreen() {
                 height={chartHeight}
                 padding={chartPadding}
                 domainPadding={{ y: [0, 40] }}
-                style={{ background: { fill: theme.colors.bg.app } }}
+                style={{ background: { fill: theme.colors.bg.base } }}
               >
                 <VictoryAxis
                   tickFormat={(age: number) => `${age}`}
                   style={{
                     axis: { stroke: theme.colors.border.default },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted },
+                    tickLabels: { ...theme.typography.caption, fill: theme.colors.text.muted },
                     grid: { stroke: 'transparent' },
                   }}
                 />
@@ -1303,8 +1291,8 @@ export default function ScenarioExplorerScreen() {
                   tickFormat={(v: number) => v < 0 ? `-${formatCurrencyCompact(v)}` : formatCurrencyCompact(v)}
                   style={{
                     axis: { stroke: theme.colors.border.default },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted },
-                    grid: { stroke: theme.colors.border.subtle, strokeDasharray: '4,4' },
+                    tickLabels: { ...theme.typography.caption, fill: theme.colors.text.muted },
+                    grid: { stroke: theme.colors.border.hairline, strokeDasharray: '4,4' },
                   }}
                 />
                 {/* Baseline (muted) */}
@@ -1315,7 +1303,7 @@ export default function ScenarioExplorerScreen() {
                 {/* Scenario (accent) */}
                 <VictoryLine
                   data={scenarioSeries.map(p => ({ x: p.age, y: p.netWorth }))}
-                  style={{ data: { stroke: palette.accent, strokeWidth: 2 } }}
+                  style={{ data: { stroke: theme.colors.accent.strong, strokeWidth: 2 } }}
                 />
                 {/* Age cursor */}
                 {(() => {
@@ -1333,7 +1321,7 @@ export default function ScenarioExplorerScreen() {
                       ]}
                       style={{
                         data: {
-                          stroke: theme.colors.chart.markerLine,
+                          stroke: theme.colors.chart.baseline,
                           strokeWidth: 1.0,
                           strokeDasharray: '2,2',
                           opacity: 0.72,
@@ -1382,18 +1370,18 @@ export default function ScenarioExplorerScreen() {
               ))}
               <View style={[styles.statusBadge, {
                 backgroundColor: narrative.status === 'ok'
-                  ? theme.colors.semantic.successBg
+                  ? theme.colors.positive.bg
                   : narrative.status === 'critical'
-                    ? theme.colors.semantic.errorBg
-                    : theme.colors.semantic.warningBg,
+                    ? theme.colors.negative.bg
+                    : theme.colors.warning.bg,
                 marginTop: spacing.xl,
               }]}>
-                <Text style={[theme.typography.label, {
+                <Text style={[theme.typography.cardLabel, {
                   color: narrative.status === 'ok'
-                    ? theme.colors.semantic.success
+                    ? theme.colors.positive.text
                     : narrative.status === 'critical'
-                      ? theme.colors.semantic.error
-                      : theme.colors.semantic.warning,
+                      ? theme.colors.negative.text
+                      : theme.colors.warning.text,
                 }]}>
                   {narrative.statusText}
                 </Text>
@@ -1410,12 +1398,12 @@ export default function ScenarioExplorerScreen() {
       {(() => {
         const isSaveDisabled = (template?.targetSelector !== null && !selectedTargetId) || (isMultiSlider ? (template?.scenarioKind === 'MORTGAGE_WHAT_IF' ? false : (sliderValues.contribution ?? 0) <= 0) : sliderValue <= 0);
         return (
-          <View style={[styles.actionBar, { backgroundColor: theme.colors.bg.card, borderTopColor: theme.colors.border.default }]}>
+          <View style={[styles.actionBar, { backgroundColor: theme.colors.surface.solid, borderTopColor: theme.colors.border.default }]}>
             <Pressable onPress={handleDiscard} style={styles.actionButton} accessibilityRole="button">
               {({ pressed }) => (
                 <SketchCard
                   borderColor={theme.colors.border.default}
-                  fillColor={pressed ? theme.colors.bg.subtlePressed : theme.colors.bg.subtle}
+                  fillColor={pressed ? theme.colors.surface.pressed : theme.colors.surface.secondary}
                   style={styles.sketchButton}
                 >
                   <Text style={[theme.typography.button, { color: theme.colors.text.secondary, textAlign: 'center' }]}>
@@ -1427,12 +1415,12 @@ export default function ScenarioExplorerScreen() {
             <Pressable onPress={handleSave} disabled={isSaveDisabled} style={styles.actionButton} accessibilityRole="button">
               {({ pressed }) => (
                 <SketchCard
-                  borderColor={isSaveDisabled ? theme.colors.border.subtle : palette.accent}
-                  fillColor={isSaveDisabled ? theme.colors.bg.subtle : palette.accent}
+                  borderColor={isSaveDisabled ? theme.colors.border.hairline : theme.colors.accent.strong}
+                  fillColor={isSaveDisabled ? theme.colors.surface.secondary : theme.colors.accent.strong}
                   fillOpacity={pressed ? 0.8 : 1}
                   style={styles.sketchButton}
                 >
-                  <Text style={[theme.typography.button, { color: isSaveDisabled ? theme.colors.text.disabled : theme.colors.brand.onPrimary, textAlign: 'center' }]}>
+                  <Text style={[theme.typography.button, { color: isSaveDisabled ? theme.colors.text.disabled : theme.colors.text.onInk, textAlign: 'center' }]}>
                     Save scenario
                   </Text>
                 </SketchCard>
@@ -1445,8 +1433,8 @@ export default function ScenarioExplorerScreen() {
       {template.targetSelector !== null ? (
         <Modal transparent visible={targetPickerOpen} animationType="slide" onRequestClose={() => setTargetPickerOpen(false)}>
           <View style={styles.modalRoot}>
-            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setTargetPickerOpen(false)} />
-            <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
+            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim }]} onPress={() => setTargetPickerOpen(false)} />
+            <View style={[styles.modalSheet, { backgroundColor: theme.colors.surface.solid }]}>
               <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>
                 {template.targetSelector === 'asset' ? 'Select asset' : 'Select loan'}
               </Text>
@@ -1461,12 +1449,12 @@ export default function ScenarioExplorerScreen() {
                       }}
                       style={({ pressed }) => [
                         styles.modalOption,
-                        { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
+                        { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
                       ]}
                     >
                       <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>{target.name}</Text>
                     </Pressable>
-                    <Divider variant="subtle" />
+                    <Divider />
                   </React.Fragment>
                 ))}
               </ScrollView>
@@ -1522,15 +1510,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalSheet: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     paddingHorizontal: layout.screenPadding,
     paddingTop: layout.modalPaddingTop,
     paddingBottom: layout.modalPaddingBottom,
     maxHeight: '70%',
   },
   modalTitle: {
-    ...typography.sectionTitle,
+    ...typography.navTitle,
     marginBottom: layout.inputPadding,
   },
   modalList: {

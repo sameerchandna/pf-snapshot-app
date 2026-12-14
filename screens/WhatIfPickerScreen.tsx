@@ -17,10 +17,8 @@ import SketchBackground from '../components/SketchBackground';
 import SketchCard from '../components/SketchCard';
 import { SCENARIO_TEMPLATES } from '../domain/scenario/templates';
 import type { ScenarioTemplate } from '../domain/scenario/templates';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
+import { layout, spacing } from '../ui/theme/theme';
 
 // ── Find Out questions (back-solve analytical questions) ──────────────────────
 
@@ -75,7 +73,6 @@ function TemplateIcon({ name, color, size }: { name: string; color: string; size
 
 export default function WhatIfPickerScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
 
   const displayGroups = [
@@ -98,7 +95,7 @@ export default function WhatIfPickerScreen() {
   const renderTile = (template: ScenarioTemplate) => {
     const isEnabled = template.enabled;
     const label = SHORT_LABELS[template.id] ?? template.question;
-    const accentColor = isEnabled ? palette.accent : theme.colors.text.muted;
+    const accentColor = isEnabled ? theme.colors.accent.strong : theme.colors.text.muted;
     const bodyColor = isEnabled ? theme.colors.text.secondary : theme.colors.text.disabled;
 
     return (
@@ -113,15 +110,15 @@ export default function WhatIfPickerScreen() {
         {({ pressed }) => (
           <SketchCard
             borderColor={accentColor}
-            fillColor={pressed && isEnabled ? accentColor : theme.colors.bg.card}
+            fillColor={pressed && isEnabled ? accentColor : theme.colors.surface.solid}
             fillOpacity={pressed && isEnabled ? 0.15 : 1}
-            borderRadius={theme.radius.rounded}
+            borderRadius={theme.radius.large}
             style={styles.tile}
           >
             <View style={styles.tileHeader}>
               <SketchCard
-                fillColor={isEnabled ? palette.sectionHeaderBg : theme.colors.bg.subtle}
-                borderColor={isEnabled ? palette.sectionHeaderBg : theme.colors.bg.subtle}
+                fillColor={isEnabled ? theme.colors.surface.secondary : theme.colors.surface.secondary}
+                borderColor={isEnabled ? theme.colors.surface.secondary : theme.colors.surface.secondary}
                 fillOpacity={isEnabled ? 0.7 : 0.5}
                 strokeOpacity={0.1}
                 borderRadius={theme.radius.large}
@@ -129,7 +126,7 @@ export default function WhatIfPickerScreen() {
               >
                 <TemplateIcon name={template.icon} color={isEnabled ? theme.colors.text.primary : theme.colors.text.disabled} size={22} />
               </SketchCard>
-              <Text style={[theme.typography.bodyLarge, { color: isEnabled ? theme.colors.text.primary : theme.colors.text.disabled, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
+              <Text style={[theme.typography.input, { color: isEnabled ? theme.colors.text.primary : theme.colors.text.disabled, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
                 {label}
               </Text>
             </View>
@@ -168,16 +165,16 @@ export default function WhatIfPickerScreen() {
       >
         {({ pressed }) => (
           <SketchCard
-            borderColor={palette.accent}
-            fillColor={palette.accent}
+            borderColor={theme.colors.accent.strong}
+            fillColor={theme.colors.accent.strong}
             fillOpacity={pressed ? 0.15 : 0}
-            borderRadius={theme.radius.rounded}
+            borderRadius={theme.radius.large}
             style={styles.tile}
           >
             <View style={styles.tileHeader}>
               <SketchCard
-                fillColor={palette.sectionHeaderBg}
-                borderColor={palette.sectionHeaderBg}
+                fillColor={theme.colors.surface.secondary}
+                borderColor={theme.colors.surface.secondary}
                 fillOpacity={0.7}
                 strokeOpacity={0.1}
                 borderRadius={theme.radius.large}
@@ -185,7 +182,7 @@ export default function WhatIfPickerScreen() {
               >
                 <TemplateIcon name={question.icon} color={theme.colors.text.primary} size={22} />
               </SketchCard>
-              <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
+              <Text style={[theme.typography.input, { color: theme.colors.text.primary, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
                 {label}
               </Text>
             </View>
@@ -215,7 +212,7 @@ export default function WhatIfPickerScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title="What If... ?" />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>

@@ -21,10 +21,7 @@ import SketchBackground from '../components/SketchBackground';
 import Divider from '../components/Divider';
 import SectionHeader from '../components/SectionHeader';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { typography } from '../ui/theme/theme';
+import { typography, spacing, layout } from '../ui/theme/theme';
 import { formatCurrencyCompact, formatYearsMonths } from '../ui/formatters';
 import type { DetectedProblem } from '../projection/detectProblems';
 import type { LeverSolution } from '../projection/backSolve';
@@ -112,14 +109,13 @@ function formatLeverSummary(lever: LeverSolution): string {
 
 export default function ProblemOptionsScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { problemSections } = route.params as RouteParams;
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: palette.bg }]}>
-      <SketchBackground color={palette.accent} style={styles.container}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.colors.bg.base }]}>
+      <SketchBackground color={theme.colors.accent.strong} style={styles.container}>
         <ScreenHeader title="Fix My Plan" />
 
         <ScrollView
@@ -147,7 +143,7 @@ export default function ProblemOptionsScreen() {
                   {levers.map((lever, index) => {
                     const isSolvable = lever.solvedValue !== null;
                     const iconColor = isSolvable
-                      ? palette.accent
+                      ? theme.colors.accent.strong
                       : theme.colors.text.disabled;
                     const textColor = isSolvable
                       ? theme.colors.text.primary
@@ -175,7 +171,7 @@ export default function ProblemOptionsScreen() {
                       return (
                         <React.Fragment key={lever.kind}>
                           <View>{rowContent}</View>
-                          {!isLastRow && <Divider variant="subtle" />}
+                          {!isLastRow && <Divider />}
                         </React.Fragment>
                       );
                     }
@@ -191,7 +187,7 @@ export default function ProblemOptionsScreen() {
                           }
                           style={({ pressed }) => ({
                             backgroundColor: pressed
-                              ? theme.colors.bg.subtlePressed
+                              ? theme.colors.surface.pressed
                               : 'transparent',
                           })}
                           accessibilityRole="button"
@@ -199,7 +195,7 @@ export default function ProblemOptionsScreen() {
                         >
                           {rowContent}
                         </Pressable>
-                        {!isLastRow && <Divider variant="subtle" />}
+                        {!isLastRow && <Divider />}
                       </React.Fragment>
                     );
                   })}

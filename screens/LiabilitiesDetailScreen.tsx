@@ -8,9 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import { formatCurrencyFull } from '../ui/formatters';
 import EducationBox from '../components/EducationBox';
 import { useTheme } from '../ui/theme/useTheme';
-import { radius, typography } from '../ui/theme/theme';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
+import { radius, typography, spacing, layout } from '../ui/theme/theme';
 import { Swipeable } from 'react-native-gesture-handler';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 
@@ -197,7 +195,7 @@ export default function LiabilitiesDetailScreen() {
               style={({ pressed }) => [
                 styles.templateCard,
                 {
-                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.card,
+                  backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.solid,
                   borderColor: theme.colors.border.default,
                 },
               ]}
@@ -210,7 +208,7 @@ export default function LiabilitiesDetailScreen() {
               style={({ pressed }) => [
                 styles.templateCard,
                 {
-                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.card,
+                  backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.solid,
                   borderColor: theme.colors.border.default,
                 },
               ]}
@@ -272,7 +270,7 @@ const styles = StyleSheet.create({
   templateCard: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: radius.card,
+    borderRadius: radius.large,
     paddingVertical: spacing.base,
     paddingHorizontal: spacing.base,
   },

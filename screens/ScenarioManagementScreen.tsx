@@ -10,8 +10,6 @@ import Icon from '../components/Icon';
 import SwipeAction from '../components/SwipeAction';
 import { useSnapshot } from '../context/SnapshotContext';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { UI_TOLERANCE } from '../constants';
 import { selectMonthlySurplus } from '../engines/selectors';
 import type { Scenario, ScenarioId } from '../domain/scenario/types';
@@ -19,8 +17,7 @@ import { BASELINE_SCENARIO_ID } from '../domain/scenario/types';
 import { getScenarios, getActiveScenarioId, setActiveScenarioId, getActiveScenario, deleteScenario } from '../scenarioState';
 import { isScenarioTargetValid } from '../domain/scenario/validation';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, layout, spacing } from '../ui/theme/theme';
 import Divider from '../components/Divider';
 
 // Generate preview text for a scenario
@@ -44,7 +41,6 @@ export default function ScenarioManagementScreen() {
   const navigation = useNavigation<any>();
   const { state } = useSnapshot();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const [savedScenarios, setSavedScenarios] = useState<Scenario[]>([]);
   const [activeScenarioId, setActiveScenarioIdLocal] = useState<ScenarioId | undefined>(undefined);
   const [pendingDeleteId, setPendingDeleteId] = useState<ScenarioId | null>(null);
@@ -189,7 +185,7 @@ export default function ScenarioManagementScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title="Scenario Management" />
       <ScrollView 
         style={styles.scrollView} 
@@ -202,8 +198,8 @@ export default function ScenarioManagementScreen() {
       >
         {/* Negative Surplus Banner */}
         {isSurplusNegative && (
-          <View style={[styles.warningBanner, { backgroundColor: theme.colors.semantic.warningBg, borderColor: theme.colors.semantic.warning, borderRadius: theme.radius.medium }]}>
-            <Text style={[styles.warningBannerText, { color: theme.colors.semantic.warningText, fontSize: theme.typography.bodyLarge.fontSize, lineHeight: theme.typography.bodyLarge.lineHeight }]}>
+          <View style={[styles.warningBanner, { backgroundColor: theme.colors.warning.bg, borderColor: theme.colors.warning.text, borderRadius: theme.radius.medium }]}>
+            <Text style={[styles.warningBannerText, { color: theme.colors.warning.text, ...theme.typography.input }]}>
               Monthly surplus is negative ({formatCurrencyFullSigned(baselineSurplus)}). Reduce allocations or expenses before running what-ifs.
             </Text>
           </View>
@@ -219,12 +215,12 @@ export default function ScenarioManagementScreen() {
               disabled={isSurplusNegative}
               style={({ pressed }) => [
                 styles.row,
-                { backgroundColor: theme.colors.bg.card },
-                pressed ? { backgroundColor: theme.colors.bg.subtle } : null,
+                { backgroundColor: theme.colors.surface.solid },
+                pressed ? { backgroundColor: theme.colors.surface.secondary } : null,
                 isSurplusNegative ? styles.rowDisabled : null
               ]}
             >
-              <View style={[styles.rowMain, { backgroundColor: theme.colors.bg.card }]}>
+              <View style={[styles.rowMain, { backgroundColor: theme.colors.surface.solid }]}>
                 <View style={styles.dotContainer}>
                   <Pressable
                     onPress={handleActivateBaseline}
@@ -235,16 +231,16 @@ export default function ScenarioManagementScreen() {
                   >
                     <View style={[
                       styles.dot,
-                      { borderColor: theme.colors.brand.primary },
-                      !activeScenarioId ? { backgroundColor: theme.colors.brand.primary } : { backgroundColor: 'transparent', borderColor: theme.colors.border.default }
+                      { borderColor: theme.colors.accent.strong },
+                      !activeScenarioId ? { backgroundColor: theme.colors.accent.strong } : { backgroundColor: 'transparent', borderColor: theme.colors.border.default }
                     ]} />
                   </Pressable>
                 </View>
                 <View style={styles.rowBody}>
                   <Text style={[
                     styles.rowTitle,
-                    { color: theme.colors.text.primary, fontSize: theme.typography.value.fontSize, fontWeight: theme.typography.value.fontWeight },
-                    !activeScenarioId ? { color: theme.colors.brand.primary } : null
+                    { color: theme.colors.text.primary, ...theme.typography.rowValue },
+                    !activeScenarioId ? { color: theme.colors.accent.strong } : null
                   ]}>Baseline</Text>
                   <Text style={[styles.rowSubtext, { color: theme.colors.text.secondary }]}>Default view</Text>
                 </View>
@@ -259,7 +255,7 @@ export default function ScenarioManagementScreen() {
           <View style={[styles.hr, { backgroundColor: theme.colors.border.default }]} />
           {savedScenarios.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, { color: theme.colors.text.muted, fontSize: theme.typography.bodyLarge.fontSize }]}>No scenarios yet</Text>
+              <Text style={[styles.emptyText, { color: theme.colors.text.muted, ...theme.typography.input }]}>No scenarios yet</Text>
             </View>
           ) : (
             <View style={styles.list}>
@@ -285,7 +281,7 @@ export default function ScenarioManagementScreen() {
                       overshootFriction={8}
                       activeOffsetX={[-10, 10]}
                       failOffsetY={[-5, 5]}
-                      containerStyle={[styles.swipeableContainer, { backgroundColor: theme.colors.bg.card }]}
+                      containerStyle={[styles.swipeableContainer, { backgroundColor: theme.colors.surface.solid }]}
                       onSwipeableWillOpen={() => {
                         closeAllSwipeables(scenario.id);
                         setOpenSwipeableId(scenario.id);
@@ -299,8 +295,8 @@ export default function ScenarioManagementScreen() {
                         }
                       }}
                     >
-                      <View style={[styles.row, { backgroundColor: theme.colors.bg.card }]}>
-                        <View style={[styles.rowMain, { backgroundColor: theme.colors.bg.card }]}>
+                      <View style={[styles.row, { backgroundColor: theme.colors.surface.solid }]}>
+                        <View style={[styles.rowMain, { backgroundColor: theme.colors.surface.solid }]}>
                           <View style={styles.dotContainer}>
                             <Pressable
                               onPress={() => handleActivateScenario(scenario.id)}
@@ -312,8 +308,8 @@ export default function ScenarioManagementScreen() {
                             >
                               <View style={[
                                 styles.dot,
-                                { borderColor: theme.colors.brand.primary },
-                                isActive ? { backgroundColor: theme.colors.brand.primary } : { backgroundColor: 'transparent', borderColor: theme.colors.border.default },
+                                { borderColor: theme.colors.accent.strong },
+                                isActive ? { backgroundColor: theme.colors.accent.strong } : { backgroundColor: 'transparent', borderColor: theme.colors.border.default },
                                 isSurplusNegative ? { borderColor: theme.colors.border.default, opacity: 0.5 } : null
                               ]} />
                             </Pressable>
@@ -321,8 +317,8 @@ export default function ScenarioManagementScreen() {
                           <View style={styles.rowBody}>
                             <Text style={[
                               styles.rowTitle,
-                              { color: theme.colors.text.primary, fontSize: theme.typography.value.fontSize, fontWeight: theme.typography.value.fontWeight },
-                              isActive ? { color: theme.colors.brand.primary } : null
+                              { color: theme.colors.text.primary, ...theme.typography.rowValue },
+                              isActive ? { color: theme.colors.accent.strong } : null
                             ]}>{scenario.name}</Text>
                             <Text style={[styles.rowSubtext, { color: theme.colors.text.secondary }]}>{previewText}</Text>
                           </View>
@@ -336,7 +332,7 @@ export default function ScenarioManagementScreen() {
           )}
 
           {/* Create Scenario Row */}
-          <Divider variant="subtle" />
+          <Divider />
           <Pressable
             onPress={() => {
               if (!isSurplusNegative) {
@@ -346,13 +342,13 @@ export default function ScenarioManagementScreen() {
             disabled={isSurplusNegative}
             style={({ pressed }) => [
               styles.createRow,
-              pressed ? { backgroundColor: theme.colors.bg.subtle } : null,
+              pressed ? { backgroundColor: theme.colors.surface.secondary } : null,
               isSurplusNegative ? styles.createRowDisabled : null
             ]}
           >
             <Text style={[
               styles.createRowText,
-              { color: theme.colors.brand.primary, fontSize: theme.typography.value.fontSize, fontWeight: theme.typography.value.fontWeight },
+              { color: theme.colors.accent.strong, ...theme.typography.rowValue },
               isSurplusNegative ? { color: theme.colors.text.muted } : null
             ]}>
               + Create Scenario
@@ -364,15 +360,15 @@ export default function ScenarioManagementScreen() {
       {/* Delete confirmation modal */}
       {pendingDeleteId ? (
         <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelDelete}>
-          <View style={[styles.deleteModalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.deleteModalContent, { backgroundColor: theme.colors.bg.card, borderRadius: theme.radius.large }]}>
+          <View style={[styles.deleteModalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
+            <View style={[styles.deleteModalContent, { backgroundColor: theme.colors.surface.solid, borderRadius: theme.radius.large }]}>
               <Text style={[
                 styles.deleteModalTitle,
-                { color: theme.colors.text.primary, fontSize: theme.typography.valueLarge.fontSize, fontWeight: theme.typography.valueLarge.fontWeight }
+                { color: theme.colors.text.primary, ...theme.typography.valueMedium }
               ]}>Delete scenario?</Text>
               <Text style={[
                 styles.deleteModalMessage,
-                { color: theme.colors.text.secondary, fontSize: theme.typography.bodyLarge.fontSize, lineHeight: theme.typography.bodyLarge.lineHeight }
+                { color: theme.colors.text.secondary, ...theme.typography.input }
               ]}>This action cannot be undone.</Text>
               <View style={styles.deleteModalActions}>
                 <Pressable
@@ -381,18 +377,18 @@ export default function ScenarioManagementScreen() {
                     styles.deleteModalButton,
                     styles.deleteModalButtonCancel,
                     {
-                      backgroundColor: theme.colors.bg.subtle,
+                      backgroundColor: theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                       borderRadius: theme.radius.medium,
                     },
-                    pressed ? { backgroundColor: theme.colors.border.subtle } : null
+                    pressed ? { backgroundColor: theme.colors.border.hairline } : null
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
                 >
                   <Text style={[
                     styles.deleteModalButtonCancelText,
-                    { color: theme.colors.text.tertiary, fontSize: theme.typography.button.fontSize, fontWeight: theme.typography.button.fontWeight }
+                    { color: theme.colors.text.legend, ...theme.typography.button }
                   ]}>Cancel</Text>
                 </Pressable>
                 <Pressable
@@ -400,15 +396,15 @@ export default function ScenarioManagementScreen() {
                   style={({ pressed }) => [
                     styles.deleteModalButton,
                     styles.deleteModalButtonConfirm,
-                    { backgroundColor: theme.colors.semantic.error, borderRadius: theme.radius.medium },
-                    pressed ? { backgroundColor: theme.colors.semantic.errorBg } : null
+                    { backgroundColor: theme.colors.negative.text, borderRadius: theme.radius.medium },
+                    pressed ? { backgroundColor: theme.colors.negative.bg } : null
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Delete"
                 >
                   <Text style={[
                     styles.deleteModalButtonConfirmText,
-                    { color: theme.colors.text.primary, fontSize: theme.typography.button.fontSize, fontWeight: theme.typography.button.fontWeight }
+                    { color: theme.colors.text.primary, ...theme.typography.button }
                   ]}>Delete</Text>
                 </Pressable>
               </View>
@@ -476,18 +472,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowTitle: {
-    ...typography.value,
+    ...typography.rowValue,
     marginBottom: 2,
   },
   rowSubtext: {
-    ...typography.bodyLarge,
+    ...typography.input,
   },
   emptyState: {
     paddingVertical: layout.sectionGap,
     alignItems: 'center',
   },
   emptyText: {
-    ...typography.bodyLarge,
+    ...typography.input,
     fontStyle: 'italic',
   },
   createRow: {
@@ -496,7 +492,7 @@ const styles = StyleSheet.create({
     marginTop: layout.componentGap,
   },
   createRowText: {
-    ...typography.value,
+    ...typography.rowValue,
   },
   swipeableContainer: {
     height: ROW_HEIGHT,
@@ -507,8 +503,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     height: ROW_HEIGHT,
-    paddingLeft: layout.micro,
-    paddingRight: layout.micro,
+    paddingLeft: spacing.hair,
+    paddingRight: spacing.hair,
     paddingVertical: spacing.tiny,
     backgroundColor: 'transparent',
     gap: spacing.tiny,
@@ -541,11 +537,11 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   deleteModalTitle: {
-    ...typography.valueLarge,
+    ...typography.valueMedium,
     marginBottom: spacing.sm,
   },
   deleteModalMessage: {
-    ...typography.bodyLarge,
+    ...typography.input,
     marginBottom: layout.sectionGap,
   },
   deleteModalActions: {
@@ -580,7 +576,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   warningBannerText: {
-    ...typography.bodyLarge,
+    ...typography.input,
   },
   rowDisabled: {
     opacity: 0.5,

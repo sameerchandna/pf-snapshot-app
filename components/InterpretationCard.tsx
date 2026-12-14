@@ -13,16 +13,13 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Pencil, CheckCircle, CircleIcon } from 'phosphor-react-native';
 import type { DetectedProblem } from '../projection/detectProblems';
 import { useTheme } from '../ui/theme/useTheme';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import SectionCard from './SectionCard';
 import SectionHeader from './SectionHeader';
 import SketchCircle from './SketchCircle';
 import Button from './Button';
 import Divider from './Divider';
 import { formatCurrencyCompact } from '../ui/formatters';
-import { typography, radius } from '../ui/theme/theme';
-import { useScreenPalette } from '../ui/theme/palettes';
+import { typography, radius, spacing, layout } from '../ui/theme/theme';
 import type { KpiData, KpiId, KpiDefinition } from '../domain/kpi/kpiDefinitions';
 import { ALL_KPI_DEFINITIONS } from '../domain/kpi/kpiDefinitions';
 
@@ -94,18 +91,17 @@ interface KpiCircleProps {
 
 function KpiCircle({ definition, kpiData }: KpiCircleProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const value = definition.compute(kpiData);
 
   return (
     <SketchCircle
       size={CIRCLE_SIZE}
-      borderColor={palette.accent}
-      fillColor={theme.colors.bg.card}
+      borderColor={theme.colors.accent.strong}
+      fillColor={theme.colors.surface.solid}
     >
       <View style={styles.circleInner}>
         <Text
-          style={[styles.circleValue, { color: palette.accent }]}
+          style={[styles.circleValue, { color: theme.colors.accent.strong }]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -154,7 +150,7 @@ function KpiPickerModal({ visible, currentSelection, onSave, onDismiss }: KpiPic
     >
       {/* Backdrop */}
       <Pressable
-        style={[styles.backdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}
+        style={[styles.backdrop, { backgroundColor: theme.colors.overlay.scrim }]}
         onPress={onDismiss}
       />
 
@@ -163,14 +159,14 @@ function KpiPickerModal({ visible, currentSelection, onSave, onDismiss }: KpiPic
         style={[
           styles.sheet,
           {
-            backgroundColor: theme.colors.bg.card,
-            borderTopLeftRadius: theme.radius.modal,
-            borderTopRightRadius: theme.radius.modal,
+            backgroundColor: theme.colors.surface.solid,
+            borderTopLeftRadius: theme.radius.sheet,
+            borderTopRightRadius: theme.radius.sheet,
           },
         ]}
       >
         {/* Handle */}
-        <View style={[styles.handle, { backgroundColor: theme.colors.border.subtle }]} />
+        <View style={[styles.handle, { backgroundColor: theme.colors.border.hairline }]} />
 
         {/* Header */}
         <View style={styles.sheetHeader}>
@@ -198,7 +194,7 @@ function KpiPickerModal({ visible, currentSelection, onSave, onDismiss }: KpiPic
               : theme.colors.text.primary;
             const iconColor = isDisabled
               ? theme.colors.text.disabled
-              : theme.colors.brand.primary;
+              : theme.colors.accent.strong;
 
             return (
               <React.Fragment key={def.id}>
@@ -209,7 +205,7 @@ function KpiPickerModal({ visible, currentSelection, onSave, onDismiss }: KpiPic
                   styles.pickerRow,
                   {
                     opacity: isDisabled ? 0.4 : 1,
-                    backgroundColor: !isDisabled && pressed ? theme.colors.bg.subtlePressed : 'transparent',
+                    backgroundColor: !isDisabled && pressed ? theme.colors.surface.pressed : 'transparent',
                   },
                 ]}
                 accessibilityRole="checkbox"
@@ -232,14 +228,14 @@ function KpiPickerModal({ visible, currentSelection, onSave, onDismiss }: KpiPic
                 {isSelected ? (
                   <CheckCircle
                     size={20}
-                    color={theme.colors.brand.primary}
+                    color={theme.colors.accent.strong}
                     weight="fill"
                   />
                 ) : (
                   <CircleIcon size={20} color={theme.colors.border.default} weight="regular" />
                 )}
               </Pressable>
-              {!isLast && <Divider variant="subtle" />}
+              {!isLast && <Divider />}
               </React.Fragment>
             );
           })}
@@ -272,7 +268,6 @@ export default function InterpretationCard({
   style,
 }: InterpretationCardProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const [pickerVisible, setPickerVisible] = useState(false);
 
   const warningParagraph = buildWarningParagraph(kpiData);
@@ -314,7 +309,7 @@ export default function InterpretationCard({
 
         {/* Warning paragraph */}
         {warningParagraph != null && (
-          <Text style={[styles.warningParagraph, { color: palette.accent }]}>
+          <Text style={[styles.warningParagraph, { color: theme.colors.accent.strong }]}>
             {warningParagraph}
           </Text>
         )}
@@ -328,8 +323,8 @@ export default function InterpretationCard({
             accessibilityRole="button"
             accessibilityLabel="What are my options to fix these"
           >
-            <View style={[styles.optionsLinkUnderline, { borderBottomColor: palette.accent }]}>
-              <Text style={[styles.optionsLinkText, { color: palette.accent }]}>
+            <View style={[styles.optionsLinkUnderline, { borderBottomColor: theme.colors.accent.strong }]}>
+              <Text style={[styles.optionsLinkText, { color: theme.colors.accent.strong }]}>
                 What are my options to fix these?
               </Text>
             </View>
@@ -370,7 +365,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   circleValue: {
-    ...typography.value,
+    ...typography.rowValue,
     textAlign: 'center',
   },
   circleLabel: {
@@ -431,7 +426,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.base,
   },
   sheetTitle: {
-    ...typography.sectionTitle,
+    ...typography.navTitle,
   },
   sheetSubtitle: {
     ...typography.caption,

@@ -8,11 +8,10 @@
 import React, { useRef, useEffect } from 'react';
 import { View, TextInput, Pressable, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../ui/theme/useTheme';
-import { useScreenPalette } from '../../ui/theme/palettes';
-import { spacing } from '../../ui/spacing';
 import SketchCircle from '../SketchCircle';
 import SketchCard from '../SketchCard';
 import Divider from '../Divider';
+import { spacing } from '../../ui/theme/theme';
 
 const CIRCLE_SIZE = 30;
 
@@ -48,7 +47,6 @@ export default function InlineRowEditor({
   nameSlot,
 }: InlineRowEditorProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const nameRef = useRef<TextInput>(null);
 
   useEffect(() => {
@@ -69,13 +67,13 @@ export default function InlineRowEditor({
           style={[
             styles.errorBanner,
             {
-              backgroundColor: theme.colors.semantic.errorBg,
-              borderColor: theme.colors.semantic.errorBorder,
+              backgroundColor: theme.colors.negative.bg,
+              borderColor: theme.colors.negative.border,
               borderRadius: theme.radius.small,
             },
           ]}
         >
-          <Text style={[styles.errorText, theme.typography.caption, { color: theme.colors.semantic.errorText }]}>
+          <Text style={[styles.errorText, theme.typography.caption, { color: theme.colors.negative.text }]}>
             {errorMessage}
           </Text>
         </View>
@@ -92,9 +90,9 @@ export default function InlineRowEditor({
           <View style={styles.nameInputWrapper}>{nameSlot}</View>
         ) : (
           <SketchCard
-            borderColor={palette.accent}
-            fillColor={theme.colors.bg.input}
-            borderRadius={theme.radius.base}
+            borderColor={theme.colors.accent.strong}
+            fillColor={theme.colors.surface.secondary}
+            borderRadius={theme.radius.segment}
             style={styles.nameInputWrapper}
           >
             <TextInput
@@ -112,9 +110,9 @@ export default function InlineRowEditor({
 
         {/* Amount input */}
         <SketchCard
-          borderColor={palette.accent}
-          fillColor={theme.colors.bg.input}
-          borderRadius={theme.radius.base}
+          borderColor={theme.colors.accent.strong}
+          fillColor={theme.colors.surface.secondary}
+          borderRadius={theme.radius.segment}
           style={styles.amountInputWrapper}
         >
           <TextInput
@@ -137,10 +135,10 @@ export default function InlineRowEditor({
         >
           <SketchCircle
             size={CIRCLE_SIZE}
-            fillColor={palette.sectionHeaderBg}
-            borderColor={palette.accent}
+            fillColor={theme.colors.surface.secondary}
+            borderColor={theme.colors.accent.strong}
           >
-            <Text style={[theme.typography.button, { color: palette.accent }]}>✓</Text>
+            <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✓</Text>
           </SketchCircle>
         </Pressable>
 
@@ -152,15 +150,15 @@ export default function InlineRowEditor({
         >
           <SketchCircle
             size={CIRCLE_SIZE}
-            fillColor={theme.colors.bg.subtle}
-            borderColor={palette.accent}
+            fillColor={theme.colors.surface.secondary}
+            borderColor={theme.colors.accent.strong}
           >
-            <Text style={[theme.typography.button, { color: palette.accent }]}>✕</Text>
+            <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✕</Text>
           </SketchCircle>
         </Pressable>
       </View>
     </View>
-    {!isLastInGroup && <Divider variant="subtle" />}
+    {!isLastInGroup && <Divider />}
     </>
   );
 }

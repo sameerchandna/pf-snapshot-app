@@ -6,9 +6,7 @@ import EditableCollectionScreen from './EditableCollectionScreen';
 import { useSnapshot } from '../context/SnapshotContext';
 import { formatPercent, formatCurrencyFull } from '../ui/formatters';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { typography } from '../ui/theme/theme';
+import { typography, spacing } from '../ui/theme/theme';
 import { Swipeable } from 'react-native-gesture-handler';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 import SketchCard from '../components/SketchCard';
@@ -42,7 +40,6 @@ function formatGBPInt(value: number): string {
 
 export default function ProjectionSettingsScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const { state, setProjection } = useSnapshot();
 
@@ -187,13 +184,13 @@ export default function ProjectionSettingsScreen() {
               style={[
                 inlineStyles.errorBanner,
                 {
-                  backgroundColor: theme.colors.semantic.errorBg,
-                  borderColor: theme.colors.semantic.errorBorder,
+                  backgroundColor: theme.colors.negative.bg,
+                  borderColor: theme.colors.negative.border,
                   borderRadius: theme.radius.small,
                 },
               ]}
             >
-              <Text style={[theme.typography.caption, { color: theme.colors.semantic.errorText }]}>
+              <Text style={[theme.typography.caption, { color: theme.colors.negative.text }]}>
                 {state.inline.errorMessage}
               </Text>
             </View>
@@ -203,9 +200,9 @@ export default function ProjectionSettingsScreen() {
               {state.name}
             </Text>
             <SketchCard
-              borderColor={palette.accent}
-              fillColor={theme.colors.bg.input}
-              borderRadius={theme.radius.base}
+              borderColor={theme.colors.accent.strong}
+              fillColor={theme.colors.surface.secondary}
+              borderRadius={theme.radius.segment}
               style={inlineStyles.amountInputWrapper}
             >
               <TextInput
@@ -225,8 +222,8 @@ export default function ProjectionSettingsScreen() {
               style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
               accessibilityLabel="Save"
             >
-              <SketchCircle size={CIRCLE_SIZE} fillColor={palette.sectionHeaderBg} borderColor={palette.accent}>
-                <Text style={[theme.typography.button, { color: palette.accent }]}>✓</Text>
+              <SketchCircle size={CIRCLE_SIZE} fillColor={theme.colors.surface.secondary} borderColor={theme.colors.accent.strong}>
+                <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✓</Text>
               </SketchCircle>
             </Pressable>
             <Pressable
@@ -234,13 +231,13 @@ export default function ProjectionSettingsScreen() {
               style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
               accessibilityLabel="Cancel"
             >
-              <SketchCircle size={CIRCLE_SIZE} fillColor={theme.colors.bg.subtle} borderColor={palette.accent}>
-                <Text style={[theme.typography.button, { color: palette.accent }]}>✕</Text>
+              <SketchCircle size={CIRCLE_SIZE} fillColor={theme.colors.surface.secondary} borderColor={theme.colors.accent.strong}>
+                <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✕</Text>
               </SketchCircle>
             </Pressable>
           </View>
         </View>
-        {!isLastInGroup && <Divider variant="subtle" />}
+        {!isLastInGroup && <Divider />}
         </>
       );
     }
@@ -292,7 +289,7 @@ export default function ProjectionSettingsScreen() {
       headerRightAccessory={
         <Pressable
           onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.doneButton, { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' }]}
+          style={({ pressed }) => [styles.doneButton, { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' }]}
           accessibilityRole="button"
           accessibilityLabel="Done"
         >

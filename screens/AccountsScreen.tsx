@@ -6,14 +6,11 @@ import ScreenHeader from '../components/ScreenHeader';
 import SketchBackground from '../components/SketchBackground';
 import SectionCard from '../components/SectionCard';
 import Divider from '../components/Divider';
-import Row from '../components/PressableRow';
+import Row from '../components/ListRow';
 import { useSnapshot } from '../context/SnapshotContext';
 import { formatCurrencyFull } from '../ui/formatters';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, spacing, layout } from '../ui/theme/theme';
 import type { AssetItem, LiabilityItem } from '../types';
 
 const ROUTE_ASSETS_DETAIL: string = 'AccountsAssetsDetail';
@@ -107,7 +104,6 @@ function buildLiabilityMetadata(liability: LiabilityItem): string {
 export default function AccountsScreen() {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state } = useSnapshot();
 
   const assetRows = useMemo(() => state.assets, [state.assets]);
@@ -141,7 +137,7 @@ export default function AccountsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title="Accounts" />
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         <SectionCard style={{ marginTop: layout.sectionGap }}>
@@ -160,10 +156,10 @@ export default function AccountsScreen() {
                 onPress={navigateToAssets}
                 style={({ pressed }) => [
                   styles.emptyButton,
-                  { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' }
+                  { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' }
                 ]}
               >
-                <Text style={[styles.emptyButtonText, { color: palette.accent }]}>Add asset  ›</Text>
+                <Text style={[styles.emptyButtonText, { color: theme.colors.accent.strong }]}>Add asset  ›</Text>
               </Pressable>
             </View>
           ) : (
@@ -176,12 +172,12 @@ export default function AccountsScreen() {
                   <Row
                     key={item.id}
                     onPress={navigateToAssets}
-                    leading={<Text style={[styles.bullet, { color: theme.colors.text.tertiary }]}>•</Text>}
-                    showBottomDivider={false}
+                    leading={<Text style={[styles.bullet, { color: theme.colors.text.legend }]}>•</Text>}
+                    divider={false}
                   >
                     <View style={styles.rowBody}>
-                      <Text style={[styles.rowTitle, theme.typography.bodyLarge, { color: theme.colors.text.primary }]}>{item.name}</Text>
-                      <Text style={[styles.rowSubtext, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>{formatCurrencyFull(item.balance)}</Text>
+                      <Text style={[styles.rowTitle, theme.typography.input, { color: theme.colors.text.primary }]}>{item.name}</Text>
+                      <Text style={[styles.rowSubtext, theme.typography.input, { color: theme.colors.text.legend }]}>{formatCurrencyFull(item.balance)}</Text>
                       <Text style={[styles.rowMetadata, theme.typography.bodySmall, { color: theme.colors.text.muted }]}>{metadata}</Text>
                     </View>
                   </Row>
@@ -207,10 +203,10 @@ export default function AccountsScreen() {
                 onPress={navigateToLiabilities}
                 style={({ pressed }) => [
                   styles.emptyButton,
-                  { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' }
+                  { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' }
                 ]}
               >
-                <Text style={[styles.emptyButtonText, { color: palette.accent }]}>Add liability  ›</Text>
+                <Text style={[styles.emptyButtonText, { color: theme.colors.accent.strong }]}>Add liability  ›</Text>
               </Pressable>
             </View>
           ) : (
@@ -222,12 +218,12 @@ export default function AccountsScreen() {
                   <Row
                     key={item.id}
                     onPress={navigateToLiabilities}
-                    leading={<Text style={[styles.bullet, { color: theme.colors.text.tertiary }]}>•</Text>}
-                    showBottomDivider={false}
+                    leading={<Text style={[styles.bullet, { color: theme.colors.text.legend }]}>•</Text>}
+                    divider={false}
                   >
                     <View style={styles.rowBody}>
-                      <Text style={[styles.rowTitle, theme.typography.bodyLarge, { color: theme.colors.text.primary }]}>{item.name}</Text>
-                      <Text style={[styles.rowSubtext, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>{formatCurrencyFull(item.balance)}</Text>
+                      <Text style={[styles.rowTitle, theme.typography.input, { color: theme.colors.text.primary }]}>{item.name}</Text>
+                      <Text style={[styles.rowSubtext, theme.typography.input, { color: theme.colors.text.legend }]}>{formatCurrencyFull(item.balance)}</Text>
                       <Text style={[styles.rowMetadata, theme.typography.bodySmall, { color: theme.colors.text.muted }]}>{metadata}</Text>
                     </View>
                   </Row>
@@ -263,25 +259,25 @@ const styles = StyleSheet.create({
     ...typography.groupTitle,
   },
   sectionTotal: {
-    ...typography.valueSmall,
+    ...typography.rowValue,
   },
   list: {
     gap: spacing.sm,
   },
   bullet: {
-    ...typography.bodyLarge,
+    ...typography.input,
     width: 16,
-    marginTop: layout.componentGapTiny,
+    marginTop: spacing.hair,
   },
   rowBody: {
     flex: 1,
   },
   rowTitle: {
-    // Typography via theme.typography.bodyLarge
+    // Typography via theme.typography.input
   },
   rowSubtext: {
-    // Typography via theme.typography.bodyLarge
-    marginTop: layout.micro,
+    // Typography via theme.typography.input
+    marginTop: spacing.hair,
   },
   rowMetadata: {
     // Typography via theme.typography.bodySmall
@@ -291,7 +287,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   emptyText: {
-    ...typography.bodyLarge,
+    ...typography.input,
     marginBottom: spacing.sm,
   },
   emptyButton: {

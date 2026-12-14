@@ -25,13 +25,12 @@
 import React, { ReactNode, useState } from 'react';
 import { StyleSheet, Text, View, LayoutChangeEvent } from 'react-native';
 import { useTheme } from '../../ui/theme/useTheme';
-import { layout } from '../../ui/layout';
-import { spacing } from '../../ui/spacing';
+import { layout, spacing } from '../../ui/theme/theme';
 
 type Props = {
   title: string;
   subtitle?: string | null;
-  subtitleVariant?: 'valueSmall' | 'caption';
+  subtitleVariant?: 'rowValue' | 'caption';
   trailingText?: string;
   trailingSlot?: ReactNode;
   leading?: ReactNode;
@@ -50,7 +49,7 @@ const ROW_HEIGHT = 44;
 export default function RowVisual({
   title,
   subtitle,
-  subtitleVariant = 'valueSmall',
+  subtitleVariant = 'rowValue',
   trailingText,
   trailingSlot,
   leading,
@@ -102,7 +101,7 @@ export default function RowVisual({
       style={[
         styles.rowWrapper,
         {
-          backgroundColor: theme.colors.bg.card,
+          backgroundColor: theme.colors.surface.solid,
         },
       ]}
     >
@@ -120,7 +119,7 @@ export default function RowVisual({
             <Text
               style={[
                 styles.title,
-                theme.typography.sectionTitle,
+                theme.typography.navTitle,
                 {
                   fontWeight: '400',
                   color: titleColor,
@@ -137,7 +136,7 @@ export default function RowVisual({
                   <Text
                     style={[
                       styles.trailingText,
-                      theme.typography.value,
+                      theme.typography.rowValue,
                       {
                         color: trailingColor,
                       },
@@ -175,7 +174,7 @@ export default function RowVisual({
           style={[
             styles.separator,
             {
-              backgroundColor: theme.colors.border.separator,
+              backgroundColor: theme.colors.border.hairline,
               left: contentStartX,
             },
           ]}
@@ -219,7 +218,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   subtitle: {
-    marginTop: layout.componentGapTiny,
+    marginTop: spacing.hair,
   },
   separator: {
     position: 'absolute',

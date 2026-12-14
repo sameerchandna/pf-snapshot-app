@@ -11,10 +11,7 @@ import SectionCard from '../components/SectionCard';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
 import ControlBar from '../components/ControlBar';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
 import { useSnapshot } from '../context/SnapshotContext';
 import { buildProjectionInputsFromState } from '../projection/buildProjectionInputs';
 import { applyScenarioToProjectionInputs } from '../projection/applyScenarioToInputs';
@@ -23,7 +20,7 @@ import { getActiveScenario, getScenarios, getActiveScenarioId } from '../scenari
 import { ATTRIBUTION_TOLERANCE } from '../constants';
 import { formatCurrencyFull, formatCurrencyCompact, formatPercent } from '../ui/formatters';
 import type { Theme } from '../ui/theme/theme';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, spacing, layout } from '../ui/theme/theme';
 import { generateSavingsInsights, generateMortgageInsights, type BalanceInsight } from '../engines/balanceInsights';
 import SavingsEducationOverlay from '../components/SavingsEducationOverlay';
 import MortgageEducationOverlay from '../components/MortgageEducationOverlay';
@@ -51,22 +48,21 @@ type ActiveHighlight = {
 // Chart color palette helper (matches ProjectionResultsScreen pattern)
 function getChartPalette(theme: Theme) {
   return {
-    contributions: theme.colors.brand.primary,
-    growth: theme.colors.brand.primary,
+    contributions: theme.colors.accent.strong,
+    growth: theme.colors.accent.strong,
     // Mortgage/liability colors (distinct from savings)
     balance: theme.colors.text.muted,
-    principal: theme.colors.text.tertiary,
-    interest: theme.colors.semantic.warning,
-    markerLine: theme.colors.brand.primary,
+    principal: theme.colors.text.legend,
+    interest: theme.colors.warning.text,
+    markerLine: theme.colors.accent.strong,
     axis: theme.colors.border.default,
-    grid: theme.colors.border.subtle,
+    grid: theme.colors.border.hairline,
     tickLabels: theme.colors.text.secondary,
   };
 }
 
 export default function BalanceDeepDiveScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { state } = useSnapshot();
@@ -779,7 +775,7 @@ export default function BalanceDeepDiveScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title="Balance Deep Dive" />
       
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
@@ -830,7 +826,7 @@ export default function BalanceDeepDiveScreen() {
             <SectionHeader title="Savings Balance Over Time" />
             {!reconciliationValid ? (
               <View style={styles.errorContainer}>
-                <Text style={[styles.errorText, { color: theme.colors.semantic.error }]}>
+                <Text style={[styles.errorText, { color: theme.colors.negative.text }]}>
                   Data reconciliation failed. Please refresh or contact support.
                 </Text>
               </View>
@@ -923,7 +919,7 @@ export default function BalanceDeepDiveScreen() {
             <SectionHeader title="Mortgage Balance and Payments Over Time" />
             {!liabilityReconciliationValid ? (
               <View style={styles.errorContainer}>
-                <Text style={[styles.errorText, { color: theme.colors.semantic.error }]}>
+                <Text style={[styles.errorText, { color: theme.colors.negative.text }]}>
                   Data reconciliation failed. Please refresh or contact support.
                 </Text>
               </View>
@@ -1089,7 +1085,7 @@ export default function BalanceDeepDiveScreen() {
               {/* Phase 5.9: Individual insight elements for tap-to-highlight */}
               {savingsInsights.length > 0 && (
                 <>
-                  <Divider variant="subtle" />
+                  <Divider />
                   <View style={styles.insightsContainer}>
                     {savingsInsights.map((insight, idx) => (
                       <Pressable
@@ -1104,7 +1100,7 @@ export default function BalanceDeepDiveScreen() {
                         <Text style={[
                           styles.insightText,
                           { color: theme.colors.text.secondary },
-                          activeHighlight?.insightId === insight.id && { color: theme.colors.brand.primary },
+                          activeHighlight?.insightId === insight.id && { color: theme.colors.accent.strong },
                         ]}>
                           {insight.sentence}
                           {idx < savingsInsights.length - 1 && ' · '}
@@ -1157,7 +1153,7 @@ export default function BalanceDeepDiveScreen() {
               {/* Phase 5.9: Individual insight elements for tap-to-highlight */}
               {mortgageInsights.length > 0 && (
                 <>
-                  <Divider variant="subtle" />
+                  <Divider />
                   <View style={styles.insightsContainer}>
                     {mortgageInsights.map((insight, idx) => (
                       <Pressable
@@ -1172,7 +1168,7 @@ export default function BalanceDeepDiveScreen() {
                         <Text style={[
                           styles.insightText,
                           { color: theme.colors.text.secondary },
-                          activeHighlight?.insightId === insight.id && { color: theme.colors.brand.primary },
+                          activeHighlight?.insightId === insight.id && { color: theme.colors.accent.strong },
                         ]}>
                           {insight.sentence}
                           {idx < mortgageInsights.length - 1 && ' · '}
@@ -1196,10 +1192,10 @@ export default function BalanceDeepDiveScreen() {
         onRequestClose={() => setItemPickerOpen(false)}
       >
         <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}
+          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}
           onPress={() => setItemPickerOpen(false)}
         >
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select Item</Text>
               <IconButton
@@ -1209,7 +1205,7 @@ export default function BalanceDeepDiveScreen() {
                 accessibilityLabel="Close"
               />
             </View>
-            <Divider variant="subtle" />
+            <Divider />
             
             <ScrollView style={styles.modalList}>
               {allItems.map((item, index) => {
@@ -1221,9 +1217,9 @@ export default function BalanceDeepDiveScreen() {
                       style={({ pressed }) => [
                         styles.modalItem,
                         {
-                          backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+                          backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
                         },
-                        selectedItemId === item.id && { backgroundColor: theme.colors.bg.subtle },
+                        selectedItemId === item.id && { backgroundColor: theme.colors.surface.secondary },
                       ]}
                     >
                       <Text style={[styles.modalItemText, { color: theme.colors.text.primary }]}>
@@ -1233,7 +1229,7 @@ export default function BalanceDeepDiveScreen() {
                         {item.type === 'asset' ? 'Asset' : 'Liability'}
                       </Text>
                     </Pressable>
-                    {!isLast && <Divider variant="subtle" />}
+                    {!isLast && <Divider />}
                   </React.Fragment>
                 );
               })}
@@ -1251,7 +1247,7 @@ export default function BalanceDeepDiveScreen() {
       >
         <View style={styles.modalRoot}>
           <Pressable style={styles.modalBackdropFlex} onPress={() => setAgeSelectorOpen(false)} />
-          <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
+          <View style={[styles.modalSheet, { backgroundColor: theme.colors.surface.solid }]}>
             <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select age</Text>
             <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
               {Array.from({ length: (state.projection.endAge ?? 100) - (state.projection.currentAge ?? 30) + 1 }, (_, i) => {
@@ -1270,15 +1266,15 @@ export default function BalanceDeepDiveScreen() {
                       style={({ pressed }) => [
                         styles.modalOption,
                         {
-                          backgroundColor: pressed ? theme.colors.bg.subtle : (selectedAge === age ? theme.colors.bg.subtle : 'transparent'),
+                          backgroundColor: pressed ? theme.colors.surface.secondary : (selectedAge === age ? theme.colors.surface.secondary : 'transparent'),
                         },
                       ]}
                     >
-                      <Text style={[styles.modalOptionText, { color: selectedAge === age ? theme.colors.brand.primary : theme.colors.text.primary }]}>
+                      <Text style={[styles.modalOptionText, { color: selectedAge === age ? theme.colors.accent.strong : theme.colors.text.primary }]}>
                         Age {age}
                       </Text>
                     </Pressable>
-                    {!isLast && <Divider variant="subtle" />}
+                    {!isLast && <Divider />}
                   </React.Fragment>
                 );
               })}
@@ -1298,10 +1294,10 @@ export default function BalanceDeepDiveScreen() {
         onRequestClose={() => setSavingsEducationOpen(false)}
       >
         <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}
+          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}
           onPress={() => setSavingsEducationOpen(false)}
         >
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
             <SavingsEducationOverlay onClose={() => setSavingsEducationOpen(false)} />
           </View>
         </Pressable>
@@ -1318,10 +1314,10 @@ export default function BalanceDeepDiveScreen() {
         onRequestClose={() => setMortgageEducationOpen(false)}
       >
         <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}
+          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}
           onPress={() => setMortgageEducationOpen(false)}
         >
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
+          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
             <MortgageEducationOverlay onClose={() => setMortgageEducationOpen(false)} />
           </View>
         </Pressable>
@@ -1359,8 +1355,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     maxHeight: '80%',
   },
   modalHeader: {
@@ -1371,7 +1367,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.base,
   },
   modalTitle: {
-    ...typography.valueLarge,
+    ...typography.valueMedium,
   },
   modalList: {
     maxHeight: 400,
@@ -1387,8 +1383,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalSheet: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     paddingHorizontal: layout.screenPadding,
     paddingTop: layout.modalPaddingTop,
     paddingBottom: layout.modalPaddingBottom,
@@ -1408,7 +1404,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.base,
   },
   modalItemText: {
-    ...typography.valueSmall,
+    ...typography.rowValue,
     flex: 1,
   },
   modalItemType: {
@@ -1426,7 +1422,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   errorText: {
-    ...typography.label,
+    ...typography.cardLabel,
     textAlign: 'center',
   },
   // Compact values card (matches ProjectionResultsScreen pattern)
@@ -1456,13 +1452,13 @@ const styles = StyleSheet.create({
     ...typography.body,
   },
   valueBarLabelLarge: {
-    ...typography.bodyLarge,
+    ...typography.input,
   },
   valueBarValue: {
-    ...typography.label,
+    ...typography.cardLabel,
   },
   valueBarValueLarge: {
-    ...typography.valueSmall,
+    ...typography.rowValue,
   },
   valueBarValueContainer: {
     flexDirection: 'row',
@@ -1497,7 +1493,7 @@ const styles = StyleSheet.create({
   toolbarEducationButton: {
     width: 32,
     height: 32,
-    // borderRadius applied inline with theme.radius.base
+    // borderRadius applied inline with theme.radius.segment
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.xs,

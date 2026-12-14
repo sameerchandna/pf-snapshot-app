@@ -1,12 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, TextInput } from 'react-native';
 import EditorActionGroup from './EditorActionGroup';
-import SketchSegmentedControl from './SketchSegmentedControl';
+import SegmentedControl from './SegmentedControl';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import SketchCard from './SketchCard';
+import { spacing, layout } from '../ui/theme/theme';
 
 type ItemEditorProps = {
   // State
@@ -89,7 +87,6 @@ export default function ItemEditor({
   liquidityField,
 }: ItemEditorProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   // secondaryOnly: secondary field sits inline in Row 1 (no separate assumptions row needed)
   const secondaryOnly = !!(secondaryNumberField && !liquidityField);
@@ -105,16 +102,16 @@ export default function ItemEditor({
           style={[
             styles.errorCard,
             {
-              backgroundColor: theme.colors.semantic.errorBg,
-              borderColor: theme.colors.semantic.errorBorder,
+              backgroundColor: theme.colors.negative.bg,
+              borderColor: theme.colors.negative.border,
               borderRadius: theme.radius.medium,
             },
           ]}
         >
-          <Text style={[styles.errorTitle, theme.typography.body, { fontWeight: '700', color: theme.colors.semantic.errorText }]}>
+          <Text style={[styles.errorTitle, theme.typography.body, { fontWeight: '700', color: theme.colors.negative.text }]}>
             Can't save
           </Text>
-          <Text style={[styles.errorText, theme.typography.body, { color: theme.colors.semantic.errorText }]}>{errorMessage}</Text>
+          <Text style={[styles.errorText, theme.typography.body, { color: theme.colors.negative.text }]}>{errorMessage}</Text>
         </View>
       ) : null}
 
@@ -132,8 +129,8 @@ export default function ItemEditor({
             </View>
           ) : (
             <SketchCard
-              borderColor={palette.accent}
-              fillColor={theme.colors.bg.input}
+              borderColor={theme.colors.accent.strong}
+              fillColor={theme.colors.surface.secondary}
               borderRadius={theme.radius.medium}
               style={styles.activeEntryNameSplit}
             >
@@ -152,8 +149,8 @@ export default function ItemEditor({
           )
         ) : null}
         <SketchCard
-          borderColor={palette.accent}
-          fillColor={theme.colors.bg.input}
+          borderColor={theme.colors.accent.strong}
+          fillColor={theme.colors.surface.secondary}
           borderRadius={theme.radius.medium}
           style={styles.activeEntryAmountSplit}
         >
@@ -173,8 +170,8 @@ export default function ItemEditor({
         {/* Secondary field inline (e.g. Interest Rate) — only when no liquidity controls */}
         {secondaryOnly ? (
           <SketchCard
-            borderColor={palette.accent}
-            fillColor={theme.colors.bg.input}
+            borderColor={theme.colors.accent.strong}
+            fillColor={theme.colors.surface.secondary}
             borderRadius={theme.radius.medium}
             style={styles.activeEntrySecondarySplit}
           >
@@ -208,12 +205,12 @@ export default function ItemEditor({
           {/* Growth % */}
           {secondaryNumberField ? (
             <View style={styles.growthWrapper}>
-              <Text style={[styles.fieldLabel, theme.typography.label, { color: theme.colors.text.disabled }]}>
+              <Text style={[styles.fieldLabel, theme.typography.cardLabel, { color: theme.colors.text.disabled }]}>
                 Growth %
               </Text>
               <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.input}
+                borderColor={theme.colors.accent.strong}
+                fillColor={theme.colors.surface.secondary}
                 borderRadius={theme.radius.medium}
                 style={styles.growthInput}
               >
@@ -234,10 +231,10 @@ export default function ItemEditor({
           {/* Liquidity segment */}
           {liquidityField ? (
             <View style={styles.liquidityWrapper}>
-              <Text style={[styles.fieldLabel, theme.typography.label, { color: theme.colors.text.disabled }]}>
+              <Text style={[styles.fieldLabel, theme.typography.cardLabel, { color: theme.colors.text.disabled }]}>
                 Liquidity
               </Text>
-              <SketchSegmentedControl
+              <SegmentedControl
                 values={['Liquid', 'Locked', 'Illiquid']}
                 selectedIndex={draftLiquidityType === 'immediate' ? 0 : draftLiquidityType === 'locked' ? 1 : 2}
                 onChange={(index) => {
@@ -259,12 +256,12 @@ export default function ItemEditor({
           {/* Unlock age — always visible, disabled unless Locked */}
           {liquidityField ? (
             <View style={[styles.unlockWrapper, !unlockLocked && styles.unlockDisabled]}>
-              <Text style={[styles.fieldLabel, theme.typography.label, { color: theme.colors.text.disabled }]}>
+              <Text style={[styles.fieldLabel, theme.typography.cardLabel, { color: theme.colors.text.disabled }]}>
                 Unlock age
               </Text>
               <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.input}
+                borderColor={theme.colors.accent.strong}
+                fillColor={theme.colors.surface.secondary}
                 borderRadius={theme.radius.medium}
                 style={styles.unlockInput}
               >

@@ -1,22 +1,12 @@
-// CustomSlider — extracted from ScenarioExplorerScreen (Phase 13.3)
-//
-// Simple custom slider using PanResponder (no external package needed).
-// Renders a track + fill + thumb, with optional stepper buttons.
-// Caller supplies all colours.
+// CustomSlider — glass-styled slider built on PanResponder (no external package).
 //
 // All props are stored in refs so the PanResponder is created exactly once
 // (empty deps). This avoids mid-gesture recreation which causes jitter.
 
 import React, { useRef, useMemo, useState } from 'react';
 import { LayoutChangeEvent, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
-import { spacing } from '../ui/spacing';
-import { typography } from '../ui/theme/theme';
-import SketchCircle from './SketchCircle';
-import SketchLine from './SketchLine';
-
-const PADDING_H = 11;  // half of thumb width — geometric alignment
-const THUMB_SIZE = 22;
-const TRACK_H = 16;    // SketchLine perpendicular height (CROSS constant)
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../ui/theme/useTheme';
 
 export type CustomSliderProps = {
   min: number;
@@ -24,45 +14,34 @@ export type CustomSliderProps = {
   step: number;
   value: number;
   onValueChange: (value: number) => void;
-  trackColor: string;
-  thumbColor: string;
-  trackBgColor: string;
   /** Show − / + step buttons on either side of the slider */
   showSteppers?: boolean;
-  /** Color for the stepper button symbols and border — defaults to trackColor */
-  stepperColor?: string;
 };
 
-export default function CustomSlider({
-  min,
-  max,
-  step,
-  value,
-  onValueChange,
-  trackColor,
-  thumbColor,
-  trackBgColor,
-  showSteppers = false,
-  stepperColor,
-}: CustomSliderProps) {
+export default function CustomSlider({ min, max, step, value, onValueChange, showSteppers = false }: CustomSliderProps) {
+  const { theme } = useTheme();
+  const thumb = theme.size.sliderThumb;
+  const trackHeight = theme.size.sliderTrack;
+  const padding = thumb / 2; // half the thumb keeps it inside the container at both ends
+
   const trackWidthRef = useRef<number>(0);
   const [trackWidth, setTrackWidth] = useState<number>(0);
 
-  // --- Refs for all props so PanResponder never needs to be recreated ---
   const minRef = useRef(min);
   const maxRef = useRef(max);
   const stepRef = useRef(step);
   const onValueChangeRef = useRef(onValueChange);
+  const paddingRef = useRef(padding);
+  const thumbRef = useRef(thumb);
   minRef.current = min;
   maxRef.current = max;
   stepRef.current = step;
   onValueChangeRef.current = onValueChange;
+  paddingRef.current = padding;
+  thumbRef.current = thumb;
 
-  // Live ref for current value — used in onPanResponderGrant to detect thumb tap
   const valueRef = useRef<number>(value);
   valueRef.current = value;
-
-  // Value at gesture start — onPanResponderMove adds dx relative to this.
   const startValueRef = useRef<number>(value);
 
   const clampAndSnap = (rawValue: number): number => {
@@ -74,38 +53,29 @@ export default function CustomSlider({
   };
 
   const thumbPos = trackWidth === 0 ? 0 : ((value - min) / (max - min)) * trackWidth;
-  const fillWidth = thumbPos; // same as thumbPos in px
 
-  // Created once — all mutable state accessed via refs.
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: evt => {
+        onPanResponderGrant: (evt) => {
           const tw = trackWidthRef.current;
           const lo = minRef.current;
-          const hi = maxRef.current;
-          const range = hi - lo;
-
-          // Where the current thumb sits (px from container left)
-          const currentThumbCenter =
-            tw > 0 ? PADDING_H + ((valueRef.current - lo) / range) * tw : 0;
-
+          const range = maxRef.current - lo;
+          const pad = paddingRef.current;
+          const currentThumbCenter = tw > 0 ? pad + ((valueRef.current - lo) / range) * tw : 0;
           const touchX = evt.nativeEvent.locationX;
 
-          // If touch is near the thumb, just start dragging from current value
-          // (avoids jump when locationX is relative to the thumb, not container)
-          if (Math.abs(touchX - currentThumbCenter) < 22) {
+          // Touch on the thumb: drag from the current value (locationX may be thumb-relative).
+          if (Math.abs(touchX - currentThumbCenter) < thumbRef.current) {
             startValueRef.current = valueRef.current;
             return;
           }
 
-          // Tap elsewhere on track — jump to that position
-          const x = touchX - PADDING_H;
-          const clamped = Math.max(0, Math.min(tw, x));
-          const rawValue = tw > 0 ? lo + (clamped / tw) * range : lo;
-          const snapped = clampAndSnap(rawValue);
+          // Tap elsewhere on the track: jump there.
+          const clamped = Math.max(0, Math.min(tw, touchX - pad));
+          const snapped = clampAndSnap(tw > 0 ? lo + (clamped / tw) * range : lo);
           startValueRef.current = snapped;
           onValueChangeRef.current(snapped);
         },
@@ -113,50 +83,59 @@ export default function CustomSlider({
           const tw = trackWidthRef.current;
           if (tw === 0) return;
           const range = maxRef.current - minRef.current;
-          const rawValue = startValueRef.current + (gestureState.dx / tw) * range;
-          onValueChangeRef.current(clampAndSnap(rawValue));
+          onValueChangeRef.current(clampAndSnap(startValueRef.current + (gestureState.dx / tw) * range));
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [], // stable — never recreated
+    [],
   );
 
   const handleTrackLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    trackWidthRef.current = w;
-    setTrackWidth(w);
+    trackWidthRef.current = e.nativeEvent.layout.width;
+    setTrackWidth(e.nativeEvent.layout.width);
   };
-
-  const handleDecrement = () => onValueChange(clampAndSnap(value - step));
-  const handleIncrement = () => onValueChange(clampAndSnap(value + step));
-
-  const activeStepperColor = stepperColor ?? trackColor;
 
   const track = (
     <View
-      style={[styles.container, showSteppers && styles.containerFlex]}
+      style={[styles.container, showSteppers && styles.flex, { height: theme.size.hitTarget, paddingHorizontal: padding }]}
       {...panResponder.panHandlers}
+      accessibilityRole="adjustable"
+      accessibilityValue={{ min, max, now: value }}
     >
-      <View style={styles.trackArea} onLayout={handleTrackLayout}>
+      <View
+        style={{ height: thumb, justifyContent: 'center' }}
+        onLayout={handleTrackLayout}
+      >
+        <View
+          style={{
+            height: trackHeight,
+            borderRadius: theme.radius.pill,
+            backgroundColor: theme.colors.track,
+            boxShadow: theme.shadows.track,
+            overflow: 'hidden',
+          }}
+        >
+          <LinearGradient
+            colors={theme.colors.ink.fill}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ width: thumbPos, height: trackHeight, boxShadow: theme.shadows.fill }}
+          />
+        </View>
         {trackWidth > 0 && (
-          <>
-            <SketchLine length={trackWidth} color={trackBgColor} strokeWidth={2} orientation="horizontal" />
-            {fillWidth > 2 && (
-              <SketchLine
-                length={fillWidth}
-                color={trackColor}
-                strokeWidth={2.5}
-                orientation="horizontal"
-                style={styles.trackFill}
-              />
-            )}
-            <SketchCircle
-              size={THUMB_SIZE}
-              borderColor={trackColor}
-              fillColor={thumbColor}
-              style={[styles.thumbSketch, { left: thumbPos - THUMB_SIZE / 2 }]}
-            />
-          </>
+          <LinearGradient
+            colors={theme.colors.thumb}
+            style={[
+              styles.thumb,
+              {
+                width: thumb,
+                height: thumb,
+                borderRadius: thumb / 2,
+                left: thumbPos - thumb / 2,
+                boxShadow: theme.shadows.thumb,
+              },
+            ]}
+          />
         )}
       </View>
     </View>
@@ -164,69 +143,37 @@ export default function CustomSlider({
 
   if (!showSteppers) return track;
 
+  const stepper = (symbol: string, label: string, disabled: boolean, onPress: () => void) => (
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={theme.size.hitSlop} accessibilityRole="button" accessibilityLabel={label}>
+      {({ pressed }) => (
+        <View
+          style={{
+            width: theme.size.iconButton.lg,
+            height: theme.size.iconButton.lg,
+            borderRadius: theme.radius.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: pressed ? theme.colors.surface.pressed : theme.colors.surface.secondary,
+          }}
+        >
+          <Text style={[theme.typography.rowValue, { color: disabled ? theme.colors.text.disabled : theme.colors.text.primary }]}>{symbol}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+
   return (
-    <View style={styles.stepperRow}>
-      <Pressable onPress={handleDecrement} disabled={value <= min} hitSlop={8}>
-        <SketchCircle
-          size={24}
-          borderColor={activeStepperColor}
-          fillColor="transparent"
-          strokeOpacity={value <= min ? 0.2 : 1}
-        >
-          <Text style={[styles.stepperSymbol, { color: value <= min ? trackBgColor : activeStepperColor }]}>
-            −
-          </Text>
-        </SketchCircle>
-      </Pressable>
-
+    <View style={[styles.stepperRow, { gap: theme.spacing.xs }]}>
+      {stepper('−', 'Decrease', value <= min, () => onValueChange(clampAndSnap(value - step)))}
       {track}
-
-      <Pressable onPress={handleIncrement} disabled={value >= max} hitSlop={8}>
-        <SketchCircle
-          size={24}
-          borderColor={activeStepperColor}
-          fillColor="transparent"
-          strokeOpacity={value >= max ? 0.2 : 1}
-        >
-          <Text style={[styles.stepperSymbol, { color: value >= max ? trackBgColor : activeStepperColor }]}>
-            +
-          </Text>
-        </SketchCircle>
-      </Pressable>
+      {stepper('+', 'Increase', value >= max, () => onValueChange(clampAndSnap(value + step)))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    height: 44,
-    justifyContent: 'center',
-    paddingHorizontal: PADDING_H,
-  },
-  containerFlex: {
-    flex: 1,
-  },
-  trackArea: {
-    height: TRACK_H,
-    position: 'relative',
-  },
-  trackFill: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  thumbSketch: {
-    position: 'absolute',
-    top: -(THUMB_SIZE - TRACK_H) / 2, // = -3, centres thumb on line
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  stepperSymbol: {
-    ...typography.value,
-    lineHeight: typography.value.fontSize,
-    includeFontPadding: false,
-  },
+  container: { justifyContent: 'center' },
+  flex: { flex: 1 },
+  thumb: { position: 'absolute' },
+  stepperRow: { flexDirection: 'row', alignItems: 'center' },
 });

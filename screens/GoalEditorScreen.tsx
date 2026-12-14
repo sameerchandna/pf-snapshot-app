@@ -31,11 +31,8 @@ import Button from '../components/Button';
 import { useSnapshot } from '../context/SnapshotContext';
 import { selectExpenses } from '../engines/selectors';
 import { formatCurrencyFull } from '../ui/formatters';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, layout, spacing } from '../ui/theme/theme';
 import SketchCard from '../components/SketchCard';
 import type { GoalConfig } from '../types';
 
@@ -86,7 +83,6 @@ interface GoalRowProps {
 
 function GoalRow({ goal, index, onChangeTarget, onChangeTargetAge, onDelete, isLast }: GoalRowProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const hasTargetAge = goal.type === 'netWorthMilestone' || goal.type === 'retirementIncome';
   const targetAge = targetAgeOf(goal);
 
@@ -103,7 +99,7 @@ function GoalRow({ goal, index, onChangeTarget, onChangeTargetAge, onDelete, isL
             hitSlop={8}
             style={styles.deleteButton}
           >
-            <Trash size={18} color={theme.colors.semantic.warning} />
+            <Trash size={18} color={theme.colors.warning.text} />
           </Pressable>
         </View>
 
@@ -117,9 +113,9 @@ function GoalRow({ goal, index, onChangeTarget, onChangeTargetAge, onDelete, isL
             Target (£)
           </Text>
           <SketchCard
-            borderColor={palette.accent}
-            fillColor={theme.colors.bg.subtle}
-            borderRadius={radius.base}
+            borderColor={theme.colors.accent.strong}
+            fillColor={theme.colors.surface.secondary}
+            borderRadius={radius.segment}
             style={styles.inputWrapper}
           >
             <TextInput
@@ -141,9 +137,9 @@ function GoalRow({ goal, index, onChangeTarget, onChangeTargetAge, onDelete, isL
               By age (optional)
             </Text>
             <SketchCard
-              borderColor={palette.accent}
-              fillColor={theme.colors.bg.subtle}
-              borderRadius={radius.base}
+              borderColor={theme.colors.accent.strong}
+              fillColor={theme.colors.surface.secondary}
+              borderRadius={radius.segment}
               style={styles.inputWrapper}
             >
               <TextInput
@@ -182,9 +178,9 @@ function AddGoalPicker({ onSelect, onCancel, existingTypes }: AddGoalPickerProps
       style={[
         styles.pickerContainer,
         {
-          backgroundColor: theme.colors.bg.card,
+          backgroundColor: theme.colors.surface.solid,
           borderColor: theme.colors.border.default,
-          borderRadius: radius.card,
+          borderRadius: radius.large,
         },
       ]}
     >
@@ -219,7 +215,7 @@ function AddGoalPicker({ onSelect, onCancel, existingTypes }: AddGoalPickerProps
       })}
       <Divider />
       <Pressable onPress={onCancel} style={styles.pickerRow}>
-        <Text style={[styles.pickerCancel, { color: theme.colors.semantic.warning }]}>
+        <Text style={[styles.pickerCancel, { color: theme.colors.warning.text }]}>
           Cancel
         </Text>
       </Pressable>
@@ -233,7 +229,6 @@ export default function GoalEditorScreen() {
   const navigation = useNavigation<any>();
   const { state, profilesState, setGoals } = useSnapshot();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   const monthlyExpenses = selectExpenses(state);
   const defaultGoals = computeDefaultGoals(monthlyExpenses);
@@ -320,7 +315,7 @@ export default function GoalEditorScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader
         title="Edit Goals"
       />

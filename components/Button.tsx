@@ -1,11 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../ui/theme/useTheme';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
+import GlassSurface from './glass/GlassSurface';
 
 type ButtonVariant = 'primary' | 'secondary' | 'text';
-type ButtonSize = 'sm' | 'md';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 type Props = {
   variant: ButtonVariant;
@@ -13,94 +13,82 @@ type Props = {
   disabled?: boolean;
   onPress: () => void;
   children: string; // TEXT ONLY
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
 /**
- * Shared Button component for consistent button styling across the app.
- * 
- * Uses theme colors and implements pressed states via background color changes
- * (not opacity) for better dark mode support.
+ * Shared button. `primary` is the ink CTA, `secondary` a glass pill, `text` a
+ * bare accent label. Pressed feedback is a fill change, never opacity.
  */
 export default function Button({ variant, size, disabled = false, onPress, children, style }: Props) {
   const { theme } = useTheme();
-
-  // Get base colors for variant
-  const getVariantColors = () => {
-    switch (variant) {
-      case 'primary':
-        return {
-          bg: theme.colors.brand.primary,
-          pressedBg: theme.colors.brand.primaryPressed,
-          text: theme.colors.brand.onPrimary,
-        };
-      case 'secondary':
-        return {
-          bg: theme.colors.bg.subtle,
-          pressedBg: theme.colors.bg.subtlePressed,
-          text: theme.colors.text.secondary,
-        };
-      case 'text':
-        return {
-          bg: 'transparent',
-          pressedBg: theme.colors.bg.subtle,
-          text: theme.colors.brand.primary,
-        };
-    }
+  const height = { sm: theme.size.pill, md: theme.size.ctaCompact, lg: theme.size.cta }[size];
+  const type = size === 'sm' ? theme.typography.pill : theme.typography.button;
+  const content: ViewStyle = {
+    minHeight: height,
+    paddingHorizontal: size === 'sm' ? theme.spacing.base : theme.layout.buttonPaddingHorizontal,
+    alignItems: 'center',
+    justifyContent: 'center',
   };
+  const dim = disabled ? { opacity: theme.opacity.disabled } : null;
 
-  const colors = getVariantColors();
-
-  // Get size styles
-  const getSizeStyles = () => {
-    switch (size) {
-      case 'md':
-        return {
-          paddingVertical: layout.inputPadding,
-          paddingHorizontal: spacing.xl,
-          fontSize: theme.typography.button.fontSize,
-          borderRadius: theme.radius.medium,
-        };
-      case 'sm':
-        return {
-          paddingVertical: spacing.xs,
-          paddingHorizontal: layout.inputPadding,
-          fontSize: theme.typography.body.fontSize,
-          borderRadius: theme.radius.modal,
-        };
-    }
-  };
-
-  const sizeStyles = getSizeStyles();
-
-  // Text color when disabled
-  const textColor = disabled ? theme.colors.text.disabled : colors.text;
+  const label = (color: string) => (
+    <Text style={[type, styles.label, { color }]} numberOfLines={1}>
+      {children}
+    </Text>
+  );
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        {
-          paddingVertical: sizeStyles.paddingVertical,
-          paddingHorizontal: sizeStyles.paddingHorizontal,
-          borderRadius: sizeStyles.borderRadius,
-          backgroundColor: pressed ? colors.pressedBg : colors.bg,
-        },
-        style,
-      ]}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={[dim, style]}
     >
-      <Text
-        style={{
-          color: textColor,
-          fontSize: sizeStyles.fontSize,
-          fontWeight: theme.typography.button.fontWeight,
-          textAlign: 'center',
-        }}
-      >
-        {children}
-      </Text>
+      {({ pressed }) => {
+        if (variant === 'secondary') {
+          return (
+            <GlassSurface variant="pill" radius={theme.radius.pill} pressed={pressed} contentStyle={content}>
+              {label(theme.colors.text.primary)}
+            </GlassSurface>
+          );
+        }
+        if (variant === 'primary') {
+          return (
+            <View style={{ borderRadius: theme.radius.pill, boxShadow: theme.shadows.cta }}>
+              <View style={[styles.clip, content, { borderRadius: theme.radius.pill }]}>
+                <LinearGradient
+                  colors={pressed ? theme.colors.ink.ctaPressed : theme.colors.ink.cta}
+                  style={styles.layer}
+                />
+                <LinearGradient
+                  colors={theme.colors.ink.ctaSheen}
+                  locations={[0, 0.5]}
+                  style={styles.layer}
+                />
+                {label(theme.colors.text.onInk)}
+              </View>
+            </View>
+          );
+        }
+        return (
+          <View
+            style={[
+              content,
+              { borderRadius: theme.radius.pill, backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
+            ]}
+          >
+            {label(theme.colors.accent.strong)}
+          </View>
+        );
+      }}
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  clip: { overflow: 'hidden' },
+  layer: { ...StyleSheet.absoluteFillObject, pointerEvents: 'none' },
+  label: { textAlign: 'center' },
+});

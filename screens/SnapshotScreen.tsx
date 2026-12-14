@@ -1,37 +1,54 @@
-import React, { useState, useCallback } from 'react';
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, ScrollView, Pressable } from 'react-native';
+import React, { useState, useCallback, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSnapshot } from '../context/SnapshotContext';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassPill from '../components/glass/GlassPill';
 import ScreenHeader from '../components/ScreenHeader';
 import SectionHeader from '../components/SectionHeader';
-import SectionCard from '../components/SectionCard';
-import SketchBackground from '../components/SketchBackground';
-import SketchCard from '../components/SketchCard';
+import MoneyText from '../components/MoneyText';
+import ListRow from '../components/ListRow';
+import IconTile from '../components/IconTile';
+import IconButton from '../components/IconButton';
+import Icon from '../components/Icon';
+import Button from '../components/Button';
+import Sparkline from '../components/charts/Sparkline';
+import { ProportionBar, Legend } from '../components/ProportionBar';
 import { selectSnapshotTotals, selectMonthlySurplusWithScenario } from '../engines/selectors';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { formatCurrencyFull, formatCurrencyFullSigned, formatCurrencyFullAlwaysSigned, formatPercent } from '../ui/formatters';
+import { formatCurrencyFull, formatCurrencyFullAlwaysSigned, formatCurrencyCompact, formatPercent } from '../ui/formatters';
 import { getActiveScenario, getScenarios, getActiveScenarioId } from '../scenarioState';
 import type { Scenario } from '../domain/scenario/types';
 import { UI_TOLERANCE } from '../constants';
+import { useBaselineProjection } from '../projection/useBaselineProjection';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import CashflowFlowchart from '../components/cashflow/CashflowFlowchart';
-import SketchBranch from '../components/SketchBranch';
-import SketchHighlight from '../components/SketchHighlight';
-import Button from '../components/Button';
-import Icon from '../components/Icon';
+
+/** Years of baseline projection shown in the Today sparkline. */
+const SPARKLINE_YEARS = 10;
+const MORNING_UNTIL_HOUR = 12;
+const AFTERNOON_UNTIL_HOUR = 18;
+const MAX_INITIALS = 2;
+
+function greeting(now: Date): string {
+  const hour = now.getHours();
+  return hour < MORNING_UNTIL_HOUR ? 'Good morning' : hour < AFTERNOON_UNTIL_HOUR ? 'Good afternoon' : 'Good evening';
+}
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, MAX_INITIALS)
+    .map((word) => word[0].toUpperCase())
+    .join('');
+}
 
 export default function SnapshotScreen() {
   const { theme } = useTheme();
   const navigation = useNavigation<any>();
-  const { state } = useSnapshot();
+  const { state, profilesState } = useSnapshot();
   const [activeScenario, setActiveScenario] = useState<Scenario | undefined>(undefined);
-  const [balanceContainerWidth, setBalanceContainerWidth] = useState(0);
-  const [assetsRowCenterY, setAssetsRowCenterY] = useState(0);
-  const [netWorthRowTop, setNetWorthRowTop] = useState(0);
+  const { series, interpretation } = useBaselineProjection();
 
   // Load active scenario whenever screen gains focus
   useFocusEffect(
@@ -39,272 +56,207 @@ export default function SnapshotScreen() {
       async function loadActiveScenario() {
         const scenarios = await getScenarios();
         const activeId = await getActiveScenarioId();
-        const scenario = getActiveScenario(scenarios, activeId);
-        setActiveScenario(scenario);
+        setActiveScenario(getActiveScenario(scenarios, activeId));
       }
       loadActiveScenario();
     }, [])
   );
 
   const totals = selectSnapshotTotals(state);
-  
-  // Use scenario-adjusted monthly surplus for display
+  // Scenario-adjusted monthly surplus for display
   const monthlySurplusValue = selectMonthlySurplusWithScenario(state, activeScenario);
 
-  const grossIncomeText: string = formatCurrencyFullAlwaysSigned(totals.grossIncome);
-  const pensionText: string = formatCurrencyFullAlwaysSigned(-totals.pension);
-  const netIncomeText: string = formatCurrencyFullAlwaysSigned(totals.netIncome);
-  const expensesText: string = formatCurrencyFullAlwaysSigned(-totals.expenses);
-  const liabilityReductionText: string = formatCurrencyFullAlwaysSigned(-totals.liabilityReduction);
-  const assetContributionText: string = formatCurrencyFullAlwaysSigned(-totals.assetContributions);
-  const totalAssetsText: string = formatCurrencyFull(totals.assets);
-  const totalLiabilitiesText: string = formatCurrencyFull(totals.liabilities);
-  const deductionsText: string = formatCurrencyFullAlwaysSigned(-totals.deductions);
+  const now = new Date();
+  const profileName = profilesState?.profiles[profilesState.activeProfileId]?.meta.name?.trim() ?? '';
+  const initials = initialsOf(profileName);
+  const monthName = now.toLocaleDateString('en-GB', { month: 'long' });
 
-  const availableCashText: string = formatCurrencyFullAlwaysSigned(totals.availableCash);
-  const monthlySurplusText: string = formatCurrencyFullAlwaysSigned(monthlySurplusValue);
-  const netWorthText: string = formatCurrencyFullSigned(totals.netWorth);
+  // Derived from the baseline projection — a forecast, not history.
+  const sparkPoints = useMemo(
+    () =>
+      series
+        .filter((p) => p.age <= state.projection.currentAge + SPARKLINE_YEARS)
+        .map((p) => ({ x: p.age, y: p.netWorth })),
+    [series, state.projection.currentAge],
+  );
+
+  const monthlyBuild = totals.assetContributions + totals.liabilityReduction;
+  const leftOver = Math.max(0, monthlySurplusValue);
 
   // Insights (Snapshot-only): calm, observational, optional.
   const isMeaningful = (value: number): boolean => Math.abs(value) >= UI_TOLERANCE;
-
   const insights: string[] = (() => {
     const lines: string[] = [];
-    const pctOfNetIncome = (amount: number): string | null => {
-      if (totals.netIncome > UI_TOLERANCE) {
-        const pct = Math.round((Math.abs(amount) / totals.netIncome) * 100);
-        return `${formatPercent(pct, { decimals: 0 })} of net income`;
-      }
-      return null;
+    const pctOfNetIncome = (amount: number): string | null =>
+      totals.netIncome > UI_TOLERANCE
+        ? `${formatPercent(Math.round((Math.abs(amount) / totals.netIncome) * 100), { decimals: 0 })} of net income`
+        : null;
+    const withPct = (text: string, amount: number) => {
+      const pct = pctOfNetIncome(amount);
+      return pct ? `${text} (${pct})` : text;
     };
 
-    // 1) Expense share
     if (isMeaningful(totals.expenses)) {
-      const expensesAmt = formatCurrencyFull(totals.expenses);
-      const pctText = pctOfNetIncome(totals.expenses);
-      lines.push(pctText ? `Expenses account for ${expensesAmt} per month (${pctText})` : `Expenses account for ${expensesAmt} per month`);
+      lines.push(withPct(`Expenses account for ${formatCurrencyFull(totals.expenses)} per month`, totals.expenses));
     }
-
-    // 2) Contribution flow (assets + debt reduction)
-    const contributionFlow = totals.assetContributions + totals.liabilityReduction;
-    if (isMeaningful(contributionFlow)) {
-      const pctText = pctOfNetIncome(contributionFlow);
-      lines.push(
-        pctText
-          ? `${formatCurrencyFull(contributionFlow)} per month goes to assets and debt reduction (${pctText})`
-          : `${formatCurrencyFull(contributionFlow)} per month goes to assets and debt reduction`
-      );
+    if (isMeaningful(monthlyBuild)) {
+      lines.push(withPct(`${formatCurrencyFull(monthlyBuild)} per month goes to assets and debt reduction`, monthlyBuild));
     }
-
-    // 3) Monthly surplus (unallocated or gap) - use scenario-adjusted value
     if (isMeaningful(monthlySurplusValue)) {
       const amt = formatCurrencyFull(Math.abs(monthlySurplusValue));
-      const pctText = pctOfNetIncome(monthlySurplusValue);
-      if (monthlySurplusValue >= 0) {
-        lines.push(
-          pctText ? `After all flows, ${amt} remains unallocated each month (${pctText})` : `After all flows, ${amt} remains unallocated each month`
-        );
-      } else {
-        lines.push(pctText ? `After all flows, there is a ${amt} gap each month (${pctText})` : `After all flows, there is a ${amt} gap each month`);
-      }
+      lines.push(
+        withPct(
+          monthlySurplusValue >= 0 ? `After all flows, ${amt} remains unallocated each month` : `After all flows, there is a ${amt} gap each month`,
+          monthlySurplusValue,
+        ),
+      );
     }
-
     return lines;
   })();
 
-  const palette = useScreenPalette();
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={styles.container}>
-      <StatusBar style="auto" />
-      <ScreenHeader
-        title="Where am I now?"
-      />
-
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        {/* CASH FLOW SECTION */}
-        <SectionCard style={{ marginTop: layout.sectionGap }} fillColor="transparent">
-          <SectionHeader title="Your Monthly Cashflow" />
-          <CashflowFlowchart
-            grossIncome={grossIncomeText}
-            deductions={deductionsText}
-            pension={pensionText}
-            netIncome={netIncomeText}
-            expenses={expensesText}
-            availableCash={availableCashText}
-            liabilityReduction={liabilityReductionText}
-            assetContribution={assetContributionText}
-            remainingCash={monthlySurplusText}
-            onPressGrossIncome={() => navigation.navigate('GrossIncomeDetail')}
-            onPressPension={() => navigation.navigate('PensionDetail')}
-            onPressNetIncome={() => navigation.navigate('NetIncomeDetail')}
-            onPressExpenses={() => navigation.navigate('ExpensesDetail')}
-            onPressAssetContribution={() => navigation.navigate('AssetContributionDetail')}
-            onPressLiabilityReduction={() => navigation.navigate('LiabilityReductionDetail')}
-          />
-        </SectionCard>
-
-        {/* BALANCE SHEET SECTION */}
-        <SectionCard fillColor="transparent">
-          <SectionHeader title="Your Balance Sheet" />
-
-          <View style={styles.balanceFlowContainer} onLayout={e => setBalanceContainerWidth(e.nativeEvent.layout.width)}>
-            {/* Converging V: Assets + Liabilities → Net Worth */}
-            {assetsRowCenterY > 0 && netWorthRowTop > 0 && balanceContainerWidth > 0 && (
-              <View style={{
-                position: 'absolute',
-                left: balanceContainerWidth * 0.44,
-                top: assetsRowCenterY + spacing.xs,
-                zIndex: 1,
-              }}>
-                <SketchBranch
-                  mode="converge"
-                  width={balanceContainerWidth * 0.12}
-                  height={netWorthRowTop - assetsRowCenterY - 2 * spacing.xs}
-                  color={theme.colors.text.muted}
-                  strokeWidth={1.5}
-                />
-              </View>
-            )}
-
-            {/* Assets | Liabilities — mirrors Deductions/Pension row layout */}
-            <View style={styles.balanceThreeColRow} onLayout={e => setAssetsRowCenterY(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)}>
-              <View style={styles.balanceThreeColSide}>
-                <Pressable onPress={() => navigation.navigate('AssetsDetail')} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                  <SketchCard
-                    borderColor={theme.colors.border.default}
-                    fillColor={theme.colors.bg.card}
-                    style={styles.balanceNode}
-                  >
-                    <Text style={[theme.typography.value, { color: theme.colors.domain.asset, textAlign: 'center' }]}>{totalAssetsText}</Text>
-                    <Text style={[theme.typography.bodySmall, { color: theme.colors.text.secondary, textAlign: 'center' }]}>Assets</Text>
-                    <View style={styles.balanceNodeChevron}>
-                      <Icon name="chevron-forward-outline" size="small" color={theme.colors.text.muted} />
-                    </View>
-                  </SketchCard>
-                </Pressable>
-              </View>
-              <View style={styles.balanceThreeColMiddle} />
-              <View style={styles.balanceThreeColSide}>
-                <Pressable onPress={() => navigation.navigate('LiabilitiesDetail')} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                  <SketchCard
-                    borderColor={theme.colors.border.default}
-                    fillColor={theme.colors.bg.card}
-                    style={styles.balanceNode}
-                  >
-                    <Text style={[theme.typography.value, { color: theme.colors.domain.liability, textAlign: 'center' }]}>{totalLiabilitiesText}</Text>
-                    <Text style={[theme.typography.bodySmall, { color: theme.colors.text.secondary, textAlign: 'center' }]}>Liabilities</Text>
-                    <View style={styles.balanceNodeChevron}>
-                      <Icon name="chevron-forward-outline" size="small" color={theme.colors.text.muted} />
-                    </View>
-                  </SketchCard>
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Net Worth — mirrors Remaining Cash node */}
-            <View style={styles.balanceNetWorthRow} onLayout={e => setNetWorthRowTop(e.nativeEvent.layout.y)}>
-              <SketchCard
-                borderColor={theme.colors.brand.primary}
-                fillColor={theme.colors.bg.card}
-                style={styles.balanceNetWorthNode}
-              >
-                <SketchHighlight color={`${palette.sectionHeaderBg}30`}>
-                  <Text style={[theme.typography.value, { color: theme.colors.brand.primary, textAlign: 'center' }]}>{netWorthText}</Text>
-                </SketchHighlight>
-                <Text style={[theme.typography.bodySmall, { color: theme.colors.text.secondary, textAlign: 'center' }]}>Net Worth</Text>
-              </SketchCard>
-            </View>
-          </View>
-        </SectionCard>
-
-        {/* INSIGHTS (Snapshot only) */}
-        {insights.length > 0 ? (
-          <SectionCard fillColor="transparent">
-            <SectionHeader title="Insights" />
-            <View style={styles.insightsList}>
-              {insights.map((line, idx) => (
-                <Text key={`${idx}-${line}`} style={[styles.bodyText, theme.typography.body, { color: theme.colors.text.secondary }]}>
-                  • {line}
-                </Text>
-              ))}
-            </View>
-          </SectionCard>
+    <GlassScreen
+      headerScrolls
+      header={
+        <ScreenHeader
+          variant="large"
+          eyebrow={now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+          title={profileName ? `${greeting(now)}, ${profileName}` : 'Today'}
+          rightAccessory={
+            <IconButton
+              variant="glass"
+              label={initials || undefined}
+              icon={initials ? undefined : 'person-outline'}
+              onPress={() => navigation.navigate('SettingsTab')}
+              accessibilityLabel="Open settings"
+            />
+          }
+        />
+      }
+    >
+      {/* HERO: net worth + derived trend */}
+      <View style={{ gap: theme.spacing.sm }}>
+        <Pressable onPress={() => navigation.navigate('NetWorthDetail')} accessibilityRole="button" accessibilityLabel="Net worth details">
+          <Text style={[theme.typography.rowTitle, { color: theme.colors.text.secondary }]}>Net worth</Text>
+          <MoneyText value={totals.netWorth} variant="hero" />
+        </Pressable>
+        {monthlyBuild > UI_TOLERANCE ? (
+          <GlassPill tone="positive" icon="caret-up" label={`${formatCurrencyFull(monthlyBuild)}/mo building wealth`} />
         ) : null}
-
-        {/* VIEW REPORT */}
-        <Button
-          variant="secondary"
-          size="md"
-          onPress={() => navigation.navigate('Report')}
-          style={styles.viewReportButton}
+        <Pressable
+          onPress={() => navigation.navigate('ProjectionTab')}
+          accessibilityRole="button"
+          accessibilityLabel={`Net worth projection for the next ${SPARKLINE_YEARS} years`}
         >
-          View full report
-        </Button>
-      </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+          <Sparkline points={sparkPoints} />
+          <Text style={[theme.typography.caption, styles.caption, { color: theme.colors.text.muted }]}>
+            Projected · next {SPARKLINE_YEARS} years
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* LEFT OVER */}
+      <GlassCard>
+        <SectionHeader variant="card" title={`Left over in ${monthName}`} right={`of ${formatCurrencyFull(totals.netIncome)} in`} />
+        <View style={{ gap: theme.spacing.base }}>
+          <MoneyText value={monthlySurplusValue} variant="large" sign="always" tone="auto" />
+          <ProportionBar
+            segments={[
+              { value: totals.expenses, tone: 'seg0' },
+              { value: totals.assetContributions, tone: 'seg1' },
+              { value: totals.liabilityReduction, tone: 'seg2' },
+              { value: leftOver, tone: 'positive' },
+            ]}
+          />
+          <Legend
+            items={[
+              { label: 'Expenses', value: formatCurrencyFull(totals.expenses), tone: 'seg0', onPress: () => navigation.navigate('ExpensesDetail') },
+              { label: 'Saving', value: formatCurrencyFull(totals.assetContributions), tone: 'seg1', onPress: () => navigation.navigate('AssetContributionDetail') },
+              { label: 'Debt payments', value: formatCurrencyFull(totals.liabilityReduction), tone: 'seg2', onPress: () => navigation.navigate('LiabilityReductionDetail') },
+              { label: monthlySurplusValue < 0 ? 'Shortfall' : 'Left over', value: formatCurrencyFull(monthlySurplusValue), tone: 'positive', onPress: () => navigation.navigate('MonthlySurplusDetail') },
+            ]}
+          />
+        </View>
+      </GlassCard>
+
+      {/* INCOME */}
+      <GlassCard padding="none">
+        <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingTop: theme.layout.cardPadding }}>
+          <SectionHeader variant="card" title="Income" />
+        </View>
+        <View style={{ paddingHorizontal: theme.layout.cardPadding }}>
+          <ListRow title="Gross income" value={formatCurrencyFullAlwaysSigned(totals.grossIncome)} chevron onPress={() => navigation.navigate('GrossIncomeDetail')} />
+          <ListRow title="Pension" value={formatCurrencyFullAlwaysSigned(-totals.pension)} chevron onPress={() => navigation.navigate('PensionDetail')} />
+          <ListRow title="Deductions" value={formatCurrencyFullAlwaysSigned(-totals.deductions)} chevron onPress={() => navigation.navigate('DeductionsDetail')} />
+          <ListRow title="Net income" value={formatCurrencyFullAlwaysSigned(totals.netIncome)} chevron onPress={() => navigation.navigate('NetIncomeDetail')} />
+          <ListRow title="Available cash" value={formatCurrencyFullAlwaysSigned(totals.availableCash)} chevron divider={false} onPress={() => navigation.navigate('AvailableCashDetail')} />
+        </View>
+      </GlassCard>
+
+      {/* OWN / OWE */}
+      <GlassCard>
+        <View style={[styles.ownOwe, { gap: theme.spacing.xl }]}>
+          <Pressable style={styles.half} onPress={() => navigation.navigate('AssetsDetail')} accessibilityRole="button" accessibilityLabel="Assets">
+            <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>You own</Text>
+            <MoneyText value={totals.assets} variant="medium" style={{ color: theme.colors.domain.asset }} />
+          </Pressable>
+          <Pressable style={[styles.half, styles.right]} onPress={() => navigation.navigate('LiabilitiesDetail')} accessibilityRole="button" accessibilityLabel="Liabilities">
+            <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>You owe</Text>
+            <MoneyText value={totals.liabilities} variant="medium" style={{ color: theme.colors.domain.liability }} />
+          </Pressable>
+        </View>
+        <View style={{ marginTop: theme.spacing.base }}>
+          <ProportionBar
+            height="ratio"
+            segments={[
+              { value: totals.assets, tone: 'seg0' },
+              { value: totals.liabilities, tone: 'track' },
+            ]}
+          />
+        </View>
+      </GlassCard>
+
+      {/* FORECAST TEASER */}
+      <GlassCard onPress={() => navigation.navigate('ProjectionTab')} accessibilityLabel="Open forecast">
+        <View style={[styles.teaser, { gap: theme.spacing.base }]}>
+          <IconTile icon="sunny-outline" tone="feature" />
+          <View style={styles.half}>
+            <Text style={[theme.typography.rowTitle, { color: theme.colors.text.primary }]}>
+              Retirement at {interpretation.retirementAge}
+            </Text>
+            <Text style={[theme.typography.caption, { color: theme.colors.text.secondary }]}>
+              {formatCurrencyCompact(interpretation.netWorthAtRetirement)} projected · see your forecast
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size="base" color={theme.colors.text.muted} />
+        </View>
+      </GlassCard>
+
+      {/* INSIGHTS */}
+      {insights.length > 0 ? (
+        <GlassCard>
+          <SectionHeader variant="card" title="Insights" />
+          <View style={{ gap: theme.spacing.xs }}>
+            {insights.map((line, idx) => (
+              <Text key={`${idx}-${line}`} style={[theme.typography.body, { color: theme.colors.text.legend }]}>
+                • {line}
+              </Text>
+            ))}
+          </View>
+        </GlassCard>
+      ) : null}
+
+      <Button variant="secondary" size="md" onPress={() => navigation.navigate('Report')}>
+        View full report
+      </Button>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: spacing.base,
-    paddingTop: layout.screenPaddingTop,
-  },
-  balanceFlowContainer: {
-    position: 'relative',
-    width: '90%',
-    alignSelf: 'center',
-    marginTop: spacing.sm,
-    paddingBottom: spacing.base,
-  },
-  balanceThreeColRow: {
-    flexDirection: 'row',
-    width: '100%',
-    marginBottom: spacing.huge,
-  },
-  balanceThreeColSide: {
-    width: '42.5%',
-  },
-  balanceThreeColMiddle: {
-    width: '15%',
-  },
-  balanceNode: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-  },
-  balanceNodeChevron: {
-    position: 'absolute',
-    right: spacing.sm,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-  },
-  balanceNetWorthRow: {
-    alignItems: 'center',
-  },
-  balanceNetWorthNode: {
-    width: '75%',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-  },
-  insightsList: {
-    marginTop: layout.micro,
-  },
-  viewReportButton: {
-    marginBottom: spacing.huge,
-  },
-  bodyText: {
-    marginBottom: spacing.xs,
-  },
+  caption: { textAlign: 'center' },
+  ownOwe: { flexDirection: 'row' },
+  half: { flex: 1 },
+  right: { alignItems: 'flex-end' },
+  teaser: { flexDirection: 'row', alignItems: 'center' },
 });
-

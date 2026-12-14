@@ -2,7 +2,6 @@ import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
 import SketchCircle from './SketchCircle';
 
 type SwipeActionVariant = 'edit' | 'delete' | 'rename' | 'reset';
@@ -30,7 +29,6 @@ export default function SwipeAction({
   style,
 }: Props) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   const getIconName = (): React.ComponentProps<typeof Ionicons>['name'] => {
     switch (variant) {
@@ -49,8 +47,8 @@ export default function SwipeAction({
 
   // Delete stays destructive red; edit uses the screen's accent colour
   const iconColor = isDelete
-    ? theme.colors.actions.delete.icon
-    : palette.accent;
+    ? theme.colors.swipe.delete.icon
+    : theme.colors.accent.strong;
 
   return (
     <Pressable

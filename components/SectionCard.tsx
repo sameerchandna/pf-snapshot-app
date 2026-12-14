@@ -1,8 +1,7 @@
 import React from 'react';
 import { StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import SketchCard from './SketchCard';
+import { spacing, layout } from '../ui/theme/theme';
 
 interface SectionCardProps {
   children: React.ReactNode;

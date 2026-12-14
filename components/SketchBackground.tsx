@@ -17,7 +17,7 @@ export default function SketchBackground({ children, style }: Props) {
   const { theme } = useTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.bg.app }, style]}>
+    <View style={[styles.container, { backgroundColor: theme.colors.bg.base }, style]}>
       {children}
     </View>
   );

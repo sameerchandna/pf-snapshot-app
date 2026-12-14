@@ -10,13 +10,10 @@ import SectionHeader from '../components/SectionHeader';
 import Divider from '../components/Divider';
 import Icon from '../components/Icon';
 import SwipeAction from '../components/SwipeAction';
-import Row from '../components/PressableRow';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
+import Row from '../components/ListRow';
 import { useSnapshot } from '../context/SnapshotContext';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius } from '../ui/theme/theme';
+import { radius, layout, spacing } from '../ui/theme/theme';
 import type { ProfileId, ProfileState, ProfilesState } from '../types';
 
 const ROW_HEIGHT = 44;
@@ -24,7 +21,6 @@ const ROW_HEIGHT = 44;
 export default function ProfilesManagementScreen() {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { 
     profilesState,
     switchProfile: switchProfileFromContext, 
@@ -228,10 +224,10 @@ export default function ProfilesManagementScreen() {
   if (!profilesState) {
     return (
       <SafeAreaView edges={['top']} style={styles.container}>
-        <SketchBackground color={palette.accent} style={{flex:1}}>
+        <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
         <ScreenHeader title="Profiles" />
         <View style={styles.loadingContainer}>
-          <Text style={[styles.loadingText, theme.typography.bodyLarge, { color: theme.colors.text.muted }]}>Loading...</Text>
+          <Text style={[styles.loadingText, theme.typography.input, { color: theme.colors.text.muted }]}>Loading...</Text>
         </View>
         </SketchBackground>
       </SafeAreaView>
@@ -242,7 +238,7 @@ export default function ProfilesManagementScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.bg} style={{flex:1}}>
+      <SketchBackground color={theme.colors.bg.base} style={{flex:1}}>
       <ScreenHeader title="Profiles" />
       <ScrollView
         style={styles.scrollView} 
@@ -260,7 +256,7 @@ export default function ProfilesManagementScreen() {
           </View>
           {sortedProfiles.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, theme.typography.bodyLarge]}>No profiles</Text>
+              <Text style={[styles.emptyText, theme.typography.input]}>No profiles</Text>
             </View>
           ) : (
             <View style={styles.list}>
@@ -283,7 +279,7 @@ export default function ProfilesManagementScreen() {
                       overshootFriction={8}
                       activeOffsetX={[-10, 10]}
                       failOffsetY={[-5, 5]}
-                      containerStyle={[styles.swipeableContainer, { backgroundColor: theme.colors.bg.card }]}
+                      containerStyle={[styles.swipeableContainer, { backgroundColor: theme.colors.surface.solid }]}
                       onSwipeableWillOpen={() => {
                         closeAllSwipeables(id);
                         setOpenSwipeableId(id);
@@ -311,18 +307,18 @@ export default function ProfilesManagementScreen() {
                               <View style={[
                                 styles.dot,
                                 isActive
-                                  ? { backgroundColor: theme.colors.brand.primary, borderColor: theme.colors.brand.primary }
+                                  ? { backgroundColor: theme.colors.accent.strong, borderColor: theme.colors.accent.strong }
                                   : { backgroundColor: 'transparent', borderColor: theme.colors.border.default }
                               ]} />
                             </Pressable>
                           </View>
                         }
-                        showBottomDivider={true}
+                        divider={true}
                       >
                         <Text style={[
                           styles.rowTitle,
-                          theme.typography.value,
-                          { color: isActive ? theme.colors.brand.primary : theme.colors.text.primary }
+                          theme.typography.rowValue,
+                          { color: isActive ? theme.colors.accent.strong : theme.colors.text.primary }
                         ]}>
                           {profile.meta.name}
                         </Text>
@@ -335,17 +331,17 @@ export default function ProfilesManagementScreen() {
           )}
 
           {/* Create Profile Row */}
-          <Divider variant="subtle" />
+          <Divider />
           <Pressable
             onPress={handleCreateRequest}
             style={({ pressed }) => [
               styles.createRow,
               {
-                backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+                backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
               }
             ]}
           >
-            <Text style={[styles.createRowText, theme.typography.value, { color: theme.colors.brand.primary }]}>+ Add new profile</Text>
+            <Text style={[styles.createRowText, theme.typography.rowValue, { color: theme.colors.accent.strong }]}>+ Add new profile</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -353,12 +349,12 @@ export default function ProfilesManagementScreen() {
       {/* Rename modal */}
       {pendingRenameId ? (
         <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelRename}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Rename profile</Text>
+          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
+            <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
+              <Text style={[styles.modalTitle, theme.typography.valueMedium, { color: theme.colors.text.primary }]}>Rename profile</Text>
               <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
+                borderColor={theme.colors.accent.strong}
+                fillColor={theme.colors.surface.solid}
                 borderRadius={radius.medium}
                 style={styles.modalInputWrapper}
               >
@@ -377,14 +373,14 @@ export default function ProfilesManagementScreen() {
                   style={({ pressed }) => [
                     styles.modalButton,
                     {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
+                      backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                     }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
                 >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
+                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.legend }]}>Cancel</Text>
                 </Pressable>
                 <Pressable
                   onPress={confirmRename}
@@ -392,13 +388,13 @@ export default function ProfilesManagementScreen() {
                   style={({ pressed }) => [
                     styles.modalButton,
                     {
-                      backgroundColor: pressed || !pendingRenameName.trim() ? theme.colors.bg.subtle : theme.colors.brand.primary,
+                      backgroundColor: pressed || !pendingRenameName.trim() ? theme.colors.surface.secondary : theme.colors.accent.strong,
                     }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Save"
                 >
-                  <Text style={[styles.modalButtonConfirmText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Save</Text>
+                  <Text style={[styles.modalButtonConfirmText, theme.typography.button, { color: theme.colors.text.onInk }]}>Save</Text>
                 </Pressable>
               </View>
             </View>
@@ -409,35 +405,35 @@ export default function ProfilesManagementScreen() {
       {/* Reset confirmation modal */}
       {pendingResetId ? (
         <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelReset}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Reset profile?</Text>
-              <Text style={[styles.modalMessage, theme.typography.bodyLarge, { color: theme.colors.text.secondary }]}>This will clear all snapshot data, scenarios, and settings. Profile name will be kept.</Text>
+          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
+            <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
+              <Text style={[styles.modalTitle, theme.typography.valueMedium, { color: theme.colors.text.primary }]}>Reset profile?</Text>
+              <Text style={[styles.modalMessage, theme.typography.input, { color: theme.colors.text.secondary }]}>This will clear all snapshot data, scenarios, and settings. Profile name will be kept.</Text>
               <View style={styles.modalActions}>
                 <Pressable
                   onPress={cancelReset}
                   style={({ pressed }) => [
                     styles.modalButton,
                     {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
+                      backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                     }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
                 >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
+                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.legend }]}>Cancel</Text>
                 </Pressable>
                 <Pressable
                   onPress={confirmReset}
                   style={({ pressed }) => [
                     styles.modalButton,
-                    { backgroundColor: pressed ? theme.colors.semantic.warningBg : theme.colors.semantic.warning }
+                    { backgroundColor: pressed ? theme.colors.warning.bg : theme.colors.warning.text }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Reset"
                 >
-                  <Text style={[styles.modalButtonResetText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Reset</Text>
+                  <Text style={[styles.modalButtonResetText, theme.typography.button, { color: theme.colors.text.onInk }]}>Reset</Text>
                 </Pressable>
               </View>
             </View>
@@ -448,35 +444,35 @@ export default function ProfilesManagementScreen() {
       {/* Delete confirmation modal */}
       {pendingDeleteId ? (
         <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelDelete}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Delete profile?</Text>
-              <Text style={[styles.modalMessage, theme.typography.bodyLarge, { color: theme.colors.text.secondary }]}>All data will be permanently deleted. This cannot be undone.</Text>
+          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
+            <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
+              <Text style={[styles.modalTitle, theme.typography.valueMedium, { color: theme.colors.text.primary }]}>Delete profile?</Text>
+              <Text style={[styles.modalMessage, theme.typography.input, { color: theme.colors.text.secondary }]}>All data will be permanently deleted. This cannot be undone.</Text>
               <View style={styles.modalActions}>
                 <Pressable
                   onPress={cancelDelete}
                   style={({ pressed }) => [
                     styles.modalButton,
                     {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
+                      backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                     }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
                 >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
+                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.legend }]}>Cancel</Text>
                 </Pressable>
                 <Pressable
                   onPress={confirmDelete}
                   style={({ pressed }) => [
                     styles.modalButton,
-                    { backgroundColor: pressed ? theme.colors.semantic.errorBg : theme.colors.semantic.error }
+                    { backgroundColor: pressed ? theme.colors.negative.bg : theme.colors.negative.text }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Delete"
                 >
-                  <Text style={[styles.modalButtonDeleteText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Delete</Text>
+                  <Text style={[styles.modalButtonDeleteText, theme.typography.button, { color: theme.colors.text.onInk }]}>Delete</Text>
                 </Pressable>
               </View>
             </View>
@@ -487,12 +483,12 @@ export default function ProfilesManagementScreen() {
       {/* Create profile modal */}
       {pendingCreate ? (
         <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelCreate}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>New profile</Text>
+          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
+            <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
+              <Text style={[styles.modalTitle, theme.typography.valueMedium, { color: theme.colors.text.primary }]}>New profile</Text>
               <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
+                borderColor={theme.colors.accent.strong}
+                fillColor={theme.colors.surface.solid}
                 borderRadius={radius.medium}
                 style={styles.modalInputWrapper}
               >
@@ -511,14 +507,14 @@ export default function ProfilesManagementScreen() {
                   style={({ pressed }) => [
                     styles.modalButton,
                     {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
+                      backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                     }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
                 >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
+                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.legend }]}>Cancel</Text>
                 </Pressable>
                 <Pressable
                   onPress={confirmCreate}
@@ -526,13 +522,13 @@ export default function ProfilesManagementScreen() {
                   style={({ pressed }) => [
                     styles.modalButton,
                     {
-                      backgroundColor: pressed || !pendingCreateName.trim() ? theme.colors.bg.subtle : theme.colors.brand.primary,
+                      backgroundColor: pressed || !pendingCreateName.trim() ? theme.colors.surface.secondary : theme.colors.accent.strong,
                     }
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Create"
                 >
-                  <Text style={[styles.modalButtonConfirmText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Create</Text>
+                  <Text style={[styles.modalButtonConfirmText, theme.typography.button, { color: theme.colors.text.onInk }]}>Create</Text>
                 </Pressable>
               </View>
             </View>
@@ -617,8 +613,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     height: ROW_HEIGHT,
-    paddingLeft: layout.micro,
-    paddingRight: layout.micro,
+    paddingLeft: spacing.hair,
+    paddingRight: spacing.hair,
     paddingVertical: spacing.tiny,
     backgroundColor: 'transparent',
     gap: spacing.tiny,
@@ -659,7 +655,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   modalTitle: {
-    // Typography moved to inline style with theme token (18px/700 → 18px/600 via theme.typography.valueLarge)
+    // Typography moved to inline style with theme token (18px/700 → 18px/600 via theme.typography.valueMedium)
     marginBottom: spacing.sm,
   },
   modalMessage: {

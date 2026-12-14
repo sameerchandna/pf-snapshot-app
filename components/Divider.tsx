@@ -1,42 +1,28 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../ui/theme/useTheme';
-import SketchLine from './SketchLine';
-
-type DividerVariant = 'default' | 'subtle' | 'thick';
 
 type Props = {
-  variant?: DividerVariant;
-  color?: string;
+  /** `hairline`: row separator. `section`: faded rule between blocks inside a card. */
+  variant?: 'hairline' | 'section';
   style?: StyleProp<ViewStyle>;
 };
 
-export default function Divider({ variant = 'default', color: colorProp, style }: Props) {
+export default function Divider({ variant = 'hairline', style }: Props) {
   const { theme } = useTheme();
-  const [width, setWidth] = useState(0);
+  const height = theme.size.hairline;
 
-  const color = colorProp ?? (
-    variant === 'subtle'
-      ? theme.colors.border.subtle
-      : theme.colors.border.default
-  );
+  if (variant === 'section') {
+    return (
+      <LinearGradient
+        colors={theme.colors.divider}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={[{ alignSelf: 'stretch', height }, style]}
+      />
+    );
+  }
 
-  const strokeWidth =
-    variant === 'thick' ? 2 : variant === 'subtle' ? 0.75 : 1.5;
-
-  return (
-    <View
-      style={[{ alignSelf: 'stretch', alignItems: 'center' }, style]}
-      onLayout={e => setWidth(e.nativeEvent.layout.width * 0.9)}
-    >
-      {width > 0 ? (
-        <SketchLine
-          length={width}
-          orientation="horizontal"
-          color={color}
-          strokeWidth={strokeWidth}
-        />
-      ) : null}
-    </View>
-  );
+  return <View style={[{ alignSelf: 'stretch', height, backgroundColor: theme.colors.border.hairline }, style]} />;
 }

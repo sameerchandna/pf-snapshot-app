@@ -14,10 +14,8 @@ import {
   generateEarliestRetirementExplanation,
   generateAssetsLongevityExplanation,
 } from '../projection/generateQuestionExplanation';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
+import { layout, spacing } from '../ui/theme/theme';
 
 type QuestionId = 'EARLIEST_RETIREMENT' | 'ASSETS_LONGEVITY';
 
@@ -38,7 +36,6 @@ const QUESTION_META: Record<QuestionId, { title: string; subtitle: string }> = {
 
 export default function QuestionAnswerScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { questionId } = route.params as RouteParams;
@@ -114,17 +111,17 @@ export default function QuestionAnswerScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title={meta.title} />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Hero answer */}
         <SectionCard>
           <View style={styles.heroRow}>
-            <Text style={[theme.typography.label, { color: theme.colors.text.secondary }]}>
+            <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>
               {heroLabel}
             </Text>
-            <Text style={[theme.typography.valueLarge, { color: theme.colors.text.primary }]}>
+            <Text style={[theme.typography.valueMedium, { color: theme.colors.text.primary }]}>
               {heroAnswer}
             </Text>
           </View>
@@ -138,11 +135,11 @@ export default function QuestionAnswerScreen() {
                 <View key={i} style={styles.paragraph}>
                   <Text
                     style={[
-                      theme.typography.label,
+                      theme.typography.cardLabel,
                       {
                         color:
                           para.kind === 'warning'
-                            ? theme.colors.semantic.warning
+                            ? theme.colors.warning.text
                             : theme.colors.text.secondary,
                       },
                     ]}
@@ -151,11 +148,11 @@ export default function QuestionAnswerScreen() {
                   </Text>
                   <Text
                     style={[
-                      theme.typography.bodyLarge,
+                      theme.typography.input,
                       {
                         color:
                           para.kind === 'warning'
-                            ? theme.colors.semantic.warningText
+                            ? theme.colors.warning.text
                             : theme.colors.text.muted,
                       },
                     ]}
@@ -197,7 +194,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   paragraphList: {
-    gap: layout.lg,
+    gap: spacing.lg,
   },
   paragraph: {
     gap: spacing.xs,

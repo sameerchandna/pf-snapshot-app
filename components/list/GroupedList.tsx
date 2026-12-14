@@ -2,8 +2,8 @@ import React, { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useTheme } from '../../ui/theme/useTheme';
-import { spacing } from '../../ui/spacing';
 import AddEntry from './AddEntry';
+import { spacing } from '../../ui/theme/theme';
 
 export type Group<TItem> = {
   id: string;

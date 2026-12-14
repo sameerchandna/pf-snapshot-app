@@ -17,11 +17,9 @@ import EditorActionGroup from '../components/EditorActionGroup';
 import ItemEditor from '../components/ItemEditor';
 import GroupedList, { Group as GroupedListGroup } from '../components/list/GroupedList';
 import InlineRowEditor from '../components/rows/InlineRowEditor';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
 import { formatCurrencyFull } from '../ui/formatters';
+import { spacing, layout } from '../ui/theme/theme';
 
 // Minimal, opinionated help content structure
 export type HelpExample = {
@@ -285,7 +283,6 @@ export default function EditableCollectionScreen<TItem>({
   inlineEditorMode,
 }: Props<TItem>) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   // Education cleanup (phase 1): detail/editor screens should focus purely on entry & inspection.
   // EducationBox is kept only on Snapshot / Accounts / Projection results.
   void educationLines;
@@ -953,16 +950,16 @@ export default function EditableCollectionScreen<TItem>({
             {isRenamingThisGroup ? (
               <View style={styles.groupHeaderLeft}>
                 {groupNameError.length > 0 ? (
-                  <Text style={[styles.groupNameErrorText, theme.typography.body, { color: theme.colors.semantic.errorText }]}>
+                  <Text style={[styles.groupNameErrorText, theme.typography.body, { color: theme.colors.negative.text }]}>
                     {groupNameError}
                   </Text>
                 ) : null}
                 <TextInput
                   style={[
                     styles.groupNameInput,
-                    theme.typography.sectionTitle,
+                    theme.typography.navTitle,
                     {
-                      backgroundColor: theme.colors.bg.card,
+                      backgroundColor: theme.colors.surface.solid,
                       borderColor: theme.colors.border.default,
                       color: theme.colors.text.primary,
                       borderRadius: theme.radius.medium,
@@ -981,16 +978,16 @@ export default function EditableCollectionScreen<TItem>({
                 onPress={() => toggleGroup(group.id)}
                 style={({ pressed }) => [
                   styles.groupHeaderLeft,
-                  { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
+                  { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
                 ]}
               >
-                <Text style={[styles.groupTitle, theme.typography.sectionTitle, { color: theme.colors.text.primary }]}>
+                <Text style={[styles.groupTitle, theme.typography.navTitle, { color: theme.colors.text.primary }]}>
                   {group.name}
                 </Text>
               </Pressable>
             ) : (
               <View style={styles.groupHeaderLeft}>
-                <Text style={[styles.groupTitle, theme.typography.sectionTitle, { color: theme.colors.text.primary }]}>
+                <Text style={[styles.groupTitle, theme.typography.navTitle, { color: theme.colors.text.primary }]}>
                   {group.name}
                 </Text>
               </View>
@@ -1002,11 +999,11 @@ export default function EditableCollectionScreen<TItem>({
                   onPress={() => startAddInline(group.id)}
                   style={({ pressed }) => [
                     styles.groupAddInlineButton,
-                    { backgroundColor: pressed ? theme.colors.bg.subtlePressed : 'transparent' },
+                    { backgroundColor: pressed ? theme.colors.surface.pressed : 'transparent' },
                   ]}
                   accessibilityLabel="Add item"
                 >
-                  <Text style={[theme.typography.button, { color: theme.colors.brand.primary }]}>+</Text>
+                  <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>+</Text>
                 </Pressable>
               ) : null}
               {canCollapseGroups ? (
@@ -1014,16 +1011,16 @@ export default function EditableCollectionScreen<TItem>({
                   onPress={() => toggleGroup(group.id)}
                   style={({ pressed }) => [
                     styles.groupTotalPressable,
-                    { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
+                    { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
                   ]}
                 >
-                  <Text style={[styles.groupTotal, theme.typography.valueSmall, { color: theme.colors.text.primary }]}>
+                  <Text style={[styles.groupTotal, theme.typography.rowValue, { color: theme.colors.text.primary }]}>
                     {groupTotalText}
                   </Text>
                 </Pressable>
               ) : (
                 <View style={styles.groupTotalPressable}>
-                  <Text style={[styles.groupTotal, theme.typography.valueSmall, { color: theme.colors.text.primary }]}>
+                  <Text style={[styles.groupTotal, theme.typography.rowValue, { color: theme.colors.text.primary }]}>
                     {groupTotalText}
                   </Text>
                 </View>
@@ -1046,10 +1043,9 @@ export default function EditableCollectionScreen<TItem>({
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader
         title={title}
-        totalText={totalText}
         rightAccessory={
           showHeaderRight ? (
             <View style={styles.headerRightRow}>
@@ -1122,18 +1118,18 @@ export default function EditableCollectionScreen<TItem>({
           <SectionCard fillColor="transparent" style={{ marginTop: layout.sectionGap }}>
             <SectionHeader
               title={title}
-              rightAccessory={
+              right={
                 inlineMode && !groupsEnabled && canAddItems && phantomGroupId === null ? (
                   <SketchCircle
                     size={36}
-                    borderColor={palette.accent}
-                    fillColor={palette.sectionHeaderBg}
+                    borderColor={theme.colors.accent.strong}
+                    fillColor={theme.colors.surface.secondary}
                     fillOpacity={0.6}
                     strokeOpacity={0.8}
                   >
                     <Text
                       onPress={() => startAddInline(null)}
-                      style={[theme.typography.valueLarge, { color: palette.accent, lineHeight: 36, textAlign: 'center', includeFontPadding: false }]}
+                      style={[theme.typography.valueMedium, { color: theme.colors.accent.strong, lineHeight: 36, textAlign: 'center', includeFontPadding: false }]}
                     >
                       +
                     </Text>
@@ -1208,7 +1204,7 @@ export default function EditableCollectionScreen<TItem>({
                   {
                     borderColor: theme.colors.border.default,
                     borderRadius: theme.radius.medium,
-                    backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+                    backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
                   },
                 ]}
               >
@@ -1233,23 +1229,23 @@ export default function EditableCollectionScreen<TItem>({
           onRequestClose={() => setIsHintOpen(false)}
         >
           <>
-            <Pressable style={[styles.hintBackdrop, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setIsHintOpen(false)} />
-            <View style={[styles.hintSheet, { backgroundColor: theme.colors.bg.card, borderTopLeftRadius: theme.radius.large, borderTopRightRadius: theme.radius.large }]}>
+            <Pressable style={[styles.hintBackdrop, { backgroundColor: theme.colors.overlay.scrim }]} onPress={() => setIsHintOpen(false)} />
+            <View style={[styles.hintSheet, { backgroundColor: theme.colors.surface.solid, borderTopLeftRadius: theme.radius.large, borderTopRightRadius: theme.radius.large }]}>
               {helpContent ? (
                 <>
-                  <Text style={[styles.hintTitle, theme.typography.sectionTitle, { color: theme.colors.text.primary }]}>{helpContent.title}</Text>
+                  <Text style={[styles.hintTitle, theme.typography.navTitle, { color: theme.colors.text.primary }]}>{helpContent.title}</Text>
                   <ScrollView style={styles.hintScroll} contentContainerStyle={styles.hintScrollContent} showsVerticalScrollIndicator={false}>
                     {helpContent.sections.map((section, sectionIdx) => (
                       <View key={sectionIdx} style={sectionIdx > 0 ? { marginTop: spacing.xl, paddingTop: spacing.xl } : null}>
-                        {sectionIdx > 0 && <Divider variant="default" />}
+                        {sectionIdx > 0 && <Divider variant="section" />}
                         {section.heading ? (
                           <Text style={[styles.helpSectionHeading, theme.typography.button, { color: theme.colors.text.primary }]}>{section.heading}</Text>
                         ) : null}
                         {section.paragraphs?.map((para, paraIdx) => (
-                          <Text key={paraIdx} style={[styles.helpParagraph, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>{para}</Text>
+                          <Text key={paraIdx} style={[styles.helpParagraph, theme.typography.input, { color: theme.colors.text.legend }]}>{para}</Text>
                         ))}
                         {section.example ? (
-                          <Text style={[styles.helpExample, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>
+                          <Text style={[styles.helpExample, theme.typography.input, { color: theme.colors.text.legend }]}>
                             {section.example.text}
                             <Text style={[styles.helpExampleBold, theme.typography.button, { color: theme.colors.text.primary }]}>{section.example.boldValue}</Text>
                           </Text>
@@ -1257,14 +1253,14 @@ export default function EditableCollectionScreen<TItem>({
                         {section.bullets ? (
                           <View style={styles.helpBulletsContainer}>
                             {section.bullets.map((bullet, bulletIdx) => (
-                              <Text key={bulletIdx} style={[styles.helpBullet, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>
+                              <Text key={bulletIdx} style={[styles.helpBullet, theme.typography.input, { color: theme.colors.text.legend }]}>
                                 • {bullet}
                               </Text>
                             ))}
                           </View>
                         ) : null}
                         {section.paragraphsAfter?.map((para, paraIdx) => (
-                          <Text key={`after-${paraIdx}`} style={[styles.helpParagraph, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>{para}</Text>
+                          <Text key={`after-${paraIdx}`} style={[styles.helpParagraph, theme.typography.input, { color: theme.colors.text.legend }]}>{para}</Text>
                         ))}
                       </View>
                     ))}
@@ -1272,11 +1268,11 @@ export default function EditableCollectionScreen<TItem>({
                 </>
               ) : (
                 <>
-                  <Text style={[styles.hintTitle, theme.typography.sectionTitle, { color: theme.colors.text.primary }]}>Common examples</Text>
+                  <Text style={[styles.hintTitle, theme.typography.navTitle, { color: theme.colors.text.primary }]}>Common examples</Text>
                   <Text style={[styles.hintIntro, theme.typography.body, { color: theme.colors.text.muted }]}>These are common examples people include. Use what applies to you.</Text>
                   <ScrollView style={styles.hintScroll} contentContainerStyle={styles.hintScrollContent} showsVerticalScrollIndicator={false}>
                     {(hintExamples ?? []).map((ex, idx) => (
-                      <Text key={`${idx}-${ex}`} style={[styles.hintBullet, theme.typography.bodyLarge, { color: theme.colors.text.tertiary }]}>
+                      <Text key={`${idx}-${ex}`} style={[styles.hintBullet, theme.typography.input, { color: theme.colors.text.legend }]}>
                         • {ex}
                       </Text>
                     ))}
@@ -1291,29 +1287,29 @@ export default function EditableCollectionScreen<TItem>({
       {/* Delete confirmation modal */}
       {pendingDeleteItemId ? (
         <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelDeleteItem}>
-          <View style={[styles.deleteModalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.deleteModalContent, { backgroundColor: theme.colors.bg.card, borderRadius: theme.radius.large }]}>
-              <Text style={[styles.deleteModalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Delete item?</Text>
-              <Text style={[styles.deleteModalMessage, theme.typography.bodyLarge, { color: theme.colors.text.secondary }]}>This action cannot be undone.</Text>
+          <View style={[styles.deleteModalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
+            <View style={[styles.deleteModalContent, { backgroundColor: theme.colors.surface.solid, borderRadius: theme.radius.large }]}>
+              <Text style={[styles.deleteModalTitle, theme.typography.valueMedium, { color: theme.colors.text.primary }]}>Delete item?</Text>
+              <Text style={[styles.deleteModalMessage, theme.typography.input, { color: theme.colors.text.secondary }]}>This action cannot be undone.</Text>
               <View style={styles.deleteModalActions}>
                 <Pressable
                   onPress={cancelDeleteItem}
                   style={({ pressed }) => [
                     styles.deleteModalButton,
                     styles.deleteModalButtonCancel,
-                    { backgroundColor: pressed ? theme.colors.border.default : theme.colors.bg.subtle, borderColor: theme.colors.border.default, borderRadius: theme.radius.medium },
+                    { backgroundColor: pressed ? theme.colors.border.default : theme.colors.surface.secondary, borderColor: theme.colors.border.default, borderRadius: theme.radius.medium },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
                 >
-                  <Text style={[styles.deleteModalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
+                  <Text style={[styles.deleteModalButtonCancelText, theme.typography.button, { color: theme.colors.text.legend }]}>Cancel</Text>
                 </Pressable>
                 <Pressable
                   onPress={confirmDeleteItem}
                   style={({ pressed }) => [
                     styles.deleteModalButton,
                     styles.deleteModalButtonConfirm,
-                    { backgroundColor: pressed ? theme.colors.semantic.errorBg : theme.colors.semantic.error, borderRadius: theme.radius.medium },
+                    { backgroundColor: pressed ? theme.colors.negative.bg : theme.colors.negative.text, borderRadius: theme.radius.medium },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Delete"
@@ -1396,7 +1392,7 @@ const styles = StyleSheet.create({
     marginBottom: layout.inputPadding,
   },
   helpExampleBold: {
-    // Typography via theme.typography.bodyLarge with fontWeight override
+    // Typography via theme.typography.input with fontWeight override
   },
   scrollView: {
     flex: 1,
@@ -1433,7 +1429,7 @@ const styles = StyleSheet.create({
   groupActionsAbove: {
     flexDirection: 'row',
     alignSelf: 'flex-end',
-    gap: layout.xxs,
+    gap: spacing.xs,
     marginBottom: spacing.xs,
   },
   groupCard: {
@@ -1456,7 +1452,7 @@ const styles = StyleSheet.create({
   },
   groupTotalPressable: {
     paddingVertical: spacing.tiny,
-    paddingHorizontal: layout.micro,
+    paddingHorizontal: spacing.hair,
   },
   groupAddInlineButton: {
     paddingVertical: spacing.tiny,
@@ -1464,16 +1460,16 @@ const styles = StyleSheet.create({
     marginRight: spacing.xs,
   },
   groupTitle: {
-    // Typography via theme.typography.sectionTitle
+    // Typography via theme.typography.navTitle
   },
   groupTotal: {
-    // Typography via theme.typography.valueSmall
+    // Typography via theme.typography.rowValue
   },
   groupNameInput: {
     borderWidth: 1,
     paddingVertical: spacing.sm,
     paddingHorizontal: layout.inputPadding,
-    // Typography via theme.typography.sectionTitle (for TextInput, use input token)
+    // Typography via theme.typography.navTitle (for TextInput, use input token)
   },
   groupNameErrorText: {
     marginBottom: spacing.xs,
@@ -1510,7 +1506,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   deleteModalButtonConfirm: {
-    // Background color via theme.colors.semantic.error (applied inline)
+    // Background color via theme.colors.negative.text (applied inline)
   },
   deleteModalButtonCancelText: {
     // Typography via theme.typography.button

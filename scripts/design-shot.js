@@ -4,6 +4,8 @@
 // Usage: node scripts/design-shot.js <name> [actions...]
 //   tap:<visible text>  — taps the first element containing the text
 //   scroll:<pixels>     — scrolls the tallest scrollable container by N pixels
+//   seed                — pre-load the test profile (see scripts/seed-test-profile.ts)
+//   dark                — emulate prefers-color-scheme: dark
 // Output: screenshots/<name>.png (git-ignored)
 const { chromium } = require('playwright-core');
 const path = require('path');
@@ -15,10 +17,16 @@ const URL = process.env.SHOT_URL || 'http://localhost:8090';
   const name = process.argv[2] || 'home';
   const actions = process.argv.slice(3);
   const browser = await chromium.launch({
-    executablePath: '/opt/pw-browsers/chromium',
+    executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/google-chrome'].find((p) => require('fs').existsSync(p)),
     args: ['--no-sandbox'],
   });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: actions.includes('dark') ? 'dark' : 'light' });
+  if (actions.includes('seed')) {
+    // Seed the test profile (run scripts/seed-test-profile.ts first): web Alert.alert is a no-op,
+    // so Settings → "Load Test Profile" can't be driven from here.
+    const seed = require('fs').readFileSync(path.join(OUT, 'testProfile.json'), 'utf8');
+    await page.addInitScript((json) => window.localStorage.setItem('@profiles_state', json), seed);
+  }
   page.on('pageerror', e => console.log('PAGEERROR:', e.message));
   page.on('dialog', d => d.accept());
   await page.goto(URL, { waitUntil: 'networkidle', timeout: 120000 });

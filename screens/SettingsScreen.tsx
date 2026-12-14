@@ -2,16 +2,13 @@ import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import SegmentedControl from '@react-native-segmented-control/segmented-control';
+import SegmentedControl from '../components/SegmentedControl';
 import ScreenHeader from '../components/ScreenHeader';
 import SketchBackground from '../components/SketchBackground';
 import SectionHeader from '../components/SectionHeader';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useThemeContext, type ThemeOverride } from '../ui/theme/ThemeContext';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, layout, spacing } from '../ui/theme/theme';
 import { useSnapshot } from '../context/SnapshotContext';
 import { exportData, importData } from '../persistence/exportImport';
 import { saveProfilesState } from '../persistence/profileStorage';
@@ -19,9 +16,8 @@ import { testProfile } from '../fixtures/testProfile';
 
 export default function SettingsScreen() {
   const navigation = useNavigation<any>();
-  const { themeOverride, setThemeOverride } = useThemeContext();
+  const { override: themeOverride, setOverride: setThemeOverride } = useThemeContext();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { profilesState, reloadFromStorage } = useSnapshot();
 
   const handleExport = async () => {
@@ -89,7 +85,7 @@ export default function SettingsScreen() {
   
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={styles.container}>
+      <SketchBackground color={theme.colors.accent.strong} style={styles.container}>
       <ScreenHeader title="Settings" />
       <View style={styles.content}>
         {__DEV__ && (
@@ -104,8 +100,6 @@ export default function SettingsScreen() {
                 selectedIndex={themeSelectedIndex}
                 onChange={handleThemeChange}
                 style={styles.segmentedControl}
-                fontStyle={{ color: theme.colors.text.disabled }}
-                activeFontStyle={{ color: theme.colors.text.primary }}
               />
             </View>
           </View>
@@ -117,15 +111,15 @@ export default function SettingsScreen() {
             style={({ pressed }) => [
               styles.row,
               {
-                backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
+                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
+                borderColor: theme.colors.border.hairline,
               }
             ]}
             accessibilityRole="button"
             accessibilityLabel="Export profile data"
           >
             <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Export Profile Data</Text>
+              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Export Profile Data</Text>
               <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Save a backup file you can import on another device</Text>
             </View>
           </Pressable>
@@ -134,15 +128,15 @@ export default function SettingsScreen() {
             style={({ pressed }) => [
               styles.row,
               {
-                backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
+                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
+                borderColor: theme.colors.border.hairline,
               }
             ]}
             accessibilityRole="button"
             accessibilityLabel="Import profile data"
           >
             <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Import Profile Data</Text>
+              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Import Profile Data</Text>
               <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Restore from a backup file (replaces current data)</Text>
             </View>
           </Pressable>
@@ -152,15 +146,15 @@ export default function SettingsScreen() {
               style={({ pressed }) => [
                 styles.row,
                 {
-                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                  borderColor: theme.colors.border.subtle,
+                  backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
+                  borderColor: theme.colors.border.hairline,
                 }
               ]}
               accessibilityRole="button"
               accessibilityLabel="Load test profile"
             >
               <View style={styles.rowLeft}>
-                <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Load Test Profile</Text>
+                <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Load Test Profile</Text>
                 <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Replace all data with the shared fixture (for testing)</Text>
               </View>
             </Pressable>
@@ -174,15 +168,15 @@ export default function SettingsScreen() {
             style={({ pressed }) => [
               styles.row,
               {
-                backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
+                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
+                borderColor: theme.colors.border.hairline,
               }
             ]}
             accessibilityRole="button"
             accessibilityLabel="A3 validation"
           >
             <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>A3 Validation</Text>
+              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>A3 Validation</Text>
               <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Inspect attribution totals and reconciliation</Text>
             </View>
             <Text style={[styles.rowChevron, { color: theme.colors.text.disabled }]} accessible={false}>
@@ -194,15 +188,15 @@ export default function SettingsScreen() {
             style={({ pressed }) => [
               styles.row,
               {
-                backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
+                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
+                borderColor: theme.colors.border.hairline,
               }
             ]}
             accessibilityRole="button"
             accessibilityLabel="Projection refactor validation"
           >
             <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Refactor Validation</Text>
+              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Refactor Validation</Text>
               <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Validate projection engine refactor</Text>
             </View>
             <Text style={[styles.rowChevron, { color: theme.colors.text.disabled }]} accessible={false}>
@@ -214,15 +208,15 @@ export default function SettingsScreen() {
             style={({ pressed }) => [
               styles.row,
               {
-                backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                borderColor: theme.colors.border.subtle,
+                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
+                borderColor: theme.colors.border.hairline,
               }
             ]}
             accessibilityRole="button"
             accessibilityLabel="Snapshot Data Summary"
           >
             <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.tertiary }]}>Snapshot Data Summary</Text>
+              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Snapshot Data Summary</Text>
               <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>View raw financial inputs (read-only)</Text>
             </View>
             <Text style={[styles.rowChevron, { color: theme.colors.text.disabled }]} accessible={false}>
@@ -247,21 +241,21 @@ const styles = StyleSheet.create({
     gap: layout.sectionGap,
   },
   section: {
-    gap: layout.md,
+    gap: spacing.md,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: radius.card,
+    borderRadius: radius.large,
     paddingVertical: layout.rowPaddingVertical,
-    paddingHorizontal: layout.md,
+    paddingHorizontal: spacing.md,
   },
   rowLeft: {
     flex: 1,
-    paddingRight: layout.md,
-    gap: layout.micro,
+    paddingRight: spacing.md,
+    gap: spacing.hair,
   },
   rowTitle: {
     ...typography.button,
@@ -270,7 +264,7 @@ const styles = StyleSheet.create({
     ...typography.body,
   },
   rowChevron: {
-    ...typography.valueLarge,
+    ...typography.valueMedium,
   },
   themeToggleContainer: {
     gap: spacing.sm,

@@ -9,12 +9,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { spacing } from '../ui/spacing';
 import SectionCard from './SectionCard';
 import SectionHeader from './SectionHeader';
 import Divider from './Divider';
 import { formatCurrencyCompact } from '../ui/formatters';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, spacing } from '../ui/theme/theme';
 import type { GoalAssessment } from '../insights/interpretProjection';
 
 interface GoalsSectionProps {
@@ -25,9 +24,9 @@ interface GoalsSectionProps {
 
 function statusColor(status: GoalAssessment['status'], theme: any): string {
   switch (status) {
-    case 'achieved':  return theme.colors.brand.primary;
-    case 'on_track':  return theme.colors.semantic.success;
-    case 'off_track': return theme.colors.semantic.warning;
+    case 'achieved':  return theme.colors.accent.strong;
+    case 'on_track':  return theme.colors.positive.text;
+    case 'off_track': return theme.colors.warning.text;
   }
 }
 
@@ -60,7 +59,7 @@ export default function GoalsSection({ goals, onEditPress, style }: GoalsSection
         <SectionHeader title="Goals" />
         {onEditPress ? (
           <Pressable onPress={onEditPress} hitSlop={8} style={styles.editOverlay}>
-            <Text style={[styles.editText, { color: theme.colors.brand.primary }]}>
+            <Text style={[styles.editText, { color: theme.colors.accent.strong }]}>
               Edit
             </Text>
           </Pressable>
@@ -116,7 +115,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   editText: {
-    ...typography.label,
+    ...typography.cardLabel,
   },
   goalRow: {
     flexDirection: 'row',

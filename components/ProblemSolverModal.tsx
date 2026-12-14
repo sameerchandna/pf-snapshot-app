@@ -17,10 +17,8 @@ import {
 
 import { useTheme } from '../ui/theme/useTheme';
 import { formatCurrencyCompact, formatYearsMonths } from '../ui/formatters';
-import { spacing } from '../ui/spacing';
 import Divider from './Divider';
-import { layout } from '../ui/layout';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, spacing, layout } from '../ui/theme/theme';
 import type { DetectedProblem } from '../projection/detectProblems';
 import type { LeverSolution } from '../projection/backSolve';
 
@@ -109,14 +107,14 @@ export default function ProblemSolverModal({
       transparent
       onRequestClose={onClose}
     >
-      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay.scrim40 }]}>
+      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
         <View
           style={[
             styles.sheet,
             {
-              backgroundColor: theme.colors.bg.app,
-              borderTopLeftRadius: radius.modal,
-              borderTopRightRadius: radius.modal,
+              backgroundColor: theme.colors.bg.base,
+              borderTopLeftRadius: radius.sheet,
+              borderTopRightRadius: radius.sheet,
             },
           ]}
         >
@@ -139,10 +137,10 @@ export default function ProblemSolverModal({
           <View
             style={[
               styles.problemBlock,
-              { backgroundColor: theme.colors.bg.card, borderColor: theme.colors.border.subtle },
+              { backgroundColor: theme.colors.surface.solid, borderColor: theme.colors.border.hairline },
             ]}
           >
-            <Text style={[styles.problemTitle, { color: theme.colors.semantic.error }]}>
+            <Text style={[styles.problemTitle, { color: theme.colors.negative.text }]}>
               {problemTitle(problem)}
             </Text>
             <Text style={[styles.problemDescription, { color: theme.colors.text.secondary }]}>
@@ -160,15 +158,15 @@ export default function ProblemSolverModal({
             style={[
               styles.table,
               {
-                borderColor: theme.colors.border.subtle,
-                backgroundColor: theme.colors.bg.card,
+                borderColor: theme.colors.border.hairline,
+                backgroundColor: theme.colors.surface.solid,
               },
             ]}
           >
             {levers.map((lever, index) => {
               const isSolvable = lever.solvedValue !== null;
               const iconColor = isSolvable
-                ? theme.colors.brand.primary
+                ? theme.colors.accent.strong
                 : theme.colors.text.disabled;
               const textColor = isSolvable
                 ? theme.colors.text.primary
@@ -191,7 +189,7 @@ export default function ProblemSolverModal({
                     <CaretRight size={13} color={theme.colors.text.muted} weight="bold" />
                   )}
                 </View>
-                {!isLast && <Divider variant="subtle" />}
+                {!isLast && <Divider />}
                 </View>
               );
 
@@ -203,7 +201,7 @@ export default function ProblemSolverModal({
                 <Pressable
                   key={lever.kind}
                   onPress={() => onSelectLever(lever)}
-                  style={({ pressed }) => [{ backgroundColor: pressed ? theme.colors.bg.subtlePressed : 'transparent' }]}
+                  style={({ pressed }) => [{ backgroundColor: pressed ? theme.colors.surface.pressed : 'transparent' }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Explore: ${formatLeverSummary(lever)}`}
                 >
@@ -243,20 +241,20 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   headerTitle: {
-    ...typography.sectionTitle,
+    ...typography.navTitle,
   },
 
   // Problem block
   problemBlock: {
     marginHorizontal: layout.screenPadding,
-    borderRadius: radius.card,
+    borderRadius: radius.large,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.sm,
     gap: spacing.tiny,
   },
   problemTitle: {
-    ...typography.label,
+    ...typography.cardLabel,
   },
   problemDescription: {
     ...typography.bodySmall,
@@ -274,7 +272,7 @@ const styles = StyleSheet.create({
   // Lever table
   table: {
     marginHorizontal: layout.screenPadding,
-    borderRadius: radius.card,
+    borderRadius: radius.large,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },

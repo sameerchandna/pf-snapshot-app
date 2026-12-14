@@ -9,14 +9,11 @@ import { useSnapshot } from '../context/SnapshotContext';
 import { computeProjectionSeries, computeProjectionSummary } from '../engines/projectionEngine';
 import { computeA3Attribution } from '../engines/computeA3Attribution';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { radius } from '../ui/theme/theme';
+import { radius, spacing, layout } from '../ui/theme/theme';
 import { buildProjectionInputsFromState } from '../projection/buildProjectionInputs';
 import { ATTRIBUTION_TOLERANCE } from '../constants';
 import { selectMonthlySurplus } from '../engines/selectors';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 
 // Phase 3.3: Removed local computeMonthlySurplus() - use selectMonthlySurplus() instead
 // Monthly surplus is now single-sourced from selector (no manual computation, no clamping)
@@ -37,15 +34,14 @@ function fmtOutflow(v: number): string {
 function Row({ label, value, valueStyle, theme }: { label: string; value: string; valueStyle?: any; theme: any }) {
   return (
     <View style={styles.row}>
-      <Text style={[styles.rowLabel, theme.typography.body, { color: theme.colors.text.tertiary }]}>{label}</Text>
-      <Text style={[styles.rowValue, theme.typography.label, { color: theme.colors.text.primary }, valueStyle]}>{value}</Text>
+      <Text style={[styles.rowLabel, theme.typography.body, { color: theme.colors.text.legend }]}>{label}</Text>
+      <Text style={[styles.rowValue, theme.typography.cardLabel, { color: theme.colors.text.primary }, valueStyle]}>{value}</Text>
     </View>
   );
 }
 
 export default function A3ValidationScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, isSwitching } = useSnapshot();
 
   const projection = useMemo(() => {
@@ -110,17 +106,17 @@ export default function A3ValidationScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
+      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
       <ScreenHeader title="A3 Validation" />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
           <SectionHeader title="A3 Validation" />
           <Row label="Starting Net Worth" value={fmtBalance(a3.startingNetWorth)} theme={theme} />
           <Row label="Ending Net Worth" value={fmtBalance(a3.endingNetWorth)} theme={theme} />
         </View>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
           <SectionHeader title="Cashflow" />
           <Row label="Gross income" value={fmtInflow(a3.cashflow.grossIncome)} theme={theme} />
           <Row label="Taxes" value={fmtOutflow(a3.cashflow.taxes)} theme={theme} />
@@ -132,14 +128,14 @@ export default function A3ValidationScreen() {
           <Row label="Unallocated cash" value={fmtOutflow(selectMonthlySurplus(state))} theme={theme} />
         </View>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
           <SectionHeader title="Debt" />
           <Row label="Interest paid" value={fmtOutflow(a3.debt.interestPaid)} theme={theme} />
           <Row label="Principal repaid" value={fmtOutflow(a3.debt.principalRepaid)} theme={theme} />
           <Row label="Remaining debt" value={fmtBalance(a3.debt.remainingDebt)} theme={theme} />
         </View>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
           <SectionHeader title="Assets" />
           <Row label="Starting value" value={fmtBalance(a3.assets.startingValue)} theme={theme} />
           <Row label="Contributions" value={fmtBalance(a3.assets.contributions)} theme={theme} />
@@ -147,17 +143,17 @@ export default function A3ValidationScreen() {
           <Row label="Ending value" value={fmtBalance(a3.assets.endingValue)} theme={theme} />
         </View>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
+        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
           <SectionHeader title="Reconciliation" />
           <Row label="LHS (ending net worth)" value={fmtBalance(a3.reconciliation.lhs)} theme={theme} />
           <Row label="RHS (reconstructed)" value={fmtBalance(a3.reconciliation.rhs)} theme={theme} />
           <Row
             label="Delta (lhs - rhs)"
             value={formatCurrencyFullSigned(a3.reconciliation.delta)}
-            valueStyle={deltaBad ? [styles.deltaBad, { color: theme.colors.semantic.errorText }] : null}
+            valueStyle={deltaBad ? [styles.deltaBad, { color: theme.colors.negative.text }] : null}
             theme={theme}
           />
-          {deltaBad ? <Text style={[styles.deltaHint, theme.typography.body, { color: theme.colors.semantic.errorText }]}>Delta is outside tolerance (|delta| &gt; £1).</Text> : null}
+          {deltaBad ? <Text style={[styles.deltaHint, theme.typography.body, { color: theme.colors.negative.text }]}>Delta is outside tolerance (|delta| &gt; £1).</Text> : null}
         </View>
       </ScrollView>
       </SketchBackground>
@@ -197,7 +193,7 @@ const styles = StyleSheet.create({
     // color moved to inline style
   },
   rowValue: {
-    // Typography moved to inline style with theme token (13px/600 → 12px/600 via theme.typography.label)
+    // Typography moved to inline style with theme token (13px/600 → 12px/600 via theme.typography.cardLabel)
     // color moved to inline style
     textAlign: 'right',
   },

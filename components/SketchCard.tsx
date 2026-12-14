@@ -43,12 +43,11 @@ export default function SketchCard({
     <View
       style={[
         {
-          backgroundColor: withOpacity(fillColor ?? theme.colors.bg.card, fillOpacity),
+          backgroundColor: withOpacity(fillColor ?? theme.colors.surface.solid, fillOpacity),
           borderColor: withOpacity(borderColor ?? theme.colors.border.default, strokeOpacity),
           borderWidth: 1,
           borderRadius,
         },
-        theme.shadows.small,
         style,
       ]}
     >

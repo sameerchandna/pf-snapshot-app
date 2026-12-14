@@ -3,10 +3,7 @@ import { View, Text, StyleSheet, TextInput, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { radius, typography } from '../ui/theme/theme';
+import { radius, typography, spacing, layout } from '../ui/theme/theme';
 import SketchCard from '../components/SketchCard';
 
 type Props = {
@@ -29,7 +26,6 @@ export default function SingleValueDetailScreen({
   validate,
 }: Props) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>(value.toString());
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -88,14 +84,14 @@ export default function SingleValueDetailScreen({
   };
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.colors.bg.card }]}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.colors.surface.solid }]}>
       <ScreenHeader title={title} />
 
       <View style={styles.content}>
         <View style={[
           styles.card,
           {
-            backgroundColor: theme.colors.bg.subtle,
+            backgroundColor: theme.colors.surface.secondary,
             borderColor: theme.colors.border.default,
           }
         ]}>
@@ -106,18 +102,18 @@ export default function SingleValueDetailScreen({
                 <View style={[
                   styles.errorCard,
                   {
-                    backgroundColor: theme.colors.semantic.errorBg,
-                    borderColor: theme.colors.semantic.errorBorder,
+                    backgroundColor: theme.colors.negative.bg,
+                    borderColor: theme.colors.negative.border,
                   }
                 ]}>
-                  <Text style={[styles.errorTitle, { color: theme.colors.semantic.errorText }]}>Can't save</Text>
-                  <Text style={[styles.errorText, { color: theme.colors.semantic.errorText }]}>{errorMessage}</Text>
+                  <Text style={[styles.errorTitle, { color: theme.colors.negative.text }]}>Can't save</Text>
+                  <Text style={[styles.errorText, { color: theme.colors.negative.text }]}>{errorMessage}</Text>
                 </View>
               ) : null}
               <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
-                borderRadius={radius.base}
+                borderColor={theme.colors.accent.strong}
+                fillColor={theme.colors.surface.solid}
+                borderRadius={radius.segment}
                 style={styles.inputWrapper}
               >
                 <TextInput
@@ -134,24 +130,24 @@ export default function SingleValueDetailScreen({
                   style={[
                     styles.actionButton,
                     {
-                      backgroundColor: theme.colors.bg.subtle,
+                      backgroundColor: theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                     }
                   ]}
                 >
-                  <Text style={[styles.actionButtonText, { color: theme.colors.text.tertiary }]}>Save</Text>
+                  <Text style={[styles.actionButtonText, { color: theme.colors.text.legend }]}>Save</Text>
                 </Pressable>
                 <Pressable
                   onPress={cancelEdit}
                   style={[
                     styles.actionButton,
                     {
-                      backgroundColor: theme.colors.bg.subtle,
+                      backgroundColor: theme.colors.surface.secondary,
                       borderColor: theme.colors.border.default,
                     }
                   ]}
                 >
-                  <Text style={[styles.actionButtonText, { color: theme.colors.text.tertiary }]}>Cancel</Text>
+                  <Text style={[styles.actionButtonText, { color: theme.colors.text.legend }]}>Cancel</Text>
                 </Pressable>
               </View>
             </View>
@@ -183,14 +179,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   label: {
-    ...typography.label,
+    ...typography.cardLabel,
     marginBottom: spacing.xs,
   },
   valueRow: {
     paddingVertical: spacing.sm,
   },
   value: {
-    ...typography.valueLarge,
+    ...typography.valueMedium,
   },
   editHint: {
     ...typography.body,
@@ -201,12 +197,12 @@ const styles = StyleSheet.create({
   },
   inputInner: {
     padding: layout.inputPadding,
-    ...typography.valueLarge,
+    ...typography.valueMedium,
     alignSelf: 'stretch',
   },
   errorCard: {
     borderWidth: 1,
-    borderRadius: radius.base,
+    borderRadius: radius.segment,
     padding: layout.inputPadding,
     marginBottom: spacing.sm,
   },
@@ -226,11 +222,11 @@ const styles = StyleSheet.create({
   actionButton: {
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.base,
-    borderRadius: radius.base,
+    borderRadius: radius.segment,
     borderWidth: 1,
   },
   actionButtonText: {
-    ...typography.bodyLarge,
+    ...typography.input,
   },
 });
 

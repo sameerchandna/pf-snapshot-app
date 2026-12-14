@@ -1,9 +1,8 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
 import SketchCircle from './SketchCircle';
+import { spacing } from '../ui/theme/theme';
 
 /**
  * Compact EditorActionGroup component for editor ADD/EDIT modes.
@@ -23,7 +22,6 @@ const CIRCLE_SIZE = 30;
 
 export default function EditorActionGroup({ onSave, onCancel, editingItemId }: EditorActionGroupProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   return (
     <View style={styles.row}>
@@ -34,10 +32,10 @@ export default function EditorActionGroup({ onSave, onCancel, editingItemId }: E
       >
         <SketchCircle
           size={CIRCLE_SIZE}
-          fillColor={palette.sectionHeaderBg}
-          borderColor={palette.accent}
+          fillColor={theme.colors.surface.secondary}
+          borderColor={theme.colors.accent.strong}
         >
-          <Text style={[theme.typography.button, { color: palette.accent }]}>✓</Text>
+          <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✓</Text>
         </SketchCircle>
       </Pressable>
 
@@ -48,10 +46,10 @@ export default function EditorActionGroup({ onSave, onCancel, editingItemId }: E
       >
         <SketchCircle
           size={CIRCLE_SIZE}
-          fillColor={theme.colors.bg.subtle}
-          borderColor={palette.accent}
+          fillColor={theme.colors.surface.secondary}
+          borderColor={theme.colors.accent.strong}
         >
-          <Text style={[theme.typography.button, { color: palette.accent }]}>✕</Text>
+          <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✕</Text>
         </SketchCircle>
       </Pressable>
     </View>

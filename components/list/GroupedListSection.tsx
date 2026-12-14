@@ -26,8 +26,8 @@ export default function GroupedListSection({ children, style }: GroupedListSecti
       style={[
         styles.container,
         {
-          backgroundColor: theme.colors.bg.card,
-          borderRadius: theme.radius.card,
+          backgroundColor: theme.colors.surface.solid,
+          borderRadius: theme.radius.large,
         },
         style,
       ]}
