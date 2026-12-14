@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import AppNavigator from './navigation';
+import AppErrorBoundary from './components/AppErrorBoundary';
 import { SnapshotProvider } from './context/SnapshotContext';
 import { ThemeProvider } from './ui/theme/ThemeContext';
 import { useTheme } from './ui/theme/useTheme';
@@ -61,7 +62,9 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.fill}>
       <ThemeProvider>
-        <AppContent />
+        <AppErrorBoundary>
+          <AppContent />
+        </AppErrorBoundary>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

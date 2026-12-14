@@ -15,7 +15,9 @@ import {
   ProfilesState,
 } from '../types';
 import { coerceSnapshotState } from '../domain/domainValidation';
-import { loadProfilesState, saveProfilesState, switchActiveProfile, createBlankProfile, renameProfile as renameProfileHelper, resetProfile as resetProfileHelper, deleteProfile as deleteProfileHelper } from '../persistence/profileStorage';
+import { Alert } from 'react-native';
+import { loadProfilesStateResult, isSafeToSave, saveProfilesState, switchActiveProfile, createBlankProfile, renameProfile as renameProfileHelper, resetProfile as resetProfileHelper, deleteProfile as deleteProfileHelper } from '../persistence/profileStorage';
+import type { LoadStatus } from '../persistence/profileLoad';
 import { migrateLegacyStateToProfiles } from '../persistence/profileMigration';
 import { setProfilesStateProvider } from '../scenarioState/scenarioStore';
 import type { ProfileId } from '../types';
@@ -42,7 +44,8 @@ interface SnapshotContextType {
   renameProfile: (profileId: ProfileId, newName: string) => void;
   resetProfile: (profileId: ProfileId) => void;
   deleteProfile: (profileId: ProfileId) => void;
-  reloadFromStorage: () => Promise<void>;
+  /** Re-reads storage. Resolves true if state was reloaded, false if storage was unreadable (state untouched). */
+  reloadFromStorage: () => Promise<boolean>;
 }
 
 const SnapshotContext = createContext<SnapshotContextType | undefined>(undefined);
@@ -87,6 +90,24 @@ export function SnapshotProvider({ children }: { children: React.ReactNode }) {
 
   const previousActiveProfileIdRef = useRef<ProfileId | null>(null);
   const hasLocalEditsRef = useRef<boolean>(false);
+  // False when stored data couldn't be read ('corrupt' / 'error'): autosave must not overwrite it.
+  const saveEnabledRef = useRef<boolean>(true);
+  const loadFailureNotifiedRef = useRef<boolean>(false);
+
+  // One-time, plain-English notice so the user doesn't assume this session's edits are saved.
+  const notifyLoadFailure = useCallback((status: LoadStatus, backupSaved: boolean) => {
+    if (loadFailureNotifiedRef.current) return;
+    loadFailureNotifiedRef.current = true;
+    const copyLine = status === 'corrupt'
+      ? (backupSaved
+          ? 'A copy of the unreadable data has been kept on your device.'
+          : 'We could not make a copy of the unreadable data, but it has not been deleted.')
+      : 'Your saved data has not been deleted.';
+    Alert.alert(
+      "Couldn't read your saved data",
+      `${copyLine}\n\nChanges you make in this session won't be saved. Restart the app to try again, or restore a backup from Settings > Import.`
+    );
+  }, []);
   const [isProfileSwitching, setIsProfileSwitching] = useState<boolean>(false);
   const isSwitching = isProfileSwitching;
 
@@ -141,11 +162,18 @@ export function SnapshotProvider({ children }: { children: React.ReactNode }) {
       await migrateLegacyStateToProfiles();
       if (cancelled) return;
 
-      const loaded = await loadProfilesState();
+      const loaded = await loadProfilesStateResult();
       if (cancelled) return;
 
+      // Disable saving BEFORE hydrating so the autosave effect can never write the
+      // throwaway empty state over data we failed to read.
+      saveEnabledRef.current = isSafeToSave(loaded.status);
+      if (!saveEnabledRef.current) {
+        notifyLoadFailure(loaded.status, loaded.backupSaved === true);
+      }
+
       if (!hasLocalEditsRef.current) {
-        setProfilesState(loaded);
+        setProfilesState(loaded.state);
       }
       setHydrated(true);
     })();
@@ -315,6 +343,7 @@ export function SnapshotProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated || !profilesState) return;
 
     const timeout = setTimeout(() => {
+      if (!saveEnabledRef.current) return; // stored data was unreadable; never overwrite it
       void saveProfilesState(profilesState);
     }, 500);
 
@@ -391,10 +420,19 @@ export function SnapshotProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const reloadFromStorage = useCallback(async () => {
-    const loaded = await loadProfilesState();
+    const loaded = await loadProfilesStateResult();
+    if (!isSafeToSave(loaded.status)) {
+      // Couldn't read storage: keep what's on screen, keep saving disabled, don't swap in an empty state.
+      saveEnabledRef.current = false;
+      notifyLoadFailure(loaded.status, loaded.backupSaved === true);
+      return false;
+    }
+    // Storage is readable again (e.g. after an explicit import replaced the data): re-enable saving.
+    saveEnabledRef.current = true;
     hasLocalEditsRef.current = false;
-    setProfilesState(loaded);
-  }, []);
+    setProfilesState(loaded.state);
+    return true;
+  }, [notifyLoadFailure]);
 
   return (
     <SnapshotContext.Provider

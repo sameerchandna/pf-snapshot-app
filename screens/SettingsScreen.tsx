@@ -39,14 +39,33 @@ export default function SettingsScreen() {
           text: 'Import',
           style: 'destructive',
           onPress: async () => {
+            let imported: Awaited<ReturnType<typeof importData>>;
             try {
-              const imported = await importData();
-              if (!imported) return;
-              await saveProfilesState(imported);
-              await reloadFromStorage();
+              imported = await importData();
             } catch (e) {
-              Alert.alert('Import failed', String(e));
+              // Nothing has been written: stored data is untouched.
+              console.error('Import rejected:', e);
+              Alert.alert(
+                'Import failed',
+                "This file isn't a PF Snapshot backup. Your data has not been changed."
+              );
+              return;
             }
+            if (!imported) return; // user cancelled
+
+            // The user explicitly chose to replace their data. If saving was disabled after a
+            // failed load, a successful save + reload re-enables it (the corrupt copy stays in its backup key).
+            const saved = await saveProfilesState(imported);
+            if (!saved) {
+              Alert.alert('Import failed', "Your backup was read, but it couldn't be saved. Your data has not been changed.");
+              return;
+            }
+            const reloaded = await reloadFromStorage();
+            if (!reloaded) {
+              Alert.alert('Import problem', 'The backup was saved, but could not be reloaded. Please restart the app.');
+              return;
+            }
+            Alert.alert('Import complete', 'Your backup has been restored.');
           },
         },
       ]
@@ -64,7 +83,10 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await saveProfilesState(testProfile);
+              if (!(await saveProfilesState(testProfile))) {
+                Alert.alert('Load failed', "The test profile couldn't be saved.");
+                return;
+              }
               await reloadFromStorage();
             } catch (e) {
               Alert.alert('Load failed', String(e));
