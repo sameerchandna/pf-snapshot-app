@@ -1,14 +1,14 @@
 import React from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import SegmentedControl from '../components/SegmentedControl';
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
 import SectionHeader from '../components/SectionHeader';
+import ListRow from '../components/ListRow';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
 import { useThemeContext, type ThemeOverride } from '../ui/theme/ThemeContext';
 import { useTheme } from '../ui/theme/useTheme';
-import { radius, typography, layout, spacing } from '../ui/theme/theme';
 import { useSnapshot } from '../context/SnapshotContext';
 import { exportData, importData } from '../persistence/exportImport';
 import { saveProfilesState } from '../persistence/profileStorage';
@@ -75,206 +75,98 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleThemeChange = (event: any) => {
-    const index = event.nativeEvent.selectedSegmentIndex;
-    const override: ThemeOverride = index === 0 ? 'light' : index === 1 ? 'dark' : 'system';
-    setThemeOverride(override);
-  };
-  
-  const themeSelectedIndex = themeOverride === 'light' ? 0 : themeOverride === 'dark' ? 1 : 2;
-  
+  const THEME_OPTIONS: ThemeOverride[] = ['system', 'light', 'dark'];
+  const themeSelectedIndex = THEME_OPTIONS.indexOf(themeOverride);
+
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={theme.colors.accent.strong} style={styles.container}>
-      <ScreenHeader title="Settings" />
-      <View style={styles.content}>
-        {__DEV__ && (
-          <View style={styles.section}>
-            <SectionHeader title="Appearance (Testing)" />
-            <View style={styles.themeToggleContainer}>
-              <Text style={[styles.themeToggleLabel, { color: theme.colors.text.secondary }]}>
-                Theme override for testing dark mode
+    <GlassScreen header={<ScreenHeader variant="large" title="Settings" />}>
+      <View style={[styles.stack, { gap: theme.layout.sectionGap }]}>
+        <View>
+          <SectionHeader title="Appearance" />
+          <GlassCard>
+            <View style={{ gap: theme.spacing.sm }}>
+              <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
+                System follows your device setting.
               </Text>
               <SegmentedControl
-                values={['Light', 'Dark', 'System']}
+                values={['System', 'Light', 'Dark']}
                 selectedIndex={themeSelectedIndex}
-                onChange={handleThemeChange}
-                style={styles.segmentedControl}
+                onChange={(i) => setThemeOverride(THEME_OPTIONS[i])}
               />
             </View>
+          </GlassCard>
+        </View>
+
+        <View>
+          <SectionHeader title="Profiles" />
+          <GlassCard>
+            <ListRow
+              title="Manage profiles"
+              subtitle="Switch, rename or add a profile"
+              chevron
+              divider={false}
+              onPress={() => navigation.navigate('ProfilesManagement')}
+            />
+          </GlassCard>
+        </View>
+
+        <View>
+          <SectionHeader title="Data" />
+          <GlassCard>
+            <ListRow
+              title="Export profile data"
+              subtitle="Save a backup file you can import on another device"
+              onPress={handleExport}
+              divider
+            />
+            <ListRow
+              title="Import profile data"
+              subtitle="Restore from a backup file (replaces current data)"
+              onPress={handleImport}
+              divider={__DEV__}
+            />
+            {__DEV__ && (
+              <ListRow
+                title="Load test profile"
+                subtitle="Replace all data with the shared fixture (for testing)"
+                onPress={handleLoadTestProfile}
+                divider={false}
+              />
+            )}
+          </GlassCard>
+        </View>
+
+        {__DEV__ && (
+          <View>
+            <SectionHeader title="Advanced" />
+            <GlassCard>
+              <ListRow
+                title="A3 validation"
+                subtitle="Inspect attribution totals and reconciliation"
+                chevron
+                onPress={() => navigation.navigate('A3Validation')}
+              />
+              <ListRow
+                title="Refactor validation"
+                subtitle="Validate projection engine refactor"
+                chevron
+                onPress={() => navigation.navigate('ProjectionRefactorValidation')}
+              />
+              <ListRow
+                title="Snapshot data summary"
+                subtitle="View raw financial inputs (read-only)"
+                chevron
+                divider={false}
+                onPress={() => navigation.navigate('SnapshotDataSummary')}
+              />
+            </GlassCard>
           </View>
         )}
-        <View style={styles.section}>
-          <SectionHeader title="Data" />
-          <Pressable
-            onPress={handleExport}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
-                borderColor: theme.colors.border.hairline,
-              }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Export profile data"
-          >
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Export Profile Data</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Save a backup file you can import on another device</Text>
-            </View>
-          </Pressable>
-          <Pressable
-            onPress={handleImport}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
-                borderColor: theme.colors.border.hairline,
-              }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Import profile data"
-          >
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Import Profile Data</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Restore from a backup file (replaces current data)</Text>
-            </View>
-          </Pressable>
-          {__DEV__ && (
-            <Pressable
-              onPress={handleLoadTestProfile}
-              style={({ pressed }) => [
-                styles.row,
-                {
-                  backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
-                  borderColor: theme.colors.border.hairline,
-                }
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Load test profile"
-            >
-              <View style={styles.rowLeft}>
-                <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Load Test Profile</Text>
-                <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Replace all data with the shared fixture (for testing)</Text>
-              </View>
-            </Pressable>
-          )}
-        </View>
-        {__DEV__ && (
-        <View style={styles.section}>
-          <SectionHeader title="Advanced" />
-          <Pressable
-            onPress={() => navigation.navigate('A3Validation')}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
-                borderColor: theme.colors.border.hairline,
-              }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="A3 validation"
-          >
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>A3 Validation</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Inspect attribution totals and reconciliation</Text>
-            </View>
-            <Text style={[styles.rowChevron, { color: theme.colors.text.disabled }]} accessible={false}>
-              {'\u203A'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('ProjectionRefactorValidation')}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
-                borderColor: theme.colors.border.hairline,
-              }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Projection refactor validation"
-          >
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Refactor Validation</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>Validate projection engine refactor</Text>
-            </View>
-            <Text style={[styles.rowChevron, { color: theme.colors.text.disabled }]} accessible={false}>
-              {'\u203A'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('SnapshotDataSummary')}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.surface.secondary,
-                borderColor: theme.colors.border.hairline,
-              }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Snapshot Data Summary"
-          >
-            <View style={styles.rowLeft}>
-              <Text style={[styles.rowTitle, { color: theme.colors.text.legend }]}>Snapshot Data Summary</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.colors.text.muted }]}>View raw financial inputs (read-only)</Text>
-            </View>
-            <Text style={[styles.rowChevron, { color: theme.colors.text.disabled }]} accessible={false}>
-              {'\u203A'}
-            </Text>
-          </Pressable>
-        </View>
-        )}
       </View>
-      </SketchBackground>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    padding: layout.screenPadding,
-    gap: layout.sectionGap,
-  },
-  section: {
-    gap: spacing.md,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderRadius: radius.large,
-    paddingVertical: layout.rowPaddingVertical,
-    paddingHorizontal: spacing.md,
-  },
-  rowLeft: {
-    flex: 1,
-    paddingRight: spacing.md,
-    gap: spacing.hair,
-  },
-  rowTitle: {
-    ...typography.button,
-  },
-  rowSubtitle: {
-    ...typography.body,
-  },
-  rowChevron: {
-    ...typography.valueMedium,
-  },
-  themeToggleContainer: {
-    gap: spacing.sm,
-  },
-  themeToggleLabel: {
-    ...typography.body,
-  },
-  segmentedControl: {
-    height: 32,
-  },
+  stack: { flexDirection: 'column' },
 });
-
-

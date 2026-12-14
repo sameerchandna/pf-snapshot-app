@@ -27,6 +27,7 @@ import ProjectionSettingsScreen from './screens/ProjectionSettingsScreen';
 import ScenarioManagementScreen from './screens/ScenarioManagementScreen';
 import ScenarioEditorScreen from './screens/ScenarioEditorScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import ProfilesManagementScreen from './screens/ProfilesManagementScreen';
 import A3ValidationScreen from './screens/A3ValidationScreen';
 import ProjectionRefactorValidationScreen from './screens/ProjectionRefactorValidationScreen';
 import SnapshotDataSummaryScreen from './screens/SnapshotDataSummaryScreen';
@@ -116,6 +117,7 @@ function SettingsStackNavigator() {
   return (
     <SettingsStack.Navigator screenOptions={useStackOptions()}>
         <SettingsStack.Screen name="Settings" component={SettingsScreen} />
+        <SettingsStack.Screen name="ProfilesManagement" component={ProfilesManagementScreen} />
         {__DEV__ && (
           <>
             <SettingsStack.Screen name="A3Validation" component={A3ValidationScreen} />
