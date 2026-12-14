@@ -5,12 +5,14 @@ import { AssetItem, Group } from '../types';
 import { selectAssets } from '../engines/selectors';
 import { formatCurrencyFull } from '../ui/formatters';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import { parseItemName } from '../domain/domainValidation';
 import EducationBox from '../components/EducationBox';
 import { useTheme } from '../ui/theme/useTheme';
-import { radius, typography, spacing, layout } from '../ui/theme/theme';
-import SketchCard from '../components/SketchCard';
+import GlassCard from '../components/glass/GlassCard';
+import GlassField from '../components/GlassField';
+import SectionHeader from '../components/SectionHeader';
+import Button from '../components/Button';
 import { Swipeable } from 'react-native-gesture-handler';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 
@@ -190,28 +192,17 @@ export default function AssetsDetailScreen() {
         <View>
           <EducationBox lines={['Only active items are used in your Snapshot and projections. Inactive items are kept for reference.']} />
           {createForContribution ? (
-            <View style={[
-              styles.quickCreateCard,
-              {
-                backgroundColor: theme.colors.surface.secondary,
-                borderColor: theme.colors.border.hairline,
-              }
-            ]}>
-            <View style={styles.quickHeaderRow}>
-              <Text style={[styles.quickTitle, { color: theme.colors.text.legend }]}>Create asset</Text>
-              <Text style={[styles.quickContextTag, { color: theme.colors.accent.strong }]}>From Asset Contributions</Text>
-            </View>
-            <Text style={[styles.quickHint, { color: theme.colors.text.secondary }]}>Name only. Balance will start at £0.</Text>
-            {quickError ? <Text style={[styles.quickError, { color: theme.colors.negative.text }]}>{quickError}</Text> : null}
-            <View style={styles.quickRow}>
-              <SketchCard
-                borderColor={theme.colors.accent.strong}
-                fillColor={theme.colors.surface.solid}
-                borderRadius={radius.medium}
-                style={styles.quickInputWrapper}
-              >
-                <TextInput
-                  style={[styles.quickInputInner, { color: theme.colors.text.primary }]}
+            <GlassCard>
+              <SectionHeader variant="card" title="Create asset" right="From Asset Contributions" />
+              <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: theme.spacing.sm }]}>
+                Name only. Balance will start at £0.
+              </Text>
+              {quickError ? (
+                <Text style={[theme.typography.body, { color: theme.colors.negative.text, marginBottom: theme.spacing.sm }]}>{quickError}</Text>
+              ) : null}
+              <View style={[styles.quickRow, { gap: theme.spacing.sm }]}>
+                <GlassField
+                  style={styles.quickInput}
                   value={quickName}
                   onChangeText={t => {
                     setQuickError('');
@@ -221,22 +212,11 @@ export default function AssetsDetailScreen() {
                   returnKeyType="done"
                   onSubmitEditing={quickCreate}
                   autoFocus={true}
+                  invalid={!!quickError}
                 />
-              </SketchCard>
-              <Pressable
-                onPress={quickCreate}
-                style={({ pressed }) => [
-                  styles.quickButton,
-                  {
-                    backgroundColor: pressed ? theme.colors.surface.secondary : theme.colors.accent.strong,
-                    borderColor: theme.colors.accent.strong,
-                  }
-                ]}
-              >
-                <Text style={[styles.quickButtonText, { color: theme.colors.text.onInk }]}>Create</Text>
-              </Pressable>
-            </View>
-          </View>
+                <Button variant="primary" size="md" onPress={quickCreate}>Create</Button>
+              </View>
+            </GlassCard>
           ) : null}
         </View>
       }
@@ -343,33 +323,6 @@ export default function AssetsDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  quickCreateCard: {
-    borderWidth: 1,
-    borderRadius: radius.large,
-    padding: spacing.base,
-    marginBottom: spacing.base,
-  },
-  quickHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs },
-  quickTitle: { ...typography.groupTitle },
-  quickContextTag: { ...typography.bodySmall, fontWeight: '700' },
-  quickHint: { ...typography.body, marginBottom: spacing.sm },
-  quickError: { ...typography.body, marginBottom: spacing.sm },
-  quickRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  quickInputWrapper: {
-    flex: 1,
-  },
-  quickInputInner: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.base,
-    ...typography.input,
-    alignSelf: 'stretch',
-  },
-  quickButton: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.base,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-  },
-  quickButtonText: { ...typography.groupTitle },
+  quickRow: { flexDirection: 'row', alignItems: 'center' },
+  quickInput: { flex: 1 },
 });
-
