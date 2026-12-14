@@ -1,15 +1,15 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import ListRow from '../components/ListRow';
 import SectionHeader from '../components/SectionHeader';
 import { useSnapshot } from '../context/SnapshotContext';
 import { computeProjectionSeries, computeProjectionSummary } from '../engines/projectionEngine';
 import { computeA3Attribution } from '../engines/computeA3Attribution';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { radius, spacing, layout } from '../ui/theme/theme';
 import { buildProjectionInputsFromState } from '../projection/buildProjectionInputs';
 import { ATTRIBUTION_TOLERANCE } from '../constants';
 import { selectMonthlySurplus } from '../engines/selectors';
@@ -29,15 +29,6 @@ function fmtInflow(v: number): string {
 function fmtOutflow(v: number): string {
   // Expect positive magnitudes; render as negative cash out.
   return formatCurrencyFullSigned(-Math.abs(v));
-}
-
-function Row({ label, value, valueStyle, theme }: { label: string; value: string; valueStyle?: any; theme: any }) {
-  return (
-    <View style={styles.row}>
-      <Text style={[styles.rowLabel, theme.typography.body, { color: theme.colors.text.legend }]}>{label}</Text>
-      <Text style={[styles.rowValue, theme.typography.cardLabel, { color: theme.colors.text.primary }, valueStyle]}>{value}</Text>
-    </View>
-  );
 }
 
 export default function A3ValidationScreen() {
@@ -105,106 +96,58 @@ export default function A3ValidationScreen() {
   const deltaBad: boolean = Math.abs(a3.reconciliation.delta) > ATTRIBUTION_TOLERANCE;
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
-      <ScreenHeader title="A3 Validation" />
+    <GlassScreen header={<ScreenHeader title="A3 Validation" />}>
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
+        <GlassCard>
+          <SectionHeader variant="card" title="A3 Validation" />
+          <ListRow title="Starting Net Worth" value={fmtBalance(a3.startingNetWorth)} />
+          <ListRow title="Ending Net Worth" value={fmtBalance(a3.endingNetWorth)} />
+        </GlassCard>
 
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
-          <SectionHeader title="A3 Validation" />
-          <Row label="Starting Net Worth" value={fmtBalance(a3.startingNetWorth)} theme={theme} />
-          <Row label="Ending Net Worth" value={fmtBalance(a3.endingNetWorth)} theme={theme} />
-        </View>
-
-        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
-          <SectionHeader title="Cashflow" />
-          <Row label="Gross income" value={fmtInflow(a3.cashflow.grossIncome)} theme={theme} />
-          <Row label="Taxes" value={fmtOutflow(a3.cashflow.taxes)} theme={theme} />
-          <Row label="Living expenses" value={fmtOutflow(a3.cashflow.livingExpenses)} theme={theme} />
-          <Row label="Net surplus" value={fmtInflow(a3.cashflow.netSurplus)} theme={theme} />
-          <Row label="Post-tax contributions" value={fmtOutflow(a3.cashflow.postTaxContributions)} theme={theme} />
-          <Row label="Debt repayment (loan principal)" value={fmtOutflow(a3.cashflow.debtRepayment)} theme={theme} />
+        <GlassCard>
+          <SectionHeader variant="card" title="Cashflow" />
+          <ListRow title="Gross income" value={fmtInflow(a3.cashflow.grossIncome)} />
+          <ListRow title="Taxes" value={fmtOutflow(a3.cashflow.taxes)} />
+          <ListRow title="Living expenses" value={fmtOutflow(a3.cashflow.livingExpenses)} />
+          <ListRow title="Net surplus" value={fmtInflow(a3.cashflow.netSurplus)} />
+          <ListRow title="Post-tax contributions" value={fmtOutflow(a3.cashflow.postTaxContributions)} />
+          <ListRow title="Debt repayment (loan principal)" value={fmtOutflow(a3.cashflow.debtRepayment)} />
           {/* Phase 3.3: Use selector for monthly surplus (single source of truth, no clamping) */}
-          <Row label="Unallocated cash" value={fmtOutflow(selectMonthlySurplus(state))} theme={theme} />
-        </View>
+          <ListRow title="Unallocated cash" value={fmtOutflow(selectMonthlySurplus(state))} />
+        </GlassCard>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
-          <SectionHeader title="Debt" />
-          <Row label="Interest paid" value={fmtOutflow(a3.debt.interestPaid)} theme={theme} />
-          <Row label="Principal repaid" value={fmtOutflow(a3.debt.principalRepaid)} theme={theme} />
-          <Row label="Remaining debt" value={fmtBalance(a3.debt.remainingDebt)} theme={theme} />
-        </View>
+        <GlassCard>
+          <SectionHeader variant="card" title="Debt" />
+          <ListRow title="Interest paid" value={fmtOutflow(a3.debt.interestPaid)} />
+          <ListRow title="Principal repaid" value={fmtOutflow(a3.debt.principalRepaid)} />
+          <ListRow title="Remaining debt" value={fmtBalance(a3.debt.remainingDebt)} />
+        </GlassCard>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
-          <SectionHeader title="Assets" />
-          <Row label="Starting value" value={fmtBalance(a3.assets.startingValue)} theme={theme} />
-          <Row label="Contributions" value={fmtBalance(a3.assets.contributions)} theme={theme} />
-          <Row label="Growth" value={fmtInflow(a3.assets.growth)} theme={theme} />
-          <Row label="Ending value" value={fmtBalance(a3.assets.endingValue)} theme={theme} />
-        </View>
+        <GlassCard>
+          <SectionHeader variant="card" title="Assets" />
+          <ListRow title="Starting value" value={fmtBalance(a3.assets.startingValue)} />
+          <ListRow title="Contributions" value={fmtBalance(a3.assets.contributions)} />
+          <ListRow title="Growth" value={fmtInflow(a3.assets.growth)} />
+          <ListRow title="Ending value" value={fmtBalance(a3.assets.endingValue)} />
+        </GlassCard>
 
-        <View style={[styles.section, { borderColor: theme.colors.border.hairline, backgroundColor: theme.colors.surface.secondary }]}>
-          <SectionHeader title="Reconciliation" />
-          <Row label="LHS (ending net worth)" value={fmtBalance(a3.reconciliation.lhs)} theme={theme} />
-          <Row label="RHS (reconstructed)" value={fmtBalance(a3.reconciliation.rhs)} theme={theme} />
-          <Row
-            label="Delta (lhs - rhs)"
+        <GlassCard>
+          <SectionHeader variant="card" title="Reconciliation" />
+          <ListRow title="LHS (ending net worth)" value={fmtBalance(a3.reconciliation.lhs)} />
+          <ListRow title="RHS (reconstructed)" value={fmtBalance(a3.reconciliation.rhs)} />
+          <ListRow
+            title="Delta (lhs - rhs)"
             value={formatCurrencyFullSigned(a3.reconciliation.delta)}
-            valueStyle={deltaBad ? [styles.deltaBad, { color: theme.colors.negative.text }] : null}
-            theme={theme}
+            valueTone={deltaBad ? 'negative' : 'neutral'}
+            divider={false}
           />
-          {deltaBad ? <Text style={[styles.deltaHint, theme.typography.body, { color: theme.colors.negative.text }]}>Delta is outside tolerance (|delta| &gt; £1).</Text> : null}
-        </View>
-      </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+          {deltaBad ? <Text style={[theme.typography.body, { color: theme.colors.negative.text }]}>Delta is outside tolerance (|delta| &gt; £1).</Text> : null}
+        </GlassCard>
+      </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    // backgroundColor moved to inline style
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: spacing.base,
-    paddingBottom: spacing.huge,
-  },
-  section: {
-    marginBottom: spacing.xl,
-    borderWidth: 1,
-    // borderColor moved to inline style
-    borderRadius: radius.medium,
-    padding: spacing.base,
-    // backgroundColor moved to inline style
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.base,
-    marginBottom: spacing.sm,
-  },
-  rowLabel: {
-    flex: 1,
-    // Typography moved to inline style with theme token (13px → 12px via theme.typography.body)
-    // color moved to inline style
-  },
-  rowValue: {
-    // Typography moved to inline style with theme token (13px/600 → 12px/600 via theme.typography.cardLabel)
-    // color moved to inline style
-    textAlign: 'right',
-  },
-  deltaBad: {
-    // color moved to inline style
-  },
-  deltaHint: {
-    marginTop: spacing.sm,
-    // Typography moved to inline style with theme token
-    // color moved to inline style
-  },
+  stack: { flexDirection: 'column' },
 });
-
-
