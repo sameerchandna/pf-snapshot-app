@@ -132,6 +132,7 @@ export const size = {
   swipeAction: 72,
   checkbox: { box: 24, circle: 22 },
   overlayBodyMaxHeight: 400,
+  attributionColumn: { value: 70, delta: 60 },
   sheetGrabber: { width: 40, height: 5 },
   sheetMaxHeightRatio: 0.85,
   tabBarGap: 12,
@@ -194,6 +195,7 @@ export const blurSaturate = 1.2;
 
 export const opacity = {
   disabled: 0.4,
+  subdued: 0.7,
   dimmedRow: 0.45,
   lockedRow: 0.7,
   inactiveRow: 0.5,

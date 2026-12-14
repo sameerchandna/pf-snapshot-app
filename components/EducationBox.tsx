@@ -51,7 +51,6 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.cardLabel,
-    fontWeight: '700',
     marginBottom: spacing.xs,
   },
   text: {

@@ -2756,7 +2756,6 @@ function makeStyles(theme: Theme) {
     },
     modalTitle: {
       ...theme.typography.navTitle,
-      fontWeight: '700',
       color: theme.colors.text.primary,
       marginBottom: theme.layout.inputPadding,
     },
@@ -2771,8 +2770,7 @@ function makeStyles(theme: Theme) {
       color: theme.colors.text.primary,
     },
     modalOptionTextSecondary: {
-      ...theme.typography.input,
-      fontWeight: '600',
+      ...theme.typography.label,
       color: theme.colors.text.secondary,
     },
     insightsList: {
@@ -2785,11 +2783,10 @@ function makeStyles(theme: Theme) {
     },
     bodyTextMuted: {
       color: theme.colors.text.muted,
-      opacity: 0.7,
+      opacity: theme.opacity.subdued,
     },
     explainHeading: {
-      ...theme.typography.input,
-      fontWeight: '600',
+      ...theme.typography.label,
       textAlign: 'center',
       marginBottom: theme.spacing.xs,
     },

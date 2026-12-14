@@ -99,25 +99,22 @@ function makeStyles(theme: Theme) {
       flex: 1,
     },
     attrHeaderLabel: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
+      ...theme.typography.cardLabel,
       color: theme.colors.text.muted,
       textAlign: 'right',
-      minWidth: 70,
+      minWidth: theme.size.attributionColumn.value,
     },
     attrHeaderLabelScenario: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
+      ...theme.typography.cardLabel,
       color: theme.colors.accent.strong,
       textAlign: 'right',
-      minWidth: 70,
+      minWidth: theme.size.attributionColumn.value,
     },
     attrHeaderLabelDelta: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
+      ...theme.typography.cardLabel,
       color: theme.colors.text.muted,
       textAlign: 'right',
-      minWidth: 60,
+      minWidth: theme.size.attributionColumn.delta,
     },
     attrRows: {
       gap: spacing.sm,
@@ -129,7 +126,7 @@ function makeStyles(theme: Theme) {
       gap: layout.inputPadding,
     },
     attrRowUnchanged: {
-      opacity: 0.7,
+      opacity: theme.opacity.subdued,
     },
     attrLabel: {
       flex: 1,
@@ -145,30 +142,26 @@ function makeStyles(theme: Theme) {
       alignItems: 'flex-start',
     },
     attrValue: {
-      ...theme.typography.input,
-      fontWeight: '600',
+      ...theme.typography.label,
       color: theme.colors.text.primary,
       textAlign: 'right',
     },
     attrValueScenario: {
-      ...theme.typography.input,
-      fontWeight: '600',
+      ...theme.typography.label,
       textAlign: 'right',
-      minWidth: 70,
+      minWidth: theme.size.attributionColumn.value,
     },
     attrValueScenarioUnchanged: {
-      ...theme.typography.input,
-      fontWeight: '600',
+      ...theme.typography.label,
       color: theme.colors.text.muted,
       textAlign: 'right',
-      minWidth: 70,
+      minWidth: theme.size.attributionColumn.value,
     },
     attrValueDelta: {
-      ...theme.typography.input,
-      fontWeight: '600',
+      ...theme.typography.label,
       color: theme.colors.text.muted,
       textAlign: 'right',
-      minWidth: 60,
+      minWidth: theme.size.attributionColumn.delta,
     },
   });
 }

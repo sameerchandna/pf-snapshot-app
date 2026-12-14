@@ -116,9 +116,8 @@ export default function RowVisual({
             <Text
               style={[
                 styles.title,
-                theme.typography.navTitle,
+                theme.typography.input,
                 {
-                  fontWeight: '400',
                   color: titleColor,
                 },
               ]}
@@ -153,7 +152,6 @@ export default function RowVisual({
                 styles.subtitle,
                 theme.typography[subtitleVariant],
                 {
-                  fontWeight: '400',
                   color: subtitleColor,
                 },
               ]}
