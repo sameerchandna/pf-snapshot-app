@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, View, Text, StyleSheet, TextInput, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Keyboard, KeyboardAvoidingView, Platform, View, Text, StyleSheet, TextInput, Pressable } from 'react-native';
 import { Swipeable, ScrollView } from 'react-native-gesture-handler';
 import { Group } from '../types';
 import { parseItemName, parseMoney } from '../domain/domainValidation';
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
-import SketchCircle from '../components/SketchCircle';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassSheet from '../components/glass/GlassSheet';
+import Button from '../components/Button';
 import SectionHeader from '../components/SectionHeader';
-import SectionCard from '../components/SectionCard';
 import GroupedListSection from '../components/list/GroupedListSection';
 import Divider from '../components/Divider';
 import IconButton from '../components/IconButton';
@@ -19,7 +19,7 @@ import GroupedList, { Group as GroupedListGroup } from '../components/list/Group
 import InlineRowEditor from '../components/rows/InlineRowEditor';
 import { useTheme } from '../ui/theme/useTheme';
 import { formatCurrencyFull } from '../ui/formatters';
-import { spacing, layout } from '../ui/theme/theme';
+import { spacing, layout, size } from '../ui/theme/theme';
 
 // Minimal, opinionated help content structure
 export type HelpExample = {
@@ -1042,32 +1042,36 @@ export default function EditableCollectionScreen<TItem>({
     : undefined;
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
-      <ScreenHeader
-        title={title}
-        rightAccessory={
-          showHeaderRight ? (
-            <View style={styles.headerRightRow}>
-              {hasHints ? (
-                <IconButton
-                  icon="help-circle-outline"
-                  size="md"
-                  variant="neutral"
-                  onPress={() => setIsHintOpen(true)}
-                  accessibilityLabel="Common examples"
-                />
-              ) : null}
-              {headerRightAccessory ? headerRightAccessory : null}
-            </View>
-          ) : null
-        }
-      />
+    <GlassScreen
+      scroll={false}
+      footer={renderFooter ?? undefined}
+      header={
+        <ScreenHeader
+          title={title}
+          rightAccessory={
+            showHeaderRight ? (
+              <View style={styles.headerRightRow}>
+                {hasHints ? (
+                  <IconButton
+                    icon="help-circle-outline"
+                    size="md"
+                    variant="neutral"
+                    onPress={() => setIsHintOpen(true)}
+                    accessibilityLabel="Common examples"
+                  />
+                ) : null}
+                {headerRightAccessory ? headerRightAccessory : null}
+              </View>
+            ) : null
+          }
+        />
+      }
+    >
 
       <KeyboardAvoidingView
         style={styles.keyboardAvoiding}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? spacing.sm : spacing.zero}
       >
         <ScrollView
           ref={scrollRef}
@@ -1086,8 +1090,8 @@ export default function EditableCollectionScreen<TItem>({
           {renderIntro ? <View style={styles.introBlock}>{renderIntro}</View> : null}
 
           {editorVisible ? (
-            <SectionCard fillColor="transparent" style={{ marginTop: layout.sectionGap }}>
-              <SectionHeader title={getEditorTitle ? getEditorTitle(editingItemId !== null, draftName) : 'Quick Entry'} />
+            <GlassCard style={{ marginTop: layout.sectionGap }}>
+              <SectionHeader variant="card" title={getEditorTitle ? getEditorTitle(editingItemId !== null, draftName) : 'Quick Entry'} />
               <ItemEditor
                 draftName={draftName}
                 draftAmount={draftAmount}
@@ -1111,29 +1115,24 @@ export default function EditableCollectionScreen<TItem>({
                 secondaryNumberField={secondaryNumberField}
                 liquidityField={liquidityField}
               />
-            </SectionCard>
+            </GlassCard>
           ) : null}
 
           {/* Items list section */}
-          <SectionCard fillColor="transparent" style={{ marginTop: layout.sectionGap }}>
+          <GlassCard style={{ marginTop: layout.sectionGap }}>
             <SectionHeader
+              variant="card"
               title={title}
               right={
                 inlineMode && !groupsEnabled && canAddItems && phantomGroupId === null ? (
-                  <SketchCircle
-                    size={36}
-                    borderColor={theme.colors.accent.strong}
-                    fillColor={theme.colors.surface.secondary}
-                    fillOpacity={0.6}
-                    strokeOpacity={0.8}
-                  >
-                    <Text
-                      onPress={() => startAddInline(null)}
-                      style={[theme.typography.valueMedium, { color: theme.colors.accent.strong, lineHeight: 36, textAlign: 'center', includeFontPadding: false }]}
-                    >
-                      +
-                    </Text>
-                  </SketchCircle>
+                  <IconButton
+                    icon="add"
+                    size="md"
+                    variant="primary"
+                    backgroundColor={theme.colors.surface.secondary}
+                    onPress={() => startAddInline(null)}
+                    accessibilityLabel="Add item"
+                  />
                 ) : undefined
               }
             />
@@ -1215,161 +1214,95 @@ export default function EditableCollectionScreen<TItem>({
             ) : null}
             </GroupedListSection>
             </View>
-          </SectionCard>
+          </GlassCard>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {renderFooter ? <View style={styles.footerContainer}>{renderFooter}</View> : null}
-
       {hasHints ? (
-        <Modal
-          transparent={true}
+        <GlassSheet
           visible={hintVisible}
-          animationType="slide"
-          onRequestClose={() => setIsHintOpen(false)}
+          onClose={() => setIsHintOpen(false)}
+          title={helpContent ? helpContent.title : 'Common examples'}
         >
-          <>
-            <Pressable style={[styles.hintBackdrop, { backgroundColor: theme.colors.overlay.scrim }]} onPress={() => setIsHintOpen(false)} />
-            <View style={[styles.hintSheet, { backgroundColor: theme.colors.surface.solid, borderTopLeftRadius: theme.radius.large, borderTopRightRadius: theme.radius.large }]}>
-              {helpContent ? (
-                <>
-                  <Text style={[styles.hintTitle, theme.typography.navTitle, { color: theme.colors.text.primary }]}>{helpContent.title}</Text>
-                  <ScrollView style={styles.hintScroll} contentContainerStyle={styles.hintScrollContent} showsVerticalScrollIndicator={false}>
-                    {helpContent.sections.map((section, sectionIdx) => (
-                      <View key={sectionIdx} style={sectionIdx > 0 ? { marginTop: spacing.xl, paddingTop: spacing.xl } : null}>
-                        {sectionIdx > 0 && <Divider variant="section" />}
-                        {section.heading ? (
-                          <Text style={[styles.helpSectionHeading, theme.typography.button, { color: theme.colors.text.primary }]}>{section.heading}</Text>
-                        ) : null}
-                        {section.paragraphs?.map((para, paraIdx) => (
-                          <Text key={paraIdx} style={[styles.helpParagraph, theme.typography.input, { color: theme.colors.text.legend }]}>{para}</Text>
-                        ))}
-                        {section.example ? (
-                          <Text style={[styles.helpExample, theme.typography.input, { color: theme.colors.text.legend }]}>
-                            {section.example.text}
-                            <Text style={[styles.helpExampleBold, theme.typography.button, { color: theme.colors.text.primary }]}>{section.example.boldValue}</Text>
-                          </Text>
-                        ) : null}
-                        {section.bullets ? (
-                          <View style={styles.helpBulletsContainer}>
-                            {section.bullets.map((bullet, bulletIdx) => (
-                              <Text key={bulletIdx} style={[styles.helpBullet, theme.typography.input, { color: theme.colors.text.legend }]}>
-                                • {bullet}
-                              </Text>
-                            ))}
-                          </View>
-                        ) : null}
-                        {section.paragraphsAfter?.map((para, paraIdx) => (
-                          <Text key={`after-${paraIdx}`} style={[styles.helpParagraph, theme.typography.input, { color: theme.colors.text.legend }]}>{para}</Text>
-                        ))}
-                      </View>
-                    ))}
-                  </ScrollView>
-                </>
-              ) : (
-                <>
-                  <Text style={[styles.hintTitle, theme.typography.navTitle, { color: theme.colors.text.primary }]}>Common examples</Text>
-                  <Text style={[styles.hintIntro, theme.typography.body, { color: theme.colors.text.muted }]}>These are common examples people include. Use what applies to you.</Text>
-                  <ScrollView style={styles.hintScroll} contentContainerStyle={styles.hintScrollContent} showsVerticalScrollIndicator={false}>
-                    {(hintExamples ?? []).map((ex, idx) => (
-                      <Text key={`${idx}-${ex}`} style={[styles.hintBullet, theme.typography.input, { color: theme.colors.text.legend }]}>
-                        • {ex}
-                      </Text>
-                    ))}
-                  </ScrollView>
-                </>
-              )}
-            </View>
-          </>
-        </Modal>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {helpContent ? (
+              helpContent.sections.map((section, sectionIdx) => (
+                <View key={sectionIdx} style={sectionIdx > 0 ? { marginTop: spacing.xl, paddingTop: spacing.xl } : null}>
+                  {sectionIdx > 0 && <Divider variant="section" />}
+                  {section.heading ? (
+                    <Text style={[styles.helpSectionHeading, theme.typography.button, { color: theme.colors.text.primary }]}>{section.heading}</Text>
+                  ) : null}
+                  {section.paragraphs?.map((para, paraIdx) => (
+                    <Text key={paraIdx} style={[styles.helpParagraph, theme.typography.input, { color: theme.colors.text.legend }]}>{para}</Text>
+                  ))}
+                  {section.example ? (
+                    <Text style={[styles.helpExample, theme.typography.input, { color: theme.colors.text.legend }]}>
+                      {section.example.text}
+                      <Text style={[theme.typography.button, { color: theme.colors.text.primary }]}>{section.example.boldValue}</Text>
+                    </Text>
+                  ) : null}
+                  {section.bullets ? (
+                    <View style={styles.helpBulletsContainer}>
+                      {section.bullets.map((bullet, bulletIdx) => (
+                        <Text key={bulletIdx} style={[styles.helpBullet, theme.typography.input, { color: theme.colors.text.legend }]}>
+                          • {bullet}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+                  {section.paragraphsAfter?.map((para, paraIdx) => (
+                    <Text key={`after-${paraIdx}`} style={[styles.helpParagraph, theme.typography.input, { color: theme.colors.text.legend }]}>{para}</Text>
+                  ))}
+                </View>
+              ))
+            ) : (
+              <>
+                <Text style={[styles.hintIntro, theme.typography.body, { color: theme.colors.text.muted }]}>These are common examples people include. Use what applies to you.</Text>
+                {(hintExamples ?? []).map((ex, idx) => (
+                  <Text key={`${idx}-${ex}`} style={[styles.hintBullet, theme.typography.input, { color: theme.colors.text.legend }]}>
+                    • {ex}
+                  </Text>
+                ))}
+              </>
+            )}
+          </ScrollView>
+        </GlassSheet>
       ) : null}
 
-      {/* Delete confirmation modal */}
-      {pendingDeleteItemId ? (
-        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelDeleteItem}>
-          <View style={[styles.deleteModalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
-            <View style={[styles.deleteModalContent, { backgroundColor: theme.colors.surface.solid, borderRadius: theme.radius.large }]}>
-              <Text style={[styles.deleteModalTitle, theme.typography.valueMedium, { color: theme.colors.text.primary }]}>Delete item?</Text>
-              <Text style={[styles.deleteModalMessage, theme.typography.input, { color: theme.colors.text.secondary }]}>This action cannot be undone.</Text>
-              <View style={styles.deleteModalActions}>
-                <Pressable
-                  onPress={cancelDeleteItem}
-                  style={({ pressed }) => [
-                    styles.deleteModalButton,
-                    styles.deleteModalButtonCancel,
-                    { backgroundColor: pressed ? theme.colors.border.default : theme.colors.surface.secondary, borderColor: theme.colors.border.default, borderRadius: theme.radius.medium },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                >
-                  <Text style={[styles.deleteModalButtonCancelText, theme.typography.button, { color: theme.colors.text.legend }]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmDeleteItem}
-                  style={({ pressed }) => [
-                    styles.deleteModalButton,
-                    styles.deleteModalButtonConfirm,
-                    { backgroundColor: pressed ? theme.colors.negative.bg : theme.colors.negative.text, borderRadius: theme.radius.medium },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Delete"
-                >
-                  <Text style={[styles.deleteModalButtonConfirmText, theme.typography.button, { color: theme.colors.text.primary }]}>Delete</Text>
-                </Pressable>
-              </View>
-            </View>
+      {/* Delete confirmation */}
+      <GlassSheet visible={!!pendingDeleteItemId} onClose={cancelDeleteItem} title="Delete item?">
+        <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: theme.layout.sectionGap }]}>
+          This action cannot be undone.
+        </Text>
+        <View style={[styles.deleteModalActions, { gap: spacing.base }]}>
+          <View style={styles.flex}>
+            <Button variant="secondary" size="md" onPress={cancelDeleteItem}>Cancel</Button>
           </View>
-        </Modal>
-      ) : null}
-      </SketchBackground>
-    </SafeAreaView>
+          <View style={styles.flex}>
+            <Button variant="primary" size="md" onPress={confirmDeleteItem}>Delete</Button>
+          </View>
+        </View>
+      </GlassSheet>
+    </GlassScreen>
   );
 }
 
 const ROW_HEIGHT = 44;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   keyboardAvoiding: {
     flex: 1,
-  },
-  hintButton: {
-    padding: spacing.xs,
   },
   headerRightRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  hintBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  hintSheet: {
-    padding: spacing.xl,
-    maxHeight: '80%',
-  },
-  footerContainer: {
-    // Footer is already within SafeAreaView; this just provides breathing room.
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-  },
   introBlock: {
     marginBottom: spacing.base,
   },
-  hintTitle: {
-    marginBottom: spacing.xs,
-  },
   hintIntro: {
     marginBottom: layout.inputPadding,
-  },
-  hintScroll: {
-    marginTop: spacing.base,
-  },
-  hintScrollContent: {
-    paddingBottom: spacing.huge,
   },
   hintBullet: {
     marginBottom: spacing.xs,
@@ -1391,9 +1324,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.tiny,
     marginBottom: layout.inputPadding,
   },
-  helpExampleBold: {
-    // Typography via theme.typography.input with fontWeight override
-  },
   scrollView: {
     flex: 1,
   },
@@ -1404,7 +1334,7 @@ const styles = StyleSheet.create({
   addGroupButton: {
     alignSelf: 'flex-start',
     backgroundColor: 'transparent',
-    borderWidth: 1,
+    borderWidth: size.border,
     paddingVertical: spacing.sm,
     paddingHorizontal: layout.inputPadding,
     marginBottom: spacing.base,
@@ -1466,7 +1396,7 @@ const styles = StyleSheet.create({
     // Typography via theme.typography.rowValue
   },
   groupNameInput: {
-    borderWidth: 1,
+    borderWidth: size.border,
     paddingVertical: spacing.sm,
     paddingHorizontal: layout.inputPadding,
     // Typography via theme.typography.navTitle (for TextInput, use input token)
@@ -1474,46 +1404,10 @@ const styles = StyleSheet.create({
   groupNameErrorText: {
     marginBottom: spacing.xs,
   },
-  deleteModalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.section,
-  },
-  deleteModalContent: {
-    padding: spacing.section,
-    width: '100%',
-    maxWidth: 320,
-  },
-  deleteModalTitle: {
-    marginBottom: spacing.sm,
-  },
-  deleteModalMessage: {
-    marginBottom: layout.sectionGap,
-  },
   deleteModalActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.base,
   },
-  deleteModalButton: {
-    paddingVertical: layout.buttonPaddingVertical,
-    paddingHorizontal: layout.buttonPaddingHorizontal,
-    minWidth: 80,
-    alignItems: 'center',
-  },
-  deleteModalButtonCancel: {
-    borderWidth: 1,
-  },
-  deleteModalButtonConfirm: {
-    // Background color via theme.colors.negative.text (applied inline)
-  },
-  deleteModalButtonCancelText: {
-    // Typography via theme.typography.button
-  },
-  deleteModalButtonConfirmText: {
-    // Typography via theme.typography.button
-  },
+  flex: { flex: 1 },
   swipeActionsContainer: {
     // Container for swipe actions - sizing handled by SwipeAction component
     // Alignment and gap handled by SwipeRowContainer actionsContainer
