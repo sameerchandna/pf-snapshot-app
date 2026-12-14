@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSnapshot } from '../context/SnapshotContext';
 import { useTheme } from '../ui/theme/useTheme';
+import CalculationBreakdown from '../components/CalculationBreakdown';
 import DetailScreenShell from '../components/DetailScreenShell';
 import { HelpContent } from './EditableCollectionScreen';
 import {
@@ -48,31 +49,6 @@ const monthlySurplusHelpContent: HelpContent = {
 
 export default function MonthlySurplusDetailScreen() {
   const { theme } = useTheme();
-  const styles = StyleSheet.create({
-    block: {
-      backgroundColor: theme.colors.surface.solid,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.medium,
-      padding: spacing.base,
-      marginBottom: layout.inputPadding,
-    },
-    blockTitle: {
-      ...theme.typography.body,
-      fontWeight: '600' as const,
-      color: theme.colors.text.legend,
-      marginBottom: spacing.xs,
-    },
-    text: {
-      ...theme.typography.input,
-      color: theme.colors.text.legend,
-      marginBottom: spacing.hair,
-    },
-    result: {
-      ...theme.typography.valueLarge,
-      color: theme.colors.text.primary,
-    },
-  });
 
   const { state } = useSnapshot();
   const totalAssetContributionsValue: number = selectAssetContributions(state);
@@ -92,24 +68,15 @@ export default function MonthlySurplusDetailScreen() {
       subtextMain="Calculated from available cash and planned outflows"
       helpContent={monthlySurplusHelpContent}
     >
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>How it's calculated</Text>
-        <Text style={styles.text}>
-          Monthly Surplus = Available Cash − Liability Reduction − Asset Contribution
-        </Text>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Inputs</Text>
-        <Text style={styles.text}>Available Cash: {availableCashText}</Text>
-        <Text style={styles.text}>Liability Reduction: {liabilityReductionText}</Text>
-        <Text style={styles.text}>Asset Contribution: {assetContributionText}</Text>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Result</Text>
-        <Text style={styles.result}>{monthlySurplusText}</Text>
-      </View>
+      <CalculationBreakdown
+        formula="Monthly Surplus = Available Cash − Liability Reduction − Asset Contribution"
+        inputs={[
+        { label: "Available Cash", value: availableCashText },
+        { label: "Liability Reduction", value: liabilityReductionText },
+        { label: "Asset Contribution", value: assetContributionText },
+        ]}
+        result={monthlySurplusText}
+      />
     </DetailScreenShell>
   );
 }

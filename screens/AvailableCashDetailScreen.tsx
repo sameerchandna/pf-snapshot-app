@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, StyleSheet, View } from 'react-native';
 import { useSnapshot } from '../context/SnapshotContext';
 import { useTheme } from '../ui/theme/useTheme';
+import CalculationBreakdown from '../components/CalculationBreakdown';
 import DetailScreenShell from '../components/DetailScreenShell';
 import { HelpContent } from './EditableCollectionScreen';
 import { selectAvailableCash, selectNetIncome, selectSnapshotExpenses } from '../engines/selectors';
@@ -68,31 +69,6 @@ const availableCashHelpContent: HelpContent = {
 
 export default function AvailableCashDetailScreen() {
   const { theme } = useTheme();
-  const styles = StyleSheet.create({
-    block: {
-      backgroundColor: theme.colors.surface.solid,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.medium,
-      padding: spacing.base,
-      marginBottom: layout.inputPadding,
-    },
-    blockTitle: {
-      ...theme.typography.body,
-      fontWeight: '600' as const,
-      color: theme.colors.text.legend,
-      marginBottom: spacing.xs,
-    },
-    text: {
-      ...theme.typography.input,
-      color: theme.colors.text.legend,
-      marginBottom: spacing.hair,
-    },
-    result: {
-      ...theme.typography.valueLarge,
-      color: theme.colors.text.primary,
-    },
-  });
 
   const { state } = useSnapshot();
   const totalExpensesValue: number = selectSnapshotExpenses(state);
@@ -109,21 +85,14 @@ export default function AvailableCashDetailScreen() {
       subtextMain="Calculated from your take-home income and expenses"
       helpContent={availableCashHelpContent}
     >
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>How it’s calculated</Text>
-        <Text style={styles.text}>Available Cash = Net Income − Expenses</Text>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Inputs</Text>
-        <Text style={styles.text}>Net Income: {netIncomeText}</Text>
-        <Text style={styles.text}>Expenses: {expensesText}</Text>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Result</Text>
-        <Text style={styles.result}>{availableCashText}</Text>
-      </View>
+      <CalculationBreakdown
+        formula="Available Cash = Net Income − Expenses"
+        inputs={[
+        { label: "Net Income", value: netIncomeText },
+        { label: "Expenses", value: expensesText },
+        ]}
+        result={availableCashText}
+      />
     </DetailScreenShell>
   );
 }
