@@ -7,27 +7,18 @@
  */
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import SectionCard from './SectionCard';
+import GlassCard from './glass/GlassCard';
 import SectionHeader from './SectionHeader';
-import Divider from './Divider';
+import Button from './Button';
+import ListRow from './ListRow';
 import { formatCurrencyCompact } from '../ui/formatters';
-import { typography, radius, spacing } from '../ui/theme/theme';
 import type { GoalAssessment } from '../insights/interpretProjection';
 
 interface GoalsSectionProps {
   goals: GoalAssessment[];
   onEditPress?: () => void;
-  style?: object;
-}
-
-function statusColor(status: GoalAssessment['status'], theme: any): string {
-  switch (status) {
-    case 'achieved':  return theme.colors.accent.strong;
-    case 'on_track':  return theme.colors.positive.text;
-    case 'off_track': return theme.colors.warning.text;
-  }
 }
 
 function statusText(goal: GoalAssessment): string {
@@ -47,95 +38,38 @@ function statusText(goal: GoalAssessment): string {
   return 'Off track';
 }
 
-export default function GoalsSection({ goals, onEditPress, style }: GoalsSectionProps) {
+export default function GoalsSection({ goals, onEditPress }: GoalsSectionProps) {
   const { theme } = useTheme();
 
   if (goals.length === 0) return null;
 
   return (
-    <SectionCard fillColor="transparent" style={[styles.card, style]}>
-      {/* SectionHeader with Edit affordance as absolute overlay */}
-      <View style={styles.headerRow}>
-        <SectionHeader title="Goals" />
-        {onEditPress ? (
-          <Pressable onPress={onEditPress} hitSlop={8} style={styles.editOverlay}>
-            <Text style={[styles.editText, { color: theme.colors.accent.strong }]}>
-              Edit
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-
+    <GlassCard>
+      <SectionHeader
+        variant="card"
+        title="Goals"
+        right={onEditPress ? <Button variant="text" size="sm" onPress={onEditPress}>Edit</Button> : undefined}
+      />
       {goals.map((goal, index) => (
-        <View key={`${goal.goalType}-${index}`}>
-          {index > 0 && <Divider />}
-          <View style={styles.goalRow}>
-            {/* Status dot */}
+        <ListRow
+          key={`${goal.goalType}-${index}`}
+          title={goal.label}
+          subtitle={statusText(goal)}
+          divider={index < goals.length - 1}
+          leading={
             <View
               style={[
-                styles.statusDot,
                 {
-                  backgroundColor: statusColor(goal.status, theme),
-                  borderRadius: radius.pill,
+                  width: theme.size.legendDot,
+                  height: theme.size.legendDot,
+                  borderRadius: theme.size.legendDot / 2,
+                  backgroundColor: goal.status === 'off_track' ? theme.colors.warning.text : goal.status === 'on_track' ? theme.colors.positive.text : theme.colors.accent.strong,
                 },
               ]}
             />
-            {/* Label + status text */}
-            <View style={styles.goalContent}>
-              <Text style={[styles.goalLabel, { color: theme.colors.text.primary }]}>
-                {goal.label}
-              </Text>
-              <Text
-                style={[
-                  styles.statusText,
-                  { color: statusColor(goal.status, theme) },
-                ]}
-              >
-                {statusText(goal)}
-              </Text>
-            </View>
-          </View>
-        </View>
+          }
+        />
       ))}
-    </SectionCard>
+    </GlassCard>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-  },
-  headerRow: {
-    position: 'relative',
-  },
-  editOverlay: {
-    position: 'absolute',
-    right: spacing.sm,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-  },
-  editText: {
-    ...typography.cardLabel,
-  },
-  goalRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingVertical: spacing.sm,
-    gap: spacing.sm,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    marginTop: spacing.tiny, // Align with first line of text
-  },
-  goalContent: {
-    flex: 1,
-    gap: spacing.tiny,
-  },
-  goalLabel: {
-    ...typography.body,
-  },
-  statusText: {
-    ...typography.bodySmall,
-  },
-});
