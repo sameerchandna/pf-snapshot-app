@@ -92,12 +92,7 @@ export default function RowVisual({
 
   return (
     <View
-      style={[
-        styles.rowWrapper,
-        {
-          backgroundColor: theme.colors.surface.solid,
-        },
-      ]}
+      style={styles.rowWrapper}
     >
       <View style={styles.row}>
         {leading && (
