@@ -15,39 +15,31 @@ A local-only personal finance snapshot and projection tool. Users enter their in
 
 ## UI Rules (mandatory, no exceptions)
 
-### Spacing
-- Screens use `layout.*` — `layout.screenPadding`, `layout.sectionGap`, `layout.screenPaddingTop` — from `ui/layout.ts`
-- Components use `spacing.*` — `spacing.sm`, `spacing.md`, `spacing.xl`, etc. — from `ui/spacing.ts`
-- No hardcoded numeric values: `padding: 16`, `marginBottom: 12`, `gap: 8` are all forbidden
+**Every colour, spacing, radius, shadow, blur, opacity, size and type style lives only in `ui/theme/tokens.ts` (light + dark).** Screens and components read them through `useTheme()` (`theme.colors`, `theme.glass`, `theme.spacing`, …) or, in module-level `StyleSheet.create`, through the static re-exports of `ui/theme/theme.ts` (`typography`, `radius`, `spacing`, `layout`, `size`, `opacity`, `zIndex`). Nothing hard-coded: no hex/rgba, no numeric `padding/margin/gap/width/height/borderRadius/borderWidth/opacity/fontSize/fontWeight/lineHeight`, no `fontFamily`. Allowed: `0`, `flex`, percentage strings, `StyleSheet.hairlineWidth`, computed geometry (`size / 2`) and chart maths in `ui/charts/geometry.ts`. Need a new value? Add a token (both modes), then use it.
 
-### Section headers
-- `SectionHeader` — financial sections with meaning (Snapshot, Cash Flow, Projection)
-- `GroupHeader` — structural grouping (Assets, Accounts, Settings items)
-- No custom title styles, no inline header typography
+Verify with `bash scripts/check-literals.sh` — every section must report `0`.
+
+### Screen structure
+- Screens render `GlassScreen` (`components/glass`) with a `ScreenHeader` (`large` for tab roots, `nav` for pushed screens). `DetailScreenShell` wraps `GlassScreen` for the derived-value detail screens.
+- Content is `GlassCard`s. Group labels use `SectionHeader variant="group"`, in-card labels `SectionHeader variant="card"`.
+- Spacing between blocks: `theme.layout.cardGap` / `theme.layout.sectionGap`; component internals: `theme.spacing.*`.
+- Bottom sheets and confirmations: `GlassSheet`, `ConfirmSheet`, `NameSheet`, `PickerField`. Never hand-roll a `Modal`.
+
+### Reuse before you write
+`GlassCard`, `GlassPill`, `GlassSheet`, `GlassScreen`, `Button`, `IconButton`, `IconTile`, `ListRow` (and `rows/*` for editable lists), `MoneyText`, `StatTile`, `ProportionBar`/`Legend`, `SegmentedControl`, `GlassField`/`FormField`, `ErrorBanner`, `CalculationBreakdown`, `GlassLineChart`/`Sparkline`/`ChartLegend`. Extend one of these instead of restyling inline or adding a near-duplicate.
 
 ### Formatters
-- All currency and percentage formatting from `ui/formatters.ts`
-- Snapshot screens use full currency (`formatCurrencyFull`), Projection screens use compact (`formatCurrencyCompact`) — do not mix
-- No local formatting helpers
+- All currency and percentage formatting from `ui/formatters.ts` (use `MoneyText` for money). Snapshot screens use full currency, Projection / Explore / chart screens use compact — do not mix. No local formatting helpers.
 
 ### Typography
-- All text styles use `theme.typography.*` spreads — never write `fontSize`, `fontWeight`, or `lineHeight` as bare numbers
-- In components/screens with `makeStyles(theme)` or inline styles: `...theme.typography.label`, `...theme.typography.body`, etc.
-- In static module-level `StyleSheet.create()`: import `{ typography }` from `'../ui/theme/theme'` and spread `...typography.body` etc.
-- Available tokens: `header`, `sectionTitle`, `groupTitle`, `bodyLarge`, `body`, `bodySmall`, `caption`, `valueLarge`, `value`, `valueSmall`, `button`, `input`, `label`
-- `fontWeight: '500'` does not exist in the token set — use `'400'` or `'600'`
-- Exception: Victory chart `tickLabels`/`labels` props (SVG API, no spread support) — use `theme.typography.X.fontSize` directly
+- Use `theme.typography.*` spreads only. Tokens: `display`, `title`, `greeting`, `lede`, `valueLarge`, `valueMedium`, `value`, `navTitle`, `button`, `rowTitle`, `rowValue`, `label`, `body`, `input`, `cardLabel`, `eyebrow`, `pill`, `bodySmall`, `legend`, `caption`, `tick`, `tabLabel`, `groupTitle`. Weights are baked into the Geist `fontFamily` of each token — never override `fontWeight`. SVG chart text uses `svgFont(typography.X)`.
 
-### Border radius
-- Always `theme.radius.*` or the standalone `radius.*` import — never write `borderRadius: 8` etc.
-- In `makeStyles(theme)` or inline: `theme.radius.medium`, `theme.radius.pill`, etc.
-- In static StyleSheets: import `{ radius }` from `'../ui/theme/theme'`
-- Scale: `none=0`, `small=4`, `base=6`, `medium=8`, `card=10`, `large=12`, `modal=14`, `pill=24`
-- Exception: geometric half-radii (e.g. `borderRadius: height / 2` for circles) — leave as computed values
+### Colours, radii, pressed states
+- Colours: `theme.colors.*` / `theme.glass.*` only. Pressed state is a fill change (`pressedFill`, `surface.pressed`), never opacity. Opacity tokens are for disabled/dimmed/SVG layers.
+- Radii: `theme.radius.*` (`none, track, small, segment, medium, iconTile, large, card, sheet, pill`). Circles use computed `size / 2`.
 
-### Colors
-- Always `theme.*` tokens from `useTheme()` — no hex values, no hardcoded colours
-- No opacity-based pressed states — use background colour changes instead
+### Light / dark / accessibility
+- Both modes come from the same tokens; the Settings override is System / Light / Dark (default System). Reduce Transparency swaps in `solidify(theme)` — components never branch on it. `npx tsx scripts/check-contrast.ts` must pass.
 
 ---
 
@@ -63,19 +55,11 @@ A local-only personal finance snapshot and projection tool. Users enter their in
 ---
 
 ## New screen checklist
-When building a new screen, follow this pattern:
-
-1. Wrap in `DetailScreenShell` for standard screen layout
-2. Use `ScreenHeader` for the top navigation bar
-3. Use `SectionHeader` for financial sections, `GroupHeader` for structural grouping
-4. Spacing from `layout.screenPadding`, `layout.sectionGap` (screens) or `spacing.*` (components)
-5. All formatting via `formatters.ts`
-6. If it's a collection screen, provide a `renderRow` override — no default row renderer exists
-7. Use `CollectionRowWithActions` as the base row primitive for editable lists
-8. Follow existing navigation patterns: stack navigator inside the relevant tab
-9. All text styles via `...theme.typography.*` spreads — no bare `fontSize`/`fontWeight` numbers
-10. All corner radii via `theme.radius.*` — no bare `borderRadius` numbers
-11. For screens not using `DetailScreenShell`, wrap in `<SketchBackground>` — this gives the standard flat app background. (`SketchBackground` is a historical name; it now renders a clean, solid `theme.colors.bg.app` surface, not a hatched texture — the `color` prop is accepted for API compatibility but unused.)
+1. `GlassScreen` + `ScreenHeader` (`large` tab root / `nav` pushed). Fixed action bars go in the `footer` slot.
+2. Content in `GlassCard`; labels via `SectionHeader`; rows via `ListRow` (editable lists: `CollectionRowWithActions` inside a `GlassCard padding="none"`).
+3. Money via `MoneyText` or `ui/formatters.ts`; charts via `GlassLineChart` (react-native-svg, no chart library).
+4. Sheets via `GlassSheet`; inputs via `GlassField` / `FormField`; buttons via `Button` / `GlassPill`.
+5. No literals — run `bash scripts/check-literals.sh`.
 
 ---
 

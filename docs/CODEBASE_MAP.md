@@ -8,9 +8,11 @@ Concrete implementation reference. For concepts see ARCHITECTURE.md, for rules s
 
 ```
 ├── components/          UI components (reusable primitives)
-│   ├── cashflow/        CashflowCardStack, CashflowCardWrapper, CashflowPrimaryCard, CashflowSubCard, CashflowHeroValue
-│   ├── list/            List, Row, AddEntry, GroupedList, GroupedListSection
-│   └── rows/            CollectionRowWithActions, SemanticRow, SwipeRowContainer, RowVisual
+│   ├── glass/           GlassBackdrop, GlassSurface (internal), GlassCard, GlassPill, GlassSheet, GlassScreen, GlassTabBar, useTabBarClearance
+│   ├── charts/          GlassLineChart, Sparkline, ChartLegend (react-native-svg)
+│   ├── forecast/        AttributionCard, CashflowRow, ChartReadout, ReconciliationOverlay (extracted from ProjectionResultsScreen)
+│   ├── list/            AddEntry, GroupedList, GroupedListSection
+│   └── rows/            CollectionRowWithActions, InlineRowEditor, SemanticRow, SwipeRowContainer, RowVisual
 ├── context/             SnapshotContext (central state provider)
 ├── debug/               Debug utilities (serializeDebugState)
 ├── domain/              Domain logic
@@ -23,9 +25,10 @@ Concrete implementation reference. For concepts see ARCHITECTURE.md, for rules s
 ├── projection/          Projection input building, scenario application, chart explanation
 ├── scenarioState/       Scenario persistence & profile-aware store
 ├── screens/             All app screens
-├── ui/                  Theme, formatters, layout, spacing
-│   ├── theme/           ThemeContext, theme.ts, useTheme.ts
-│   └── utils/           getMutedBorderColor
+├── scripts/             check-literals.sh (token hygiene), check-contrast.ts (WCAG), design-shot.js, seed-test-profile.ts
+├── ui/                  Theme tokens, formatters, chart geometry
+│   ├── theme/           tokens.ts (all raw values), theme.ts (light/dark/solidify), ThemeContext, useTheme, fonts
+│   └── charts/          geometry.ts (scales, monotone paths, stacking), svgFont.ts
 ├── validation/          Projection refactor validation
 ├── types.ts             Root type definitions
 ├── constants.ts         App-wide constants
@@ -73,7 +76,7 @@ WhatIfPicker → ScenarioExplorer, **QuestionAnswer**, ScenarioManagement, Scena
 ProjectionResults → ProjectionSettings, ScenarioManagement, ScenarioEditor, GoalEditor, BalanceDeepDive
 
 ### Settings Stack
-Settings → A3Validation, ProjectionRefactorValidation, SnapshotDataSummary
+Settings → ProfilesManagement, A3Validation, ProjectionRefactorValidation, SnapshotDataSummary (last three DEV only)
 
 ---
 
@@ -209,20 +212,21 @@ View-configuration layer for the "Your Projection" dashboard card. Persisted ind
 
 | Component | Purpose | File |
 |-----------|---------|------|
-| `DetailScreenShell` | Standard screen layout wrapper | `components/DetailScreenShell.tsx` |
-| `ScreenHeader` | Top navigation bar | `components/ScreenHeader.tsx` |
-| `SectionHeader` | Financial section divider | `components/SectionHeader.tsx` |
-| `GroupHeader` | Structural grouping header | `components/GroupHeader.tsx` |
-| `SectionCard` | Card wrapper for sections | `components/SectionCard.tsx` |
-| `CollectionRowWithActions` | Row with swipe edit/delete | `components/rows/CollectionRowWithActions.tsx` |
-| `ItemEditor` | Modal/inline item editing | `components/ItemEditor.tsx` |
-| `InterpretationCard` | Projection headline card with KPI tiles, actionable warnings, and picker modal | `components/InterpretationCard.tsx` |
-| `ProblemSolverModal` | Gap-solving modal with back-solved lever targets and live sliders | `components/ProblemSolverModal.tsx` |
-| `CustomSlider` | Extracted reusable slider component | `components/CustomSlider.tsx` |
-| `GoalsSection` | Goal assessment display | `components/GoalsSection.tsx` |
-| `ControlBar` | Pill/icon filter controls | `components/ControlBar.tsx` |
-| `Button` | Standard button | `components/Button.tsx` |
-| `Icon` | Icon wrapper | `components/Icon.tsx` |
+| `GlassScreen` | Screen: safe area → backdrop → header → scroll (+ `footer` slot, tab-bar clearance) | `components/glass/GlassScreen.tsx` |
+| `GlassBackdrop` | Gradient + blurred orbs (flat colour under Reduce Transparency) | `components/glass/GlassBackdrop.tsx` |
+| `GlassCard` / `GlassPill` / `GlassSheet` / `GlassTabBar` | Glass surfaces (all render through `GlassSurface`) | `components/glass/` |
+| `DetailScreenShell` | `GlassScreen` + nav header + help sheet for derived-value screens | `components/DetailScreenShell.tsx` |
+| `ScreenHeader` | `large` (tab root) / `nav` (pushed, glass back button) | `components/ScreenHeader.tsx` |
+| `SectionHeader` | `card` (in-card label) / `group` (uppercase between cards) | `components/SectionHeader.tsx` |
+| `ListRow` | Standard row: leading · title/subtitle · value · chevron | `components/ListRow.tsx` |
+| `MoneyText`, `StatTile`, `IconTile`, `ProportionBar`/`Legend` | Money, KPI tile, icon tile, proportional bar + legend | `components/` |
+| `Button`, `IconButton`, `SegmentedControl`, `CustomSlider`, `Divider`, `Icon` | Controls (Icon = single Ionicons entry point) | `components/` |
+| `GlassField`, `FormField`, `ErrorBanner`, `PickerField` | Inputs, labelled input, validation banner, dropdown-to-sheet | `components/` |
+| `ConfirmSheet`, `NameSheet` | Confirmation and single-text prompt sheets | `components/` |
+| `CalculationBreakdown` | "How it's calculated / Inputs / Result" trio | `components/CalculationBreakdown.tsx` |
+| `CollectionRowWithActions`, `InlineRowEditor`, `ItemEditor`, `SwipeAction` | Editable-collection rows and editors | `components/rows/`, `components/` |
+| `InterpretationCard`, `GoalsSection`, `ControlBar` | Forecast KPI tiles, goals list, selector pills | `components/` |
+| `GlassLineChart` / `Sparkline` | SVG line/area charts with glow, markers, scrub, tooltip | `components/charts/` |
 
 ---
 
@@ -246,8 +250,6 @@ Shared test/debug profile fixtures used for in-app testing via "Load Test Profil
 
 ## UI Tokens
 
+- **Single source:** `ui/theme/tokens.ts` — `palette`, `fonts`, `typeScale`, `radius`, `spacing`, `size`, `layout`, `blur`, `opacity`, `zIndex`, `chartPadding`, and per-mode `colors`, `glass`, `shadows`, `backdrop`. Assembled in `ui/theme/theme.ts` (`lightTheme`, `darkTheme`, `solidify`); read via `useTheme()` or the static re-exports. See `docs/THEME.md`.
 - **Formatters** (`ui/formatters.ts`): `formatCurrencyFull`, `formatCurrencyFullSigned`, `formatCurrencyCompact`, `formatCurrencyCompactSigned`, `formatPercent`
-- **Layout** (`ui/layout.ts`): `layout.screenPadding`, `layout.sectionGap`, `layout.screenPaddingTop`
-- **Spacing** (`ui/spacing.ts`): `spacing.xs`, `spacing.sm`, `spacing.md`, `spacing.lg`, `spacing.xl`
-- **Theme** (`ui/theme/theme.ts`): `typography.*`, `radius.*`, color tokens via `useTheme()`
-- **Charts:** Victory.js (`victory-native` v37.3.6) — VictoryChart, VictoryLine, VictoryArea, VictoryScatter, VictoryAxis
+- **Charts:** `react-native-svg` via `components/charts/GlassLineChart` and `ui/charts/geometry.ts` (no chart library).
