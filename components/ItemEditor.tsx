@@ -4,6 +4,7 @@ import EditorActionGroup from './EditorActionGroup';
 import SegmentedControl from './SegmentedControl';
 import { useTheme } from '../ui/theme/useTheme';
 import GlassField from './GlassField';
+import ErrorBanner from './ErrorBanner';
 import { spacing, layout, size, opacity } from '../ui/theme/theme';
 
 type ItemEditorProps = {
@@ -97,23 +98,7 @@ export default function ItemEditor({
   return (
     <View style={styles.activeEntryWrapper}>
       {/* Error banner */}
-      {errorMessage.length > 0 ? (
-        <View
-          style={[
-            styles.errorCard,
-            {
-              backgroundColor: theme.colors.negative.bg,
-              borderColor: theme.colors.negative.border,
-              borderRadius: theme.radius.medium,
-            },
-          ]}
-        >
-          <Text style={[styles.errorTitle, theme.typography.label, { color: theme.colors.negative.text }]}>
-            Can't save
-          </Text>
-          <Text style={[styles.errorText, theme.typography.body, { color: theme.colors.negative.text }]}>{errorMessage}</Text>
-        </View>
-      ) : null}
+      {errorMessage.length > 0 ? <ErrorBanner title="Can't save" message={errorMessage} /> : null}
 
       {/* ── Row 1: Name [+ Rate %] + Amount [+ Buttons when no liquidity] ── */}
       <View style={[styles.activeEntryRow, hasLiquidityAssumptions && styles.activeEntryRowSpacing]}>
@@ -272,15 +257,6 @@ const styles = StyleSheet.create({
   activeEntryAmountSplit: {
     flex: 0.45,
   },
-  errorCard: {
-    borderWidth: size.border,
-    padding: layout.inputPadding,
-    marginBottom: spacing.sm,
-  },
-  errorTitle: {
-    marginBottom: spacing.tiny,
-  },
-  errorText: {},
   // Row 2: assumptions
   assumptionsRow: {
     flexDirection: 'row',
