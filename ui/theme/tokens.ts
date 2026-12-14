@@ -193,6 +193,9 @@ export const blurSaturate = 1.2;
 
 export const opacity = {
   disabled: 0.4,
+  dimmedRow: 0.45,
+  lockedRow: 0.7,
+  inactiveRow: 0.5,
   markerHalo: 0.2,
   glowOuter: 0.35,
   glowInner: 0.6,

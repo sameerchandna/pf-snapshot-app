@@ -83,10 +83,7 @@ export default function RowVisual({
 
   // Determine opacity based on visual states
   // Applied only to visual subcontainers, not the root row surface
-  let opacity = 1;
-  if (dimmed) opacity = 0.45;
-  else if (locked) opacity = 0.7;
-  else if (inactive) opacity = 0.5;
+  const rowOpacity = dimmed ? theme.opacity.dimmedRow : locked ? theme.opacity.lockedRow : inactive ? theme.opacity.inactiveRow : undefined;
 
   // Compute separator left inset: rowPaddingHorizontal + leadingWidth + leadingSpacing
   // If no leading, contentStartX = rowPaddingHorizontal
@@ -108,13 +105,13 @@ export default function RowVisual({
       <View style={styles.row}>
         {leading && (
           <View
-            style={[styles.leading, { opacity }]}
+            style={[styles.leading, { opacity: rowOpacity }]}
             onLayout={handleLeadingLayout}
           >
             {leading}
           </View>
         )}
-        <View style={[styles.content, { opacity }]}>
+        <View style={[styles.content, { opacity: rowOpacity }]}>
           <View style={styles.primaryRow}>
             <Text
               style={[

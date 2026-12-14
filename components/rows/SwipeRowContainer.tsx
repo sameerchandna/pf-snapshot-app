@@ -22,7 +22,7 @@
 import React, { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
-import { spacing } from '../../ui/theme/theme';
+import { spacing, zIndex } from '../../ui/theme/theme';
 
 // Swipe gesture configuration constants
 const SWIPE_ACTIVE_OFFSET_X = 10; // Minimum horizontal movement to activate swipe (px)
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'stretch',
     gap: spacing.tiny,
-    zIndex: 1,
+    zIndex: zIndex.content,
     // Background actions remain static, revealed as foreground translates
   },
 });

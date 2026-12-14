@@ -70,7 +70,7 @@ export default function AddEntry({
             alignSelf: 'flex-start',
             paddingHorizontal: layout.buttonPaddingHorizontal,
             paddingVertical: spacing.md,
-            borderWidth: 1,
+            borderWidth: theme.size.border,
             borderColor: theme.colors.border.default,
             borderRadius: theme.radius.medium,
             backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',

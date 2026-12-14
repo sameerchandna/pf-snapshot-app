@@ -11,7 +11,7 @@ interface GroupedListSectionProps {
  * GroupedListSection - Container for grouped list sections matching Apple Settings style.
  * 
  * Features:
- * - borderRadius: 10 (Apple standard for grouped lists)
+ * - rounded card corners (theme radius)
  * - backgroundColor: bg.card (white group surface)
  * - overflow: 'hidden' (clips content to rounded corners)
  * - NO internal padding (rows handle their own padding)
