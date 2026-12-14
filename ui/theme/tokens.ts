@@ -127,6 +127,7 @@ export const size = {
   barSegment: 12,
   ratioBar: 6,
   legendDot: 8,
+  legendLine: 18,
   checkbox: 22,
   swipeAction: 72,
   sheetGrabber: { width: 40, height: 5 },
