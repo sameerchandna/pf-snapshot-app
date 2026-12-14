@@ -59,6 +59,10 @@ type Props = {
   accessibilityLabel?: string;
 };
 
+type Box = { x: number; y: number; w: number; h: number };
+const overlaps = (a: Box, b: Box, pad: number) =>
+  a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+
 const Y_HEADROOM = 1.08;
 const Y_TICK_COUNT = 3;
 
@@ -175,17 +179,51 @@ export default function GlassLineChart({
     );
   };
 
-  const pill = (key: string, cx: number, cy: number, text: string, bg: string, fg: string, border?: string) => {
+  const pill = (key: string, r: Box, text: string, bg: string, fg: string) => {
     const t = size.chartLabel;
-    const w = estimateTextWidth(text, typography.pill.fontSize) + t.paddingX * 2;
-    const x = Math.max(plot.left, Math.min(plot.right - w, cx - w / 2));
     return (
       <G key={key}>
-        <Rect x={x} y={cy - t.height / 2} width={w} height={t.height} rx={t.radius} fill={bg} stroke={border} strokeWidth={border ? size.border : 0} />
-        <SvgText x={x + w / 2} y={cy + typography.pill.fontSize / 3} fill={fg} {...svgFont(typography.pill)} textAnchor="middle">
+        <Rect x={r.x} y={r.y} width={r.w} height={r.h} rx={t.radius} fill={bg} />
+        <SvgText x={r.x + r.w / 2} y={r.y + r.h / 2 + typography.pill.fontSize / 3} fill={fg} {...svgFont(typography.pill)} textAnchor="middle">
           {text}
         </SvgText>
       </G>
+    );
+  };
+
+  // Marker labels share one lane at the bottom of the plot; labels that would overlap stack upward.
+  const labelRects = useMemo(() => {
+    const t = size.chartLabel;
+    const placed: Box[] = [];
+    return markers.map((m) => {
+      if (!m.label) return undefined;
+      const w = estimateTextWidth(m.label, typography.pill.fontSize) + t.paddingX * 2;
+      const x = Math.max(plot.left, Math.min(plot.right - w, sx(m.x) - w / 2));
+      let row = 0;
+      let rect: Box;
+      do {
+        rect = { x, y: plot.bottom - (t.height + t.gap) * (row + 1) + t.gap, w, h: t.height };
+        row += 1;
+      } while (placed.some((p) => overlaps(p, rect, t.gap / 2)));
+      placed.push(rect);
+      return rect;
+    });
+  }, [markers, plot.left, plot.right, plot.bottom, size.chartLabel, typography.pill.fontSize, sx]);
+
+  /** Tooltip: above the point, else below, else pinned to the top of the plot — never over a label. */
+  const tooltipRect = (text: string, px: number, py: number): Box => {
+    const t = size.chartTooltip;
+    const w = estimateTextWidth(text, typography.pill.fontSize) + t.paddingX * 2;
+    const x = Math.max(plot.left, Math.min(plot.right - w, px - w / 2));
+    const candidates: Box[] = [
+      { x, y: py - t.gap - t.height, w, h: t.height },
+      { x, y: py + t.gap, w, h: t.height },
+      { x, y: plot.top, w, h: t.height },
+    ];
+    const labels = labelRects.filter((r): r is Box => !!r);
+    return (
+      candidates.find((c) => c.y >= 0 && c.y + c.h <= height && !labels.some((l) => overlaps(l, c, 0))) ??
+      candidates[2]
     );
   };
 
@@ -275,7 +313,7 @@ export default function GlassLineChart({
               <G key={`m${i}`}>
                 {m.line && <Line x1={cx} x2={cx} y1={plot.top} y2={plot.bottom} stroke={colors.chart.baseline} strokeWidth={size.chartStroke.grid} strokeDasharray={size.chartDash.ref.join(',')} />}
                 {y !== undefined && dot(`d${i}`, cx, sy(y), m.kind)}
-                {m.label && pill(`l${i}`, cx, plot.bottom - size.chartLabel.height, m.label, colors.chart.markerPill.bg, colors.chart.markerPill.fg)}
+                {m.label && labelRects[i] && pill(`l${i}`, labelRects[i] as Box, m.label, colors.chart.markerPill.bg, colors.chart.markerPill.fg)}
               </G>
             );
           })}
@@ -293,15 +331,11 @@ export default function GlassLineChart({
               {tooltip &&
                 (() => {
                   const text = tooltip(selectedX);
-                  const t = size.chartTooltip;
-                  const w = estimateTextWidth(text, typography.pill.fontSize) + t.paddingX * 2;
-                  const cx = Math.max(plot.left + w / 2, Math.min(plot.right - w / 2, sx(selectedX)));
-                  const above = sy(selectedY) - t.gap - t.height;
-                  const top = above < 0 ? sy(selectedY) + t.gap : above;
+                  const r = tooltipRect(text, sx(selectedX), sy(selectedY));
                   return (
                     <G>
-                      <Rect x={cx - w / 2} y={top} width={w} height={t.height} rx={t.radius} fill={colors.chart.tooltip.bg} stroke={colors.chart.tooltip.border} strokeWidth={size.border} />
-                      <SvgText x={cx} y={top + t.height / 2 + typography.pill.fontSize / 3} fill={colors.chart.tooltip.fg} {...svgFont(typography.pill)} textAnchor="middle">
+                      <Rect x={r.x} y={r.y} width={r.w} height={r.h} rx={size.chartTooltip.radius} fill={colors.chart.tooltip.bg} stroke={colors.chart.tooltip.border} strokeWidth={size.border} />
+                      <SvgText x={r.x + r.w / 2} y={r.y + r.h / 2 + typography.pill.fontSize / 3} fill={colors.chart.tooltip.fg} {...svgFont(typography.pill)} textAnchor="middle">
                         {text}
                       </SvgText>
                     </G>

@@ -18,6 +18,7 @@ import Divider from '../components/Divider';
 import Icon, { type IconName } from '../components/Icon';
 import IconButton from '../components/IconButton';
 import ControlBar from '../components/ControlBar';
+import ChartReadout from '../components/forecast/ChartReadout';
 import { useTheme } from '../ui/theme/useTheme';
 import InterpretationCard from '../components/InterpretationCard';
 import GoalsSection from '../components/GoalsSection';
@@ -2249,29 +2250,22 @@ export default function ProjectionResultsScreen() {
 
               return (
                 <>
-                  <View style={styles.chartInlineStats}>
-                    <Text style={[styles.chartInlineStatText, { color: theme.colors.text.primary }]}>
-                      {effectiveScenarioActive ? 'Baseline NW' : 'Net worth'}: {formatCurrencyCompact(displayNetWorth)}
-                    </Text>
-                    <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.asset }]}>
-                      {showLiquidOnly ? 'Liquid assets' : 'Assets'}: {formatCurrencyCompact(displayAssets)}
-                    </Text>
-                    <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.liability }]}>
-                      Liabilities: {formatCurrencyCompact(valuesAtAge.liabilities)}
-                    </Text>
-                  </View>
+                  <ChartReadout
+                    items={[
+                      { label: effectiveScenarioActive ? 'Baseline NW' : 'Net worth', value: displayNetWorth },
+                      { label: showLiquidOnly ? 'Liquid assets' : 'Assets', value: displayAssets },
+                      { label: 'Liabilities', value: valuesAtAge.liabilities },
+                    ]}
+                  />
                   {effectiveScenarioActive && scenarioValuesAtAge && (
-                    <View style={styles.chartInlineStats}>
-                      <Text style={[styles.chartInlineStatText, { color: theme.colors.text.primary, fontStyle: 'italic' }]}>
-                        Scenario NW: {formatCurrencyCompact(scenarioDisplayNetWorth)}
-                      </Text>
-                      <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.asset, fontStyle: 'italic' }]}>
-                        {showLiquidOnly ? 'Liquid assets' : 'Assets'}: {formatCurrencyCompact(scenarioDisplayAssets)}
-                      </Text>
-                      <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.liability, fontStyle: 'italic' }]}>
-                        Liabilities: {formatCurrencyCompact(scenarioDisplayLiabilities)}
-                      </Text>
-                    </View>
+                    <ChartReadout
+                      caption="With scenario"
+                      items={[
+                        { label: 'Scenario NW', value: scenarioDisplayNetWorth },
+                        { label: showLiquidOnly ? 'Liquid assets' : 'Assets', value: scenarioDisplayAssets },
+                        { label: 'Liabilities', value: scenarioDisplayLiabilities },
+                      ]}
+                    />
                   )}
                 </>
               );
@@ -2744,17 +2738,6 @@ function makeStyles(theme: Theme) {
     },
     chartCard: {
       overflow: 'visible',
-    },
-    chartInlineStats: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: theme.spacing.xl,
-      paddingHorizontal: theme.spacing.sm,
-      paddingBottom: theme.spacing.sm,
-      paddingTop: theme.spacing.xs,
-    },
-    chartInlineStatText: {
-      ...theme.typography.input,
     },
     breakdownGroupContainer: {
       marginTop: theme.spacing.base,

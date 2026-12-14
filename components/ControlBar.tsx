@@ -1,13 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { typography, radius, spacing, layout } from '../ui/theme/theme';
-import Icon, { type IconName } from './Icon';
+import type { IconName } from './Icon';
 import IconButton from './IconButton';
-
-/**
- * Control item types - explicitly typed, not unioned.
- */
+import GlassPill from './glass/GlassPill';
 
 export type ControlBarPillItem = {
   type: 'pill';
@@ -15,9 +11,10 @@ export type ControlBarPillItem = {
   onPress: () => void;
   active?: boolean;
   disabled?: boolean;
-  icon?: IconName; // Optional icon before text (e.g., "zap" for Quick what-if)
+  icon?: IconName;
   chevron?: 'down' | 'right'; // defaults to 'down'
-  emphasis?: boolean; // larger, heavier text
+  /** Raised glass, used for the primary selector (e.g. the age). */
+  emphasis?: boolean;
 };
 
 export type ControlBarItemButton = {
@@ -42,281 +39,64 @@ export type ControlBarLeftItem = ControlBarPillItem | ControlBarItemButton;
 export type ControlBarRightItem = ControlBarPillItem | ControlBarIconItem;
 
 type ControlBarProps = {
-  /** Col 1 (left-aligned) — typically the Scenario dropdown */
+  /** Col 1 (left) — typically the scenario / item selector */
   col1?: ControlBarLeftItem;
-  /** Col 2 (center-aligned) — typically the Age dropdown */
+  /** Col 2 (centre) — typically the age selector */
   col2?: ControlBarLeftItem;
-  /** Col 3 (right-aligned) — typically action icon buttons */
+  /** Col 3 (right) — typically settings / info actions */
   col3Items?: ControlBarRightItem[];
-  containerStyle?: object;
+  containerStyle?: StyleProp<ViewStyle>;
 };
 
-/**
- * ControlBar - Reusable toolbar component with card surface.
- * 
- * Renders a card-style surface containing a horizontal row with:
- * - leftItems: ordered list of control items (pills or item buttons)
- * - spacer
- * - rightItems: ordered list of control items (pills or icon buttons)
- * 
- * All behavior (onPress, active, disabled) is injected via props.
- * Active styling is fixed: brand tint background, primary text color.
- * Uses theme tokens exclusively (no hardcoded colors, spacing, radius).
- */
-export default function ControlBar({
-  col1,
-  col2,
-  col3Items = [],
-  containerStyle,
-}: ControlBarProps) {
+/** Row of glass selector pills. Behaviour (onPress / active / disabled) is injected via props. */
+export default function ControlBar({ col1, col2, col3Items = [], containerStyle }: ControlBarProps) {
   const { theme } = useTheme();
 
-  const renderPillItem = (item: ControlBarPillItem, index: number) => {
-    const isActive = item.active ?? false;
-    const isDisabled = item.disabled ?? false;
-
+  const pill = (item: ControlBarPillItem | ControlBarItemButton, key: string) => {
+    const isPill = item.type === 'pill';
+    const chevron: IconName = isPill && item.chevron === 'right' ? 'chevron-forward' : 'chevron-down';
     return (
-      <Pressable
-        key={index}
+      <GlassPill
+        key={key}
+        label={item.title}
+        icon={isPill ? item.icon : undefined}
+        trailingIcon={chevron}
+        selected={item.active || (isPill && item.emphasis)}
+        disabled={item.disabled}
         onPress={item.onPress}
-        disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.pillButton,
-          isActive && { backgroundColor: theme.colors.accent.tint },
-          isDisabled && styles.pillButtonDisabled,
-          pressed && !isActive && !isDisabled && { backgroundColor: theme.colors.surface.secondary },
-        ]}
-      >
-        {item.icon && (
-          <Icon
-            name={item.icon}
-            size="medium"
-            color={isActive ? theme.colors.accent.strong : theme.colors.text.secondary}
-          />
-        )}
-        <Text
-          style={[
-            styles.pillButtonText,
-            item.emphasis && styles.pillButtonTextEmphasis,
-            isActive && [styles.pillButtonTextActive, { color: theme.colors.accent.strong }],
-            isDisabled && { color: theme.colors.text.disabled },
-          ]}
-        >
-          {item.title}
-        </Text>
-        <Text
-          style={[
-            styles.pillChevron,
-            isActive && { color: theme.colors.accent.strong },
-            isDisabled && { color: theme.colors.text.disabled },
-          ]}
-        >
-          {item.chevron === 'right' ? '▸' : '▼'}
-        </Text>
-      </Pressable>
-    );
-  };
-
-  const renderItemButton = (item: ControlBarItemButton, index: number) => {
-    const isActive = item.active ?? false;
-    const isDisabled = item.disabled ?? false;
-
-    return (
-      <Pressable
-        key={index}
-        onPress={item.onPress}
-        disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.itemButton,
-          { borderRadius: theme.radius.segment },
-          isActive && { backgroundColor: theme.colors.accent.tint },
-          isDisabled && styles.itemButtonDisabled,
-          pressed && !isActive && !isDisabled && { backgroundColor: theme.colors.surface.secondary },
-        ]}
-      >
-        <View style={styles.itemButtonContent}>
-          <Text
-            style={[
-              styles.itemButtonTitle,
-              { color: theme.colors.text.primary },
-              isActive && { color: theme.colors.accent.strong },
-              isDisabled && { color: theme.colors.text.disabled },
-            ]}
-            numberOfLines={1}
-          >
-            {item.title}
-          </Text>
-          {item.subtitle && (
-            <Text
-              style={[
-                styles.itemButtonSubtitle,
-                { color: theme.colors.text.muted },
-                isDisabled && { color: theme.colors.text.disabled },
-              ]}
-              numberOfLines={1}
-            >
-              {item.subtitle}
-            </Text>
-          )}
-        </View>
-        <Icon
-          name="chevron-down-outline"
-          size="medium"
-          color={isActive ? theme.colors.accent.strong : theme.colors.text.secondary}
-          style={styles.itemButtonChevron}
-        />
-      </Pressable>
-    );
-  };
-
-  const renderIconItem = (item: ControlBarIconItem, index: number) => {
-    return (
-      <IconButton
-        key={index}
-        icon={item.icon}
-        size="md"
-        variant={item.variant ?? 'default'}
-        onPress={item.onPress}
-        accessibilityLabel={item.accessibilityLabel}
-        style={item.active ? { backgroundColor: theme.colors.accent.strong } : undefined}
+        accessibilityLabel={item.type === 'itemButton' && item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
       />
     );
   };
 
-  const renderLeftItem = (item: ControlBarLeftItem, index: number) => {
-    if (item.type === 'pill') {
-      return renderPillItem(item, index);
-    } else if (item.type === 'itemButton') {
-      return renderItemButton(item, index);
-    }
-    return null;
-  };
-
-  const renderRightItem = (item: ControlBarRightItem, index: number) => {
-    if (item.type === 'pill') {
-      return renderPillItem(item, index);
-    } else if (item.type === 'icon') {
-      return renderIconItem(item, index);
-    }
-    return null;
-  };
-
   return (
-    <View style={[styles.container, containerStyle]}>
-      <View
-        style={[
-          styles.surface,
-          {
-            backgroundColor: theme.colors.surface.solid,
-            borderColor: theme.colors.border.hairline,
-            borderRadius: theme.radius.medium,
-
-          },
-        ]}
-      >
-        <View style={styles.row}>
-          <View style={styles.col1}>
-            {col1 && renderLeftItem(col1, 0)}
-          </View>
-
-          <View style={styles.col2}>
-            {col2 && renderLeftItem(col2, 0)}
-          </View>
-
-          <View style={styles.col3}>
-            {col3Items.map((item, index) => renderRightItem(item, index))}
-          </View>
-        </View>
+    <View style={[styles.row, { gap: theme.spacing.sm }, containerStyle]}>
+      <View style={[styles.col, styles.start]}>{col1 && pill(col1, 'c1')}</View>
+      <View style={[styles.col, styles.center]}>{col2 && pill(col2, 'c2')}</View>
+      <View style={[styles.col, styles.end, { gap: theme.spacing.xs }]}>
+        {col3Items.map((item, i) =>
+          item.type === 'pill' ? (
+            pill(item, `r${i}`)
+          ) : (
+            <IconButton
+              key={`r${i}`}
+              icon={item.icon}
+              size="md"
+              variant={item.active ? 'primary' : 'glass'}
+              onPress={item.onPress}
+              accessibilityLabel={item.accessibilityLabel}
+            />
+          ),
+        )}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: spacing.sm,
-  },
-  surface: {
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.sm,
-    borderWidth: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  col1: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    minWidth: 0,
-  },
-  col2: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 0,
-  },
-  col3: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.xs,
-  },
-  pillButton: {
-    height: 28,
-    paddingHorizontal: spacing.base,
-    borderRadius: radius.sheet,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  pillButtonText: {
-    ...typography.body,
-  },
-  pillButtonTextEmphasis: {
-    ...typography.input,
-    fontWeight: '600',
-  },
-  pillButtonTextActive: {
-    fontWeight: '600',
-  },
-  pillButtonDisabled: {
-    opacity: 0.5,
-  },
-  pillChevron: {
-    ...typography.caption,
-    marginLeft: spacing.tiny,
-  },
-  itemButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    minWidth: 0,
-    flexShrink: 1,
-  },
-  itemButtonContent: {
-    flex: 1,
-    minWidth: 0,
-    marginRight: spacing.xs,
-  },
-  itemButtonTitle: {
-    ...typography.button,
-    marginBottom: spacing.hair,
-  },
-  itemButtonSubtitle: {
-    ...typography.bodySmall,
-  },
-  itemButtonChevron: {
-    marginLeft: spacing.xs,
-    flexShrink: 0,
-  },
-  itemButtonDisabled: {
-    opacity: 0.5,
-  },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  col: { flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 0 },
+  start: { justifyContent: 'flex-start' },
+  center: { justifyContent: 'center' },
+  end: { justifyContent: 'flex-end' },
 });

@@ -9,9 +9,12 @@ export type PillTone = 'neutral' | 'positive' | 'negative' | 'accent';
 type Props = {
   label: string;
   icon?: IconName;
+  /** Icon after the label (e.g. a dropdown chevron). */
+  trailingIcon?: IconName;
   tone?: PillTone;
   /** Selected chips use the raised "active" glass. */
   selected?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
   size?: 'sm' | 'md';
   accessibilityLabel?: string;
@@ -22,6 +25,8 @@ type Props = {
 export default function GlassPill({
   label,
   icon,
+  trailingIcon,
+  disabled = false,
   tone = 'neutral',
   selected = false,
   onPress,
@@ -36,7 +41,7 @@ export default function GlassPill({
     negative: theme.colors.negative.text,
     accent: theme.colors.accent.strong,
   }[tone];
-  const color = selected ? theme.colors.text.primary : toneColor;
+  const color = disabled ? theme.colors.text.disabled : selected ? theme.colors.text.primary : toneColor;
   const height = size === 'sm' ? theme.size.pillSmall : theme.size.pill;
 
   const surface = (pressed: boolean) => (
@@ -50,6 +55,7 @@ export default function GlassPill({
       <Text style={[theme.typography.pill, { color }]} numberOfLines={1}>
         {label}
       </Text>
+      {trailingIcon && <Icon name={trailingIcon} size="small" color={color} />}
     </GlassSurface>
   );
 
@@ -60,8 +66,9 @@ export default function GlassPill({
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
       accessibilityLabel={accessibilityLabel ?? label}
       style={[styles.self, style]}
     >
