@@ -1148,7 +1148,7 @@ export default function ScenarioExplorerScreen() {
         <View style={{ gap: theme.spacing.xs }}>
           <Text style={[theme.typography.eyebrow, { color: theme.colors.text.secondary }]}>{template.question}</Text>
           {SCENARIO_IMPACT_TEXT[template.id] ? (
-            <Text style={[theme.typography.lede, { color: theme.colors.text.hero }]}>{SCENARIO_IMPACT_TEXT[template.id]}</Text>
+            <Text style={[theme.typography.body, { color: theme.colors.text.legend }]}>{SCENARIO_IMPACT_TEXT[template.id]}</Text>
           ) : null}
           {narrative ? (
             <View style={{ paddingTop: theme.spacing.sm }}>
@@ -1231,7 +1231,7 @@ export default function ScenarioExplorerScreen() {
                   <Divider variant="section" />
                   <SectionHeader
                     variant="card"
-                    title="What difference does it make?"
+                    title="Net worth over time"
                     right={<ChartLegend items={[{ label: 'With change', kind: 'primary' }, { label: 'Now', kind: 'baseline' }]} />}
                   />
                   <GlassLineChart

@@ -88,7 +88,7 @@ export default function WhatIfPickerScreen() {
         leading={<IconTile icon={iconFor(template.icon)} tone="neutral" />}
         title={SHORT_LABELS[template.id] ?? template.question}
         subtitle={template.description}
-        value={enabled ? undefined : <GlassPill label="Coming soon" size="sm" />}
+        value={enabled ? undefined : <GlassPill label="Coming soon" size="sm" style={styles.centered} />}
         chevron={enabled}
         disabled={!enabled}
         onPress={enabled ? () => navigation.navigate('ScenarioExplorer', { templateId: template.id }) : undefined}
@@ -135,4 +135,5 @@ export default function WhatIfPickerScreen() {
 
 const styles = StyleSheet.create({
   stack: { flexDirection: 'column' },
+  centered: { alignSelf: 'center' },
 });
