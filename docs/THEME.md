@@ -1,7 +1,7 @@
 # Theme System — Mono Glass
 
 Visual design only: nothing here touches finance, projection, scenario or persistence logic.
-Design sources: `/workspace/pf-snapshot-design/mockups/f_monoglass_*.png` (light) and `g_monoblackglass_*.png` (dark); CSS in `src/mono.py`. History and rationale: `docs/plans/MONO_GLASS_PLAN.md`. The previous "Urban Slate" system is archived in `docs/archive/`.
+Design sources: `/workspace/pf-snapshot-design/mockups/f_monoglass_*.png` (light) and `g_monoblackglass_*.png` (dark); CSS in `src/mono.py`. History and rationale: `docs/plans/MONO_GLASS_PLAN.md`. The previous design system is archived in `docs/archive/`.
 
 ## One rule
 
