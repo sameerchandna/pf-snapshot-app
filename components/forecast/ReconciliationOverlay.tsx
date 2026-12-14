@@ -194,7 +194,7 @@ export default function ReconciliationOverlay({
 function makeStyles(theme: Theme) {
   return StyleSheet.create({
     reconciliationPanel: {
-      borderWidth: 1,
+      borderWidth: theme.size.border,
       borderColor: theme.colors.border.hairline,
       borderRadius: theme.radius.segment,
       padding: layout.inputPadding,
@@ -202,10 +202,8 @@ function makeStyles(theme: Theme) {
     },
     reconciliationTitle: {
       ...theme.typography.cardLabel,
-      fontWeight: '600',
       color: theme.colors.text.legend,
       marginBottom: spacing.sm,
-      fontFamily: 'monospace',
     },
     reconciliationRow: {
       flexDirection: 'row',
@@ -216,27 +214,23 @@ function makeStyles(theme: Theme) {
     reconciliationLabel: {
       ...theme.typography.bodySmall,
       color: theme.colors.text.muted,
-      fontFamily: 'monospace',
       flex: 1,
     },
     reconciliationValue: {
       ...theme.typography.bodySmall,
       color: theme.colors.text.primary,
-      fontFamily: 'monospace',
-      fontWeight: '600',
       textAlign: 'right',
     },
     reconciliationPass: {},
     reconciliationFail: {},
     reconciliationWarning: {
-      borderWidth: 1,
+      borderWidth: theme.size.border,
       borderRadius: theme.radius.small,
       padding: spacing.sm,
       marginTop: spacing.sm,
     },
     reconciliationWarningText: {
       ...theme.typography.bodySmall,
-      fontFamily: 'monospace',
     },
   });
 }

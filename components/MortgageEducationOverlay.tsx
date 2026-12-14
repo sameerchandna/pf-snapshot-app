@@ -21,7 +21,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { typography, spacing, layout } from '../ui/theme/theme';
+import { typography, spacing, layout, size } from '../ui/theme/theme';
 import IconButton from './IconButton';
 import Divider from './Divider';
 
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalBody: {
-    maxHeight: 400,
+    maxHeight: size.overlayBodyMaxHeight,
   },
   modalBodyContent: {
     paddingHorizontal: layout.screenPadding,

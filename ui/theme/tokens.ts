@@ -131,6 +131,7 @@ export const size = {
   field: { narrow: 64, compact: 72, amount: 96 },
   swipeAction: 72,
   checkbox: { box: 24, circle: 22 },
+  overlayBodyMaxHeight: 400,
   sheetGrabber: { width: 40, height: 5 },
   sheetMaxHeightRatio: 0.85,
   tabBarGap: 12,

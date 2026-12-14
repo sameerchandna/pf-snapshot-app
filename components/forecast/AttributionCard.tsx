@@ -65,7 +65,7 @@ export default function AttributionCard({ title, subtitle, education, rows, show
 function makeStyles(theme: Theme) {
   return StyleSheet.create({
     attrCard: {
-      borderWidth: 1,
+      borderWidth: theme.size.border,
       borderColor: theme.colors.border.hairline,
       borderRadius: theme.radius.large,
       padding: spacing.base,
