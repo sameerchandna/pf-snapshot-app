@@ -2722,9 +2722,6 @@ function makeStyles(theme: Theme) {
       paddingTop: theme.spacing.zero,
       paddingBottom: theme.spacing.base,
     },
-    projectionStickyHeader: {
-      zIndex: 10,
-    },
     innerContent: {
       padding: theme.spacing.base,
       paddingTop: theme.spacing.tiny,
@@ -2814,19 +2811,18 @@ function makeStyles(theme: Theme) {
       borderRadius: theme.radius.segment,
       paddingVertical: theme.spacing.xs,
       paddingHorizontal: theme.layout.inputPadding,
-      borderWidth: 1,
+      borderWidth: theme.size.border,
       borderColor: theme.colors.border.default,
     },
     reconciliationToggleText: {
       ...theme.typography.bodySmall,
       color: theme.colors.text.muted,
-      fontFamily: 'monospace',
     },
     modalWarningBanner: {
       marginBottom: theme.spacing.base,
       padding: theme.layout.blockPadding,
       borderRadius: theme.radius.medium,
-      borderWidth: 1,
+      borderWidth: theme.size.border,
     },
     modalWarningBannerText: {
       ...theme.typography.body,
