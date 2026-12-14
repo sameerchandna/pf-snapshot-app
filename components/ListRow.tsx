@@ -70,6 +70,7 @@ export default function ListRow({
   );
 
   const rowStyle: ViewStyle = {
+    ...(disabled ? { opacity: theme.opacity.disabled } : null),
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.md,

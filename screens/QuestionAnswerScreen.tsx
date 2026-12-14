@@ -1,10 +1,9 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
-import SectionCard from '../components/SectionCard';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
 import Button from '../components/Button';
 import { useSnapshot } from '../context/SnapshotContext';
 import { buildProjectionInputsFromState } from '../projection/buildProjectionInputs';
@@ -15,7 +14,6 @@ import {
   generateAssetsLongevityExplanation,
 } from '../projection/generateQuestionExplanation';
 import { useTheme } from '../ui/theme/useTheme';
-import { layout, spacing } from '../ui/theme/theme';
 
 type QuestionId = 'EARLIEST_RETIREMENT' | 'ASSETS_LONGEVITY';
 
@@ -110,14 +108,11 @@ export default function QuestionAnswerScreen() {
   };
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
-      <ScreenHeader title={meta.title} />
-
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+    <GlassScreen header={<ScreenHeader title={meta.title} />}>
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
         {/* Hero answer */}
-        <SectionCard>
-          <View style={styles.heroRow}>
+        <GlassCard>
+          <View style={{ gap: theme.spacing.xs }}>
             <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>
               {heroLabel}
             </Text>
@@ -125,14 +120,14 @@ export default function QuestionAnswerScreen() {
               {heroAnswer}
             </Text>
           </View>
-        </SectionCard>
+        </GlassCard>
 
         {/* Explanation paragraphs */}
         {paragraphs.length > 0 && (
-          <SectionCard>
-            <View style={styles.paragraphList}>
+          <GlassCard>
+            <View style={{ gap: theme.spacing.lg }}>
               {paragraphs.map((para, i) => (
-                <View key={i} style={styles.paragraph}>
+                <View key={i} style={{ gap: theme.spacing.xs }}>
                   <Text
                     style={[
                       theme.typography.cardLabel,
@@ -148,7 +143,7 @@ export default function QuestionAnswerScreen() {
                   </Text>
                   <Text
                     style={[
-                      theme.typography.input,
+                      theme.typography.body,
                       {
                         color:
                           para.kind === 'warning'
@@ -162,44 +157,20 @@ export default function QuestionAnswerScreen() {
                 </View>
               ))}
             </View>
-          </SectionCard>
+          </GlassCard>
         )}
 
         {/* CTA */}
         {ctaLabel && ctaParams && (
-          <View style={styles.ctaContainer}>
+          <View>
             <Button variant="primary" size="md" onPress={handleExploreCta}>{ctaLabel}</Button>
           </View>
         )}
-      </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+      </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: layout.screenPadding,
-    paddingTop: layout.screenPaddingTop,
-    paddingBottom: layout.screenPaddingBottom,
-    gap: layout.sectionGap,
-  },
-  heroRow: {
-    gap: spacing.xs,
-  },
-  paragraphList: {
-    gap: spacing.lg,
-  },
-  paragraph: {
-    gap: spacing.xs,
-  },
-  ctaContainer: {
-    marginTop: spacing.sm,
-  },
+  stack: { flexDirection: 'column' },
 });
