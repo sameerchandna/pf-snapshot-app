@@ -9,7 +9,7 @@ import { ContributionItem } from '../types';
 import { formatCurrencyFullSigned } from '../ui/formatters';
 import { parseMoney } from '../domain/domainValidation';
 import { useTheme } from '../ui/theme/useTheme';
-import AssetPickerField from '../components/AssetPickerField';
+import PickerField from '../components/PickerField';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 import InlineRowEditor from '../components/rows/InlineRowEditor';
 
@@ -112,9 +112,13 @@ export default function ContributionsDetailScreen() {
     }
 
     return (
-      <AssetPickerField
+      <PickerField
         value={props.value}
-        assets={state.assets}
+        items={state.assets}
+        placeholder="Select asset"
+        title="Select asset"
+        unknownLabel="Unknown asset"
+        createLabel="+ Create new asset"
         onChange={props.onChange}
         onCreate={() =>
           navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'AssetContributionDetail' })
