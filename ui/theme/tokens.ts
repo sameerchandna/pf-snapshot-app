@@ -128,6 +128,7 @@ export const size = {
   ratioBar: 6,
   legendDot: 8,
   legendLine: 18,
+  field: { narrow: 64, compact: 72, amount: 96 },
   checkbox: 22,
   swipeAction: 72,
   sheetGrabber: { width: 40, height: 5 },

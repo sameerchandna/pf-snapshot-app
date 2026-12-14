@@ -1,65 +1,36 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import SketchCircle from './SketchCircle';
-import { spacing } from '../ui/theme/theme';
+import IconButton from './IconButton';
 
-/**
- * Compact EditorActionGroup component for editor ADD/EDIT modes.
- * Replaces separate IconButtons with a segmented control-style container.
- * 
- * Provides a unified, bordered action group with save and cancel buttons.
- * Visual height: 36px (85-90% of input height ~40px)
- * Tap target height: 44pt (Apple HIG minimum)
- */
 type EditorActionGroupProps = {
   onSave: () => void;
   onCancel: () => void;
   editingItemId: string | null;
 };
 
-const CIRCLE_SIZE = 30;
-
+/** Save / cancel icon pair for inline editors (44pt hit targets). */
 export default function EditorActionGroup({ onSave, onCancel, editingItemId }: EditorActionGroupProps) {
   const { theme } = useTheme();
-
   return (
-    <View style={styles.row}>
-      <Pressable
+    <View style={[styles.row, { gap: theme.spacing.xs }]}>
+      <IconButton
+        icon="checkmark"
+        variant="primary"
+        backgroundColor={theme.colors.surface.secondary}
         onPress={onSave}
-        style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
         accessibilityLabel={editingItemId ? 'Save' : 'Add'}
-      >
-        <SketchCircle
-          size={CIRCLE_SIZE}
-          fillColor={theme.colors.surface.secondary}
-          borderColor={theme.colors.accent.strong}
-        >
-          <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✓</Text>
-        </SketchCircle>
-      </Pressable>
-
-      <Pressable
+      />
+      <IconButton
+        icon="close"
+        backgroundColor={theme.colors.surface.secondary}
         onPress={onCancel}
-        style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
         accessibilityLabel={editingItemId ? 'Cancel' : 'Clear'}
-      >
-        <SketchCircle
-          size={CIRCLE_SIZE}
-          fillColor={theme.colors.surface.secondary}
-          borderColor={theme.colors.accent.strong}
-        >
-          <Text style={[theme.typography.button, { color: theme.colors.accent.strong }]}>✕</Text>
-        </SketchCircle>
-      </Pressable>
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
+  row: { flexDirection: 'row', alignItems: 'center' },
 });

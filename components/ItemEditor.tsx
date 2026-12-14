@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, TextInput } from 'react-native';
 import EditorActionGroup from './EditorActionGroup';
 import SegmentedControl from './SegmentedControl';
 import { useTheme } from '../ui/theme/useTheme';
-import SketchCard from './SketchCard';
-import { spacing, layout } from '../ui/theme/theme';
+import GlassField from './GlassField';
+import { spacing, layout, size, opacity } from '../ui/theme/theme';
 
 type ItemEditorProps = {
   // State
@@ -108,7 +108,7 @@ export default function ItemEditor({
             },
           ]}
         >
-          <Text style={[styles.errorTitle, theme.typography.body, { fontWeight: '700', color: theme.colors.negative.text }]}>
+          <Text style={[styles.errorTitle, theme.typography.label, { color: theme.colors.negative.text }]}>
             Can't save
           </Text>
           <Text style={[styles.errorText, theme.typography.body, { color: theme.colors.negative.text }]}>{errorMessage}</Text>
@@ -128,64 +128,37 @@ export default function ItemEditor({
               })}
             </View>
           ) : (
-            <SketchCard
-              borderColor={theme.colors.accent.strong}
-              fillColor={theme.colors.surface.secondary}
-              borderRadius={theme.radius.medium}
-              style={styles.activeEntryNameSplit}
-            >
-              <TextInput
-                style={[styles.inputInner, theme.typography.input, { color: theme.colors.text.primary }]}
+            <GlassField style={styles.activeEntryNameSplit}
                 value={draftName}
                 onChangeText={onDraftNameChange}
                 placeholder="Name"
-                placeholderTextColor={theme.colors.text.disabled}
                 autoFocus={false}
                 returnKeyType="next"
                 onFocus={() => onFocusedInputChange('name')}
                 onBlur={() => onFocusedInputChange(null)}
               />
-            </SketchCard>
           )
         ) : null}
-        <SketchCard
-          borderColor={theme.colors.accent.strong}
-          fillColor={theme.colors.surface.secondary}
-          borderRadius={theme.radius.medium}
-          style={styles.activeEntryAmountSplit}
-        >
-          <TextInput
-            style={[styles.inputInner, theme.typography.input, { color: theme.colors.text.primary }]}
+        <GlassField style={styles.activeEntryAmountSplit}
             value={draftAmount}
             onChangeText={onDraftAmountChange}
             placeholder="Amount"
-            placeholderTextColor={theme.colors.text.disabled}
             keyboardType="numeric"
             returnKeyType={hasLiquidityAssumptions ? 'next' : secondaryOnly ? 'next' : 'done'}
             onSubmitEditing={!hasLiquidityAssumptions && !secondaryOnly ? onSave : undefined}
             onFocus={() => onFocusedInputChange('amount')}
             onBlur={() => onFocusedInputChange(null)}
           />
-        </SketchCard>
         {/* Secondary field inline (e.g. Interest Rate) — only when no liquidity controls */}
         {secondaryOnly ? (
-          <SketchCard
-            borderColor={theme.colors.accent.strong}
-            fillColor={theme.colors.surface.secondary}
-            borderRadius={theme.radius.medium}
-            style={styles.activeEntrySecondarySplit}
-          >
-            <TextInput
-              style={[styles.inputInner, theme.typography.input, { color: theme.colors.text.primary, textAlign: 'center' }]}
+          <GlassField style={styles.activeEntrySecondarySplit} align="center"
               value={draftSecondaryNumber}
               onChangeText={onDraftSecondaryNumberChange}
               placeholder={secondaryNumberField!.placeholder ?? '%'}
-              placeholderTextColor={theme.colors.text.disabled}
               keyboardType="numeric"
               returnKeyType="done"
               onSubmitEditing={onSave}
             />
-          </SketchCard>
         ) : null}
         {!hasLiquidityAssumptions ? (
           <>
@@ -208,23 +181,14 @@ export default function ItemEditor({
               <Text style={[styles.fieldLabel, theme.typography.cardLabel, { color: theme.colors.text.disabled }]}>
                 Growth %
               </Text>
-              <SketchCard
-                borderColor={theme.colors.accent.strong}
-                fillColor={theme.colors.surface.secondary}
-                borderRadius={theme.radius.medium}
-                style={styles.growthInput}
-              >
-                <TextInput
-                  style={[styles.inputInner, theme.typography.input, { color: theme.colors.text.primary }]}
+              <GlassField style={styles.growthInput}
                   value={draftSecondaryNumber}
                   onChangeText={onDraftSecondaryNumberChange}
                   placeholder={secondaryNumberField.placeholder ?? '0'}
-                  placeholderTextColor={theme.colors.text.disabled}
                   keyboardType="numeric"
                   returnKeyType={liquidityField ? 'next' : 'done'}
                   onSubmitEditing={!liquidityField ? onSave : undefined}
                 />
-              </SketchCard>
             </View>
           ) : null}
 
@@ -259,24 +223,15 @@ export default function ItemEditor({
               <Text style={[styles.fieldLabel, theme.typography.cardLabel, { color: theme.colors.text.disabled }]}>
                 Unlock age
               </Text>
-              <SketchCard
-                borderColor={theme.colors.accent.strong}
-                fillColor={theme.colors.surface.secondary}
-                borderRadius={theme.radius.medium}
-                style={styles.unlockInput}
-              >
-                <TextInput
-                  style={[styles.inputInner, theme.typography.input, { color: theme.colors.text.primary }]}
+              <GlassField style={styles.unlockInput}
                   value={draftUnlockAge}
                   onChangeText={onDraftUnlockAgeChange}
                   placeholder="55"
-                  placeholderTextColor={theme.colors.text.disabled}
                   keyboardType="numeric"
                   returnKeyType="done"
                   onSubmitEditing={onSave}
                   editable={unlockLocked}
                 />
-              </SketchCard>
             </View>
           ) : null}
         </View>
@@ -298,7 +253,6 @@ export default function ItemEditor({
 
 const styles = StyleSheet.create({
   activeEntryWrapper: {
-    // No margin — spacing handled by SectionCard paddingVertical
   },
   activeEntryRow: {
     flexDirection: 'row',
@@ -313,17 +267,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   activeEntrySecondarySplit: {
-    width: 64,
+    width: size.field.narrow,
   },
   activeEntryAmountSplit: {
     flex: 0.45,
   },
-  inputInner: {
-    padding: layout.inputPadding,
-    alignSelf: 'stretch',
-  },
   errorCard: {
-    borderWidth: 1,
+    borderWidth: size.border,
     padding: layout.inputPadding,
     marginBottom: spacing.sm,
   },
@@ -343,7 +293,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   growthWrapper: {
-    width: 72,
+    width: size.field.compact,
   },
   growthInput: {
     width: '100%',
@@ -355,10 +305,10 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   unlockWrapper: {
-    width: 72,
+    width: size.field.compact,
   },
   unlockDisabled: {
-    opacity: 0.35,
+    opacity: opacity.disabled,
   },
   unlockInput: {
     width: '100%',
