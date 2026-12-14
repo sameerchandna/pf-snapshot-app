@@ -105,6 +105,7 @@ export default function InlineRowEditor({
           keyboardType="numeric"
           returnKeyType="done"
           onSubmitEditing={onSave}
+          autoFocus={!!nameSlot}
         />
 
         <EditorActionGroup onSave={onSave} onCancel={onCancel} editingItemId={null} />
