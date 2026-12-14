@@ -1274,7 +1274,6 @@ export default function EditableCollectionScreen<TItem>({
   );
 }
 
-const ROW_HEIGHT = 44;
 
 const styles = StyleSheet.create({
   keyboardAvoiding: {

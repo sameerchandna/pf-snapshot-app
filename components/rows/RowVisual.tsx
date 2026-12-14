@@ -25,7 +25,7 @@
 import React, { ReactNode, useState } from 'react';
 import { StyleSheet, Text, View, LayoutChangeEvent } from 'react-native';
 import { useTheme } from '../../ui/theme/useTheme';
-import { layout, spacing } from '../../ui/theme/theme';
+import { layout, spacing, size } from '../../ui/theme/theme';
 
 type Props = {
   title: string;
@@ -42,9 +42,6 @@ type Props = {
   highlightColor?: string;
 };
 
-// Fixed row height - a layout invariant, not a theme token.
-// This ensures consistent alignment across all rows regardless of content.
-const ROW_HEIGHT = 44;
 
 export default function RowVisual({
   title,
@@ -186,7 +183,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: ROW_HEIGHT, // Fixed layout invariant, not a theme token
+    height: size.hitTarget, // fixed row height keeps alignment consistent
     paddingVertical: spacing.zero,
     paddingHorizontal: layout.rowPaddingHorizontal,
   },

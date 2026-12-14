@@ -38,7 +38,6 @@ function getScenarioPreviewText(scenario: Scenario, assets: Array<{ id: string; 
   return '';
 }
 
-const ROW_HEIGHT = 44;
 
 export default function ScenarioManagementScreen() {
   const navigation = useNavigation<any>();
