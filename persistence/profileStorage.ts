@@ -1,98 +1,55 @@
 // Profile persistence layer using AsyncStorage
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { ProfilesState, ProfileState, ProfileId, SnapshotState, GoalConfig } from '../types';
-import { emptySnapshotState, coerceSnapshotState } from '../domain/domainValidation';
+import type { ProfilesState, ProfileState, ProfileId, SnapshotState } from '../types';
 import { createBaselineScenario, BASELINE_SCENARIO_ID } from '../domain/scenario/types';
-import type { Scenario, ScenarioId } from '../domain/scenario/types';
+import { createEmptyProfilesState } from './profileValidation';
+import {
+  PROFILES_STORAGE_KEY,
+  loadProfilesStateResultFrom,
+  type LoadResult,
+} from './profileLoad';
 
-const PROFILES_STORAGE_KEY = '@profiles_state';
+export { createEmptyProfilesState };
+export type { LoadResult, LoadStatus } from './profileLoad';
+export { PROFILES_CORRUPT_BACKUP_KEY, isSafeToSave } from './profileLoad';
 
 /**
- * Creates an empty ProfilesState with a default profile.
- * Exported for demo mode initialization.
+ * Loads ProfilesState from storage and reports what happened:
+ * 'ok' | 'empty' (fresh install) | 'corrupt' (raw copied to a backup key) | 'error' (read threw).
+ * Callers MUST NOT save the returned state when status is 'corrupt' or 'error'.
  */
-export function createEmptyProfilesState(): ProfilesState {
-  const now = Date.now();
-  const defaultProfileId: ProfileId = 'default-profile';
-  
-  const defaultProfile: ProfileState = {
-    snapshotState: emptySnapshotState(),
-    scenarioState: {
-      scenarios: [createBaselineScenario()],
-      activeScenarioId: BASELINE_SCENARIO_ID,
-    },
-    goalState: { goals: [] },
-    meta: {
-      name: 'My Profile',
-      createdAt: now,
-      lastOpenedAt: now,
-    },
-  };
-
-  return {
-    activeProfileId: defaultProfileId,
-    profiles: {
-      [defaultProfileId]: defaultProfile,
-    },
-  };
+export function loadProfilesStateResult(): Promise<LoadResult> {
+  return loadProfilesStateResultFrom(AsyncStorage);
 }
 
 /**
- * Loads ProfilesState from storage.
- * Returns empty state if missing or invalid.
+ * Legacy loader: returns just the state (an empty state if missing/unreadable).
+ * Prefer loadProfilesStateResult(). The returned state may be a throwaway empty
+ * state after a failed load, so never save it without checking the status.
  */
 export async function loadProfilesState(): Promise<ProfilesState> {
-  try {
-    const jsonValue = await AsyncStorage.getItem(PROFILES_STORAGE_KEY);
-    if (jsonValue == null) {
-      return createEmptyProfilesState();
-    }
-
-    try {
-      const parsed: unknown = JSON.parse(jsonValue);
-      const validated = validateProfilesState(parsed);
-      return validated;
-    } catch (parseError) {
-      console.error('Error parsing profiles state:', parseError);
-      return createEmptyProfilesState();
-    }
-  } catch (e) {
-    console.error('Error loading profiles state:', e);
-    return createEmptyProfilesState();
-  }
+  return (await loadProfilesStateResult()).state;
 }
 
 /**
  * Loads ProfilesState from storage if present.
- * Returns null if key is missing, validated state otherwise.
+ * Returns null if the key is missing or the read failed. Unreadable data also yields null
+ * (the raw text is preserved in the backup key), never an empty state that could be saved.
  */
 export async function loadProfilesStateIfPresent(): Promise<ProfilesState | null> {
-  try {
-    const jsonValue = await AsyncStorage.getItem(PROFILES_STORAGE_KEY);
-    if (jsonValue == null) return null;
-
-    try {
-      const parsed: unknown = JSON.parse(jsonValue);
-      const validated = validateProfilesState(parsed);
-      return validated;
-    } catch (parseError) {
-      console.error('Error parsing profiles state:', parseError);
-      return createEmptyProfilesState();
-    }
-  } catch (e) {
-    console.error('Error loading profiles state:', e);
-    return null;
-  }
+  const result = await loadProfilesStateResult();
+  return result.status === 'ok' ? result.state : null;
 }
 
 /**
  * Saves ProfilesState to storage.
- * Best-effort: does not throw on failure.
- * 
+ * Does not throw. Returns true if the write succeeded, false otherwise
+ * (callers that ignore the result keep working).
+ *
  * Note: Does NOT mutate the input state. Creates a copy with updated lastOpenedAt.
  */
-export async function saveProfilesState(state: ProfilesState): Promise<void> {
+export async function saveProfilesState(state: ProfilesState): Promise<boolean> {
   try {
     // Update lastOpenedAt for active profile (create new object, don't mutate)
     const activeProfile = state.profiles[state.activeProfileId];
@@ -114,8 +71,10 @@ export async function saveProfilesState(state: ProfilesState): Promise<void> {
 
     const jsonValue = JSON.stringify(stateToSave);
     await AsyncStorage.setItem(PROFILES_STORAGE_KEY, jsonValue);
+    return true;
   } catch (e) {
     console.error('Error saving profiles state:', e);
+    return false;
   }
 }
 
@@ -491,108 +450,5 @@ export function deleteProfile(
   };
 }
 
-/**
- * Validates and coerces unknown data into ProfilesState.
- * Falls back to empty state on validation failure.
- */
-export function validateProfilesState(raw: unknown): ProfilesState {
-  if (!isRecord(raw)) {
-    console.error('Invalid profiles state: not an object');
-    return createEmptyProfilesState();
-  }
-
-  const activeProfileId = typeof raw.activeProfileId === 'string' ? raw.activeProfileId : null;
-  const profiles = isRecord(raw.profiles) ? raw.profiles : {};
-
-  if (!activeProfileId || !profiles[activeProfileId]) {
-    console.error('Invalid profiles state: missing activeProfileId or profile');
-    return createEmptyProfilesState();
-  }
-
-  // Validate all profiles
-  const validatedProfiles: Record<ProfileId, ProfileState> = {};
-  for (const [id, profile] of Object.entries(profiles)) {
-    if (isRecord(profile)) {
-      const validated = validateProfileState(profile);
-      if (validated) {
-        validatedProfiles[id] = validated;
-      }
-    }
-  }
-
-  // Ensure active profile exists
-  if (!validatedProfiles[activeProfileId]) {
-    console.error('Invalid profiles state: active profile validation failed');
-    return createEmptyProfilesState();
-  }
-
-  return {
-    activeProfileId,
-    profiles: validatedProfiles,
-  };
-}
-
-/**
- * Validates a single ProfileState.
- * Returns null if validation fails.
- */
-function validateProfileState(raw: unknown): ProfileState | null {
-  if (!isRecord(raw)) return null;
-
-  // Validate snapshotState (minimal check - full validation happens in domainValidation)
-  if (!isRecord(raw.snapshotState)) return null;
-
-  // Validate scenarioState
-  if (!isRecord(raw.scenarioState)) return null;
-  const scenarios = Array.isArray(raw.scenarioState.scenarios) 
-    ? raw.scenarioState.scenarios.filter((s): s is Scenario => isRecord(s) && typeof s.id === 'string')
-    : [createBaselineScenario()];
-  
-  // Ensure baseline exists
-  const hasBaseline = scenarios.some(s => s.id === BASELINE_SCENARIO_ID);
-  if (!hasBaseline) {
-    scenarios.unshift(createBaselineScenario());
-  }
-
-  const activeScenarioId = typeof raw.scenarioState.activeScenarioId === 'string'
-    ? raw.scenarioState.activeScenarioId
-    : BASELINE_SCENARIO_ID;
-
-  // Validate meta
-  if (!isRecord(raw.meta)) return null;
-  const meta = {
-    name: typeof raw.meta.name === 'string' ? raw.meta.name : 'My Profile',
-    createdAt: typeof raw.meta.createdAt === 'number' ? raw.meta.createdAt : Date.now(),
-    lastOpenedAt: typeof raw.meta.lastOpenedAt === 'number' ? raw.meta.lastOpenedAt : Date.now(),
-  };
-
-  const migratedSnapshotState = coerceSnapshotState(raw.snapshotState);
-
-  // Validate goalState — default to empty if missing or invalid (backward compat)
-  const rawGoalState = isRecord(raw.goalState) ? raw.goalState : null;
-  const goals: GoalConfig[] = Array.isArray(rawGoalState?.goals)
-    ? (rawGoalState.goals as unknown[]).filter(isValidGoalConfig)
-    : [];
-
-  return {
-    snapshotState: migratedSnapshotState,
-    scenarioState: {
-      scenarios,
-      activeScenarioId,
-    },
-    goalState: { goals },
-    meta,
-  };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
-function isValidGoalConfig(v: unknown): v is GoalConfig {
-  if (!isRecord(v)) return false;
-  if (v.type === 'fi') return typeof v.target === 'number';
-  if (v.type === 'netWorthMilestone') return typeof v.target === 'number';
-  if (v.type === 'retirementIncome') return typeof v.target === 'number';
-  return false;
-}
+// Validation lives in ./profileValidation (pure, testable). Re-exported for existing callers.
+export { validateProfilesState, parseImportedProfilesState } from './profileValidation';

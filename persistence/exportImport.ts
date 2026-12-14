@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { validateProfilesState } from './profileStorage';
+import { parseImportedProfilesState } from './profileValidation';
 import type { ProfilesState } from '../types';
 
 const EXPORT_FILENAME = 'pf-snapshot-backup.json';
@@ -22,10 +22,11 @@ export async function exportData(state: ProfilesState): Promise<void> {
 }
 
 /**
- * Opens a document picker, reads the selected JSON file, and validates it as ProfilesState.
+ * Opens a document picker, reads the selected JSON file, and strictly validates it as ProfilesState.
  * Returns the validated ProfilesState on success.
- * Returns null if the user cancels or the file is invalid.
- * Throws with a descriptive message on read/parse failure so the caller can show an error.
+ * Returns null if the user cancels.
+ * THROWS if the file can't be read or is not a PF Snapshot backup; callers must not replace
+ * stored data in that case.
  */
 export async function importData(): Promise<ProfilesState | null> {
   const result = await DocumentPicker.getDocumentAsync({
@@ -46,13 +47,6 @@ export async function importData(): Promise<ProfilesState | null> {
     encoding: FileSystem.EncodingType.UTF8,
   });
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    throw new Error('The selected file is not valid JSON.');
-  }
-
-  const validated = validateProfilesState(parsed);
-  return validated;
+  // Strict: throws if the file isn't a PF Snapshot backup. Never falls back to an empty state.
+  return parseImportedProfilesState(json);
 }

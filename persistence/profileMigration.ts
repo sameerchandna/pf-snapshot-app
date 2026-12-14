@@ -46,12 +46,13 @@ async function hasLegacyState(): Promise<boolean> {
 /**
  * Checks if ProfilesState already exists.
  */
-async function hasProfilesState(): Promise<boolean> {
+async function hasProfilesState(): Promise<'present' | 'absent' | 'unknown'> {
   try {
     const profilesState = await AsyncStorage.getItem(PROFILES_STORAGE_KEY);
-    return profilesState != null;
+    // Presence only: a corrupt value still counts as present so it is never overwritten here.
+    return profilesState != null ? 'present' : 'absent';
   } catch {
-    return false;
+    return 'unknown';
   }
 }
 
@@ -75,7 +76,12 @@ export async function migrateLegacyStateToProfiles(): Promise<ProfilesState | nu
   }
 
   // Check if ProfilesState already exists
-  if (await hasProfilesState()) {
+  const profilesPresence = await hasProfilesState();
+  if (profilesPresence === 'unknown') {
+    // Can't tell whether real data exists: never risk overwriting it. Retry next launch.
+    return null;
+  }
+  if (profilesPresence === 'present') {
     // Mark as migrated to prevent re-running
     await markMigrationComplete();
     return null;

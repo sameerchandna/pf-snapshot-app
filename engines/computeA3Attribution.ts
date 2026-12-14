@@ -209,7 +209,11 @@ export function computeA3Attribution({
 }): A3Attribution {
   // CRITICAL: Validate that projectionInputs is provided (required, no fallback)
   if (!projectionInputs) {
-    throw new Error('[computeA3Attribution] projectionInputs is required and must be the exact object used to compute projectionSeries and projectionSummary');
+    const message = '[computeA3Attribution] projectionInputs is required and must be the exact object used to compute projectionSeries and projectionSummary';
+    // Throw only in development; production logs and falls through (callers on Forecast
+    // catch any later failure and show a placeholder instead of crashing).
+    if (__DEV__) throw new Error(message);
+    console.error(message);
   }
 
   // CRITICAL: Validate that projectionInputs matches the series/summary horizon
@@ -227,24 +231,34 @@ export function computeA3Attribution({
     // Allow small tolerance for floating point comparison
     const AGE_TOLERANCE = 0.01;
     
+    // Consistency problems throw in __DEV__ so developers catch mistakes.
+    // In production they are logged and the calculation continues: a crash
+    // during Forecast render is worse than a failed diagnostic check.
+    const reportInconsistency = (message: string) => {
+      if (__DEV__) throw new Error(message);
+      console.error(message);
+    };
+
     if (!Number.isFinite(inputsCurrentAge) || !Number.isFinite(inputsEndAge)) {
-      throw new Error(`[computeA3Attribution] projectionInputs has invalid horizon: currentAge=${inputsCurrentAge}, endAge=${inputsEndAge}. projectionInputs must be the exact object used to compute projectionSeries and projectionSummary.`);
-    }
-    
-    if (Math.abs(inputsCurrentAge - seriesStartAge) > AGE_TOLERANCE) {
-      throw new Error(`[computeA3Attribution] projectionInputs.currentAge (${inputsCurrentAge}) does not match projectionSeries start age (${seriesStartAge}). projectionInputs must be the exact object used to compute projectionSeries and projectionSummary.`);
-    }
-    
-    if (Math.abs(inputsEndAge - seriesEndAge) > AGE_TOLERANCE) {
-      throw new Error(`[computeA3Attribution] projectionInputs.endAge (${inputsEndAge}) does not match projectionSeries end age (${seriesEndAge}). projectionInputs must be the exact object used to compute projectionSeries and projectionSummary.`);
+      reportInconsistency(`[computeA3Attribution] projectionInputs has invalid horizon: currentAge=${inputsCurrentAge}, endAge=${inputsEndAge}. projectionInputs must be the exact object used to compute projectionSeries and projectionSummary.`);
+    } else {
+      if (Math.abs(inputsCurrentAge - seriesStartAge) > AGE_TOLERANCE) {
+        reportInconsistency(`[computeA3Attribution] projectionInputs.currentAge (${inputsCurrentAge}) does not match projectionSeries start age (${seriesStartAge}). projectionInputs must be the exact object used to compute projectionSeries and projectionSummary.`);
+      }
+
+      if (Math.abs(inputsEndAge - seriesEndAge) > AGE_TOLERANCE) {
+        reportInconsistency(`[computeA3Attribution] projectionInputs.endAge (${inputsEndAge}) does not match projectionSeries end age (${seriesEndAge}). projectionInputs must be the exact object used to compute projectionSeries and projectionSummary.`);
+      }
     }
   }
-  
-  // CRITICAL: Validate that projectionInputs.inflationRatePct matches snapshot (consistency check)
+
+  // Validate that both inflation rates are finite numbers (diagnostic only; values are not used below)
   const inputsInflationPct = Number(projectionInputs.inflationRatePct);
   const snapshotInflationPct = Number(snapshot.projection.inflationPct);
   if (!Number.isFinite(inputsInflationPct) || !Number.isFinite(snapshotInflationPct)) {
-    throw new Error(`[computeA3Attribution] Invalid inflation rates: projectionInputs.inflationRatePct=${inputsInflationPct}, snapshot.projection.inflationPct=${snapshotInflationPct}`);
+    const message = `[computeA3Attribution] Invalid inflation rates: projectionInputs.inflationRatePct=${inputsInflationPct}, snapshot.projection.inflationPct=${snapshotInflationPct}`;
+    if (__DEV__) throw new Error(message);
+    console.error(message);
   }
   
   // Note: We don't enforce exact match on inflationPct because scenarios may modify it

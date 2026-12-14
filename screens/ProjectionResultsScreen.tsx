@@ -58,6 +58,42 @@ import type { KpiData } from '../domain/kpi/kpiDefinitions';
 import { loadSelectedKpiIds, saveSelectedKpiIds } from '../domain/kpi/kpiStorage';
 import { niceTicks } from '../ui/charts/geometry';
 
+// Placeholder attribution used while switching profiles, or if attribution computation fails.
+const PLACEHOLDER_A3_ATTRIBUTION: A3Attribution = {
+  startingNetWorth: 0,
+  endingNetWorth: 0,
+  cashflow: {
+    grossIncome: 0,
+    pensionContributions: 0,
+    taxes: 0,
+    livingExpenses: 0,
+    netSurplus: 0,
+    postTaxContributions: 0,
+    debtRepayment: 0,
+  },
+  debt: {
+    interestPaid: 0,
+    principalRepaid: 0,
+    remainingDebt: 0,
+  },
+  assets: {
+    startingValue: 0,
+    contributions: 0,
+    growth: 0,
+    endingValue: 0,
+  },
+  reconciliation: {
+    lhs: 0,
+    rhs: 0,
+    delta: 0,
+  },
+  inactiveCounts: {
+    assets: 0,
+    liabilities: 0,
+    expenses: 0,
+  },
+};
+
 /** Monthly amount for surplus-redirect scenarios. Other kinds have no amountMonthly field. */
 function flowAmountMonthly(scenario: Scenario | null | undefined): number | undefined {
   if (!scenario) return undefined;
@@ -704,49 +740,23 @@ export default function ProjectionResultsScreen() {
     if (isSwitching) {
       // Return a placeholder attribution during switching to avoid errors
       // This will be recomputed once switching completes
-      return {
-        startingNetWorth: 0,
-        endingNetWorth: 0,
-        cashflow: {
-          grossIncome: 0,
-          pensionContributions: 0,
-          taxes: 0,
-          livingExpenses: 0,
-          netSurplus: 0,
-          postTaxContributions: 0,
-          debtRepayment: 0,
-        },
-        debt: {
-          interestPaid: 0,
-          principalRepaid: 0,
-          remainingDebt: 0,
-        },
-        assets: {
-          startingValue: 0,
-          contributions: 0,
-          growth: 0,
-          endingValue: 0,
-        },
-        reconciliation: {
-          lhs: 0,
-          rhs: 0,
-          delta: 0,
-        },
-        inactiveCounts: {
-          assets: 0,
-          liabilities: 0,
-          expenses: 0,
-        },
-      };
+      return PLACEHOLDER_A3_ATTRIBUTION;
     }
-    
-    const attribution = computeA3Attribution({
-      snapshot: state,
-      projectionSeries: baselineProjection.series,      // Always in sync with inputs
-      projectionSummary: baselineProjection.summary,    // Always in sync with inputs
-      projectionInputs: baselineProjection.inputs,      // Always in sync with series/summary
-      // Model 1: A3 treats baselineSeries as ground truth
-    });
+
+    let attribution: A3Attribution;
+    try {
+      attribution = computeA3Attribution({
+        snapshot: state,
+        projectionSeries: baselineProjection.series,      // Always in sync with inputs
+        projectionSummary: baselineProjection.summary,    // Always in sync with inputs
+        projectionInputs: baselineProjection.inputs,      // Always in sync with series/summary
+        // Model 1: A3 treats baselineSeries as ground truth
+      });
+    } catch (e) {
+      // Never crash Forecast render because attribution failed.
+      console.error('[Forecast] Baseline attribution failed; using placeholder', e);
+      return PLACEHOLDER_A3_ATTRIBUTION;
+    }
     
     // Guardrail: Verify baseline attribution matches baseline projection summary
     // CRITICAL: Baseline attribution must align with baselineSummary on all key metrics
@@ -973,12 +983,17 @@ export default function ProjectionResultsScreen() {
     
     // A3 must NEVER be scenario-aware - scenarioSeries already reflects different contributions and asset paths
     // Pass scenarioProjectionInputs to source contributions from scenario inputs (FLOW_TO_ASSET contributions)
-    return computeA3Attribution({
-      snapshot: state,
-      projectionSeries: quickWhatIfProjection.series,      // Always in sync with inputs
-      projectionSummary: quickWhatIfProjection.summary,    // Always in sync with inputs
-      projectionInputs: quickWhatIfProjection.inputs,      // Always in sync with series/summary
-    });
+    try {
+      return computeA3Attribution({
+        snapshot: state,
+        projectionSeries: quickWhatIfProjection.series,      // Always in sync with inputs
+        projectionSummary: quickWhatIfProjection.summary,    // Always in sync with inputs
+        projectionInputs: quickWhatIfProjection.inputs,      // Always in sync with series/summary
+      });
+    } catch (e) {
+      console.error('[Forecast] Quick What-If attribution failed; hiding scenario attribution', e);
+      return null;
+    }
   }, [quickWhatIfProjection, scenario.isActive, state, isSwitching]);
 
   // Phase Four: Compute persisted scenario A3 attribution (only when persisted scenario is active)
@@ -993,12 +1008,17 @@ export default function ProjectionResultsScreen() {
     
     // A3 must NEVER be scenario-aware - scenarioSeries already reflects different contributions and asset paths
     // Pass persistedScenarioProjectionInputs to source contributions from scenario inputs (FLOW_TO_ASSET contributions)
-    return computeA3Attribution({
-      snapshot: state,
-      projectionSeries: persistedScenarioProjection.series,      // Always in sync with inputs
-      projectionSummary: persistedScenarioProjection.summary,    // Always in sync with inputs
-      projectionInputs: persistedScenarioProjection.inputs,      // Always in sync with series/summary
-    });
+    try {
+      return computeA3Attribution({
+        snapshot: state,
+        projectionSeries: persistedScenarioProjection.series,      // Always in sync with inputs
+        projectionSummary: persistedScenarioProjection.summary,    // Always in sync with inputs
+        projectionInputs: persistedScenarioProjection.inputs,      // Always in sync with series/summary
+      });
+    } catch (e) {
+      console.error('[Forecast] Scenario attribution failed; hiding scenario attribution', e);
+      return null;
+    }
   }, [persistedScenarioProjection, activeScenario, state, isSwitching]);
 
   // Phase Four: A3 attribution wiring (Model 1)
