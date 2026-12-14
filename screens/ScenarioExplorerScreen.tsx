@@ -1,24 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import {
-  Modal,
-  PanResponder,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  Platform,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { VictoryChart, VictoryLine, VictoryAxis } from 'victory-native';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassPill from '../components/glass/GlassPill';
+import GlassSheet from '../components/glass/GlassSheet';
+import GlassLineChart, { type ChartSeries } from '../components/charts/GlassLineChart';
+import ChartLegend from '../components/charts/ChartLegend';
 import ScreenHeader from '../components/ScreenHeader';
 import SectionHeader from '../components/SectionHeader';
-import Icon from '../components/Icon';
-import SketchBackground from '../components/SketchBackground';
-import SketchCard from '../components/SketchCard';
+import ListRow from '../components/ListRow';
 import Divider from '../components/Divider';
-import SectionCard from '../components/SectionCard';
 import Button from '../components/Button';
 import { useSnapshot } from '../context/SnapshotContext';
 import { getTemplateById } from '../domain/scenario/templates';
@@ -31,11 +23,8 @@ import type { ProjectionSeriesPoint } from '../engines/projectionEngine';
 import { selectMonthlySurplus, selectSnapshotExpenses } from '../engines/selectors';
 import { saveScenario, setActiveScenarioId } from '../scenarioState';
 import { formatCurrencyCompact, formatCurrencyCompactSigned } from '../ui/formatters';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { typography, radius } from '../ui/theme/theme';
+import type { Theme } from '../ui/theme/theme';
 import CustomSlider from '../components/CustomSlider';
 
 // ─── Series analysis helpers ──────────────────────────────────────────────────
@@ -92,13 +81,13 @@ function findInflectionAge(
 
 // ─── Bold text renderer ───────────────────────────────────────────────────────
 
-function renderBoldText(text: string, style: object | object[]): React.ReactElement {
+function renderBoldText(text: string, style: object | object[], boldStyle: object): React.ReactElement {
   const parts = text.split(/\*\*(.*?)\*\*/g);
   return (
     <Text style={style}>
       {parts.map((part, i) =>
         i % 2 === 1
-          ? <Text key={i} style={{ fontWeight: '600' as const }}>{part}</Text>
+          ? <Text key={i} style={boldStyle}>{part}</Text>
           : part,
       )}
     </Text>
@@ -652,7 +641,6 @@ function generateId(): string {
 
 export default function ScenarioExplorerScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { templateId, initialValue, initialGrowthRate, initialTargetId, returnToTab } = route.params as RouteParams;
@@ -923,10 +911,6 @@ export default function ScenarioExplorerScreen() {
   };
 
   // --- Chart data ---
-  const chartWidth = 380;
-  const chartHeight = 240;
-  const chartPadding = { top: 8, bottom: 48, left: 64, right: 16 } as const;
-
   // --- Age selection via chart drag ---
   const [selectedAge, setSelectedAge] = useState<number>(() => baselineInputs.endAge);
 
@@ -936,42 +920,6 @@ export default function ScenarioExplorerScreen() {
       setSelectedAge(baselineInputs.endAge);
     }
   }, [baselineInputs.endAge, selectedAge]);
-
-  const mapTouchXToAge = useCallback((
-    touchX: number,
-    width: number,
-    padding: { left: number; right: number },
-    currentAge: number,
-    endAge: number
-  ): number | null => {
-    const plottableWidth = width - padding.left - padding.right;
-    if (plottableWidth <= 0) return null;
-    const touchXRelative = touchX - padding.left;
-    const clampedX = Math.max(0, Math.min(plottableWidth, touchXRelative));
-    const age = currentAge + (clampedX / plottableWidth) * (endAge - currentAge);
-    return Math.max(currentAge, Math.min(endAge, Math.round(age)));
-  }, []);
-
-  const chartPanResponder = useMemo(() => {
-    const currentAge = baselineInputs.currentAge;
-    const endAge = baselineInputs.endAge;
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: (_evt, gestureState) =>
-        Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2,
-      onPanResponderGrant: (evt, gestureState) => {
-        if (Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2) return;
-        const mapped = mapTouchXToAge(evt.nativeEvent.locationX, chartWidth, chartPadding, currentAge, endAge);
-        if (mapped !== null && mapped !== selectedAge) setSelectedAge(mapped);
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        if (Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2) return;
-        const mapped = mapTouchXToAge(evt.nativeEvent.locationX, chartWidth, chartPadding, currentAge, endAge);
-        if (mapped !== null && mapped !== selectedAge) setSelectedAge(mapped);
-      },
-    });
-  }, [baselineInputs.currentAge, baselineInputs.endAge, selectedAge, mapTouchXToAge]);
 
   // --- Point lookups at selectedAge ---
   const baselineAtAge = useMemo(() => {
@@ -1106,507 +1054,252 @@ export default function ScenarioExplorerScreen() {
 
   if (!template) {
     return (
-      <SafeAreaView edges={['top']} style={styles.container}>
-        <SketchBackground color={palette.accent} style={{flex:1}}>
-        <ScreenHeader title="What If" />
-        <View style={styles.errorState}>
-          <Text style={[theme.typography.body, { color: theme.colors.text.muted }]}>Template not found.</Text>
-        </View>
-        </SketchBackground>
-      </SafeAreaView>
+      <GlassScreen header={<ScreenHeader title="Explore" />}>
+        <Text style={[theme.typography.body, { color: theme.colors.text.muted }]}>Template not found.</Text>
+      </GlassScreen>
     );
   }
 
   const hasNoTargets = template.targetSelector !== null && targets.length === 0;
+  const targetNoun = template.targetSelector === 'asset' ? 'asset' : 'loan';
+  const isSaveDisabled =
+    (template.targetSelector !== null && !selectedTargetId) ||
+    (isMultiSlider
+      ? template.scenarioKind === 'MORTGAGE_WHAT_IF'
+        ? false
+        : (sliderValues.contribution ?? 0) <= 0
+      : sliderValue <= 0);
+
+  const sliderValueLabel = (text: string) => (
+    <Text style={[theme.typography.value, { color: theme.colors.text.hero }]}>{text}</Text>
+  );
+
+  const chartSeries: ChartSeries[] = [
+    { id: 'baseline', kind: 'baseline', points: baselineSeries.map(p => ({ x: p.age, y: p.netWorth })) },
+    { id: 'scenario', kind: 'primary', points: scenarioSeries.map(p => ({ x: p.age, y: p.netWorth })) },
+  ];
+  const chartXTicks = [baselineInputs.currentAge, baselineInputs.endAge];
+
+  const narrative = scenarioAtAge && baselineAtAge
+    ? buildNarrative({
+        scenarioKind: template.scenarioKind,
+        currentAge: baselineInputs.currentAge,
+        selectedAge,
+        baselineRetirementAge: baselineInputs.retirementAge,
+        sliderValue,
+        sliderValues,
+        baselineAtAge,
+        scenarioAtAge,
+        baselineSeries,
+        scenarioSeries,
+        originalLiability: template.scenarioKind === 'MORTGAGE_WHAT_IF' && selectedTargetId
+          ? state.liabilities.find(l => l.id === selectedTargetId)
+          : undefined,
+        liquidAssetsNow,
+        lockedUnlockAges: lockedAssetUnlockAges,
+        monthlyExpensesRetirement: baselineInputs.monthlyExpensesReal,
+        portfolioWeightedGrowthRate,
+        baselineAnnualIncome,
+        totalBaselineContributionsMonthly: baselineInputs.assetContributionsMonthly.reduce((s, c) => s + c.amountMonthly, 0),
+        totalMonthlyOutgoings: selectSnapshotExpenses(state),
+      })
+    : null;
+  const statusTone = narrative ? ({ ok: 'positive', concern: 'accent', critical: 'negative' } as const)[narrative.status] : 'neutral';
+
+  const emptyState = (title: string, body: string, cta: string, screen: string) => (
+    <GlassCard>
+      <View style={{ gap: theme.spacing.sm }}>
+        <Text style={[theme.typography.label, { color: theme.colors.text.primary }]}>{title}</Text>
+        <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>{body}</Text>
+        <Button variant="secondary" size="md" onPress={() => navigation.navigate('SnapshotTab', { screen })}>
+          {cta}
+        </Button>
+      </View>
+    </GlassCard>
+  );
+
+  const sliderBlock = (
+    key: string,
+    label: string,
+    valueText: string,
+    slider: React.ReactNode,
+  ) => (
+    <View key={key} style={{ gap: theme.spacing.sm }}>
+      <SectionHeader variant="card" title={label} right={sliderValueLabel(valueText)} />
+      {slider}
+    </View>
+  );
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader title={template.question} />
-
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-
-        {/* Impact helper */}
-        {SCENARIO_IMPACT_TEXT[template.id] ? (
-          <View style={styles.impactHelper}>
-            <Text style={[theme.typography.body, { color: theme.colors.text.secondary, textAlign: 'center' }]}>
-              {SCENARIO_IMPACT_TEXT[template.id]}
-            </Text>
+    <GlassScreen
+      header={<ScreenHeader title="Explore" />}
+      footer={
+        <View style={[styles.actions, { gap: theme.spacing.sm }]}>
+          <View style={styles.action}>
+            <Button variant="secondary" size="lg" onPress={handleDiscard}>Discard</Button>
           </View>
-        ) : null}
+          <View style={styles.action}>
+            <Button variant="primary" size="lg" disabled={isSaveDisabled} onPress={handleSave}>Save scenario</Button>
+          </View>
+        </View>
+      }
+    >
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
+        <View style={{ gap: theme.spacing.xs }}>
+          <Text style={[theme.typography.eyebrow, { color: theme.colors.text.secondary }]}>{template.question}</Text>
+          {SCENARIO_IMPACT_TEXT[template.id] ? (
+            <Text style={[theme.typography.body, { color: theme.colors.text.legend }]}>{SCENARIO_IMPACT_TEXT[template.id]}</Text>
+          ) : null}
+          {narrative ? (
+            <View style={{ paddingTop: theme.spacing.sm }}>
+              <GlassPill label={narrative.statusText} tone={statusTone} />
+            </View>
+          ) : null}
+        </View>
 
-        {/* Empty state: no targets set up */}
-        {hasNoTargets ? (
-          <SectionCard>
-            {template.targetSelector === 'asset' ? (
-              <>
-                <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, marginBottom: spacing.sm }]}>
-                  No assets found
-                </Text>
-                <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: spacing.base }]}>
-                  This scenario needs an investment or savings asset set up in your Snapshot. Add one to see how extra contributions would affect your net worth.
-                </Text>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onPress={() => navigation.navigate('SnapshotTab', { screen: 'AssetsDetail' })}
-                >
-                  Set up an asset
-                </Button>
-              </>
-            ) : (
-              <>
-                <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, marginBottom: spacing.sm }]}>
-                  No liabilities found
-                </Text>
-                <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: spacing.base }]}>
-                  This scenario needs a mortgage or loan set up in your Snapshot. Add one to see how overpayments would affect your net worth.
-                </Text>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onPress={() => navigation.navigate('SnapshotTab', { screen: 'LiabilitiesDetail' })}
-                >
-                  Set up a liability
-                </Button>
-              </>
-            )}
-          </SectionCard>
-        ) : null}
+        {template.targetSelector === 'asset' && hasNoTargets
+          ? emptyState(
+              'No assets found',
+              'This scenario needs an investment or savings asset set up in your Snapshot. Add one to see how extra contributions would affect your net worth.',
+              'Set up an asset',
+              'AssetsDetail',
+            )
+          : null}
+        {template.targetSelector === 'loan' && hasNoTargets
+          ? emptyState(
+              'No liabilities found',
+              'This scenario needs a mortgage or loan set up in your Snapshot. Add one to see how overpayments would affect your net worth.',
+              'Set up a liability',
+              'LiabilitiesDetail',
+            )
+          : null}
 
-        {/* Controls: asset picker + sliders merged */}
         {!hasNoTargets ? (
-          <SectionCard fillColor="transparent" style={{ marginBottom: spacing.sm }}>
-            <View style={styles.controlsWrapper}>
-
-              {/* Target selector */}
+          <GlassCard>
+            <View style={{ gap: theme.layout.cardGap }}>
               {template.targetSelector !== null && targets.length > 0 ? (
-                <View style={styles.targetSelectorRow}>
-                  <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
-                    {template.targetSelector === 'asset' ? 'Which Asset' : 'Which Loan'}
+                <View style={[styles.targetRow, { gap: theme.spacing.base }]}>
+                  <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>
+                    {template.targetSelector === 'asset' ? 'Which asset' : 'Which loan'}
                   </Text>
-                  <Pressable
+                  <GlassPill
+                    label={buildTargetLabel(template.targetSelector, selectedTargetId, state.assets, state.liabilities) || `Select ${targetNoun}`}
+                    trailingIcon="chevron-down"
                     onPress={() => setTargetPickerOpen(true)}
-                    style={styles.targetValueRow}
-                    accessibilityRole="button"
-                    accessibilityLabel={template.targetSelector === 'asset' ? 'Select asset' : 'Select loan'}
-                  >
-                    <Text
-                      style={[theme.typography.body, { color: palette.accent, textDecorationLine: 'underline', flexShrink: 1 }]}
-                      numberOfLines={1}
-                    >
-                      {buildTargetLabel(template.targetSelector, selectedTargetId, state.assets, state.liabilities)
-                        || (template.targetSelector === 'asset' ? 'Select asset' : 'Select loan')}
-                    </Text>
-                    <Icon name="chevron-forward-outline" size="small" color={palette.accent} />
-                  </Pressable>
-                </View>
-              ) : null}
-
-              {/* Single slider */}
-              {!isMultiSlider ? (
-                <View>
-                  <View style={styles.sliderLabelRow}>
-                    <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
-                      {getSliderSectionTitle(template.scenarioKind)}
-                    </Text>
-                    <Text style={[theme.typography.body, { color: palette.accent }]}>
-                      {formatSliderValue(template.scenarioKind, sliderValue)}
-                    </Text>
-                  </View>
-                  <CustomSlider
-                    min={defaults?.min ?? 50}
-                    max={effectiveMax}
-                    step={defaults?.step ?? 50}
-                    value={sliderValue}
-                    onValueChange={handleSliderChange}
-                    trackColor={palette.accent}
-                    thumbColor={theme.colors.bg.card}
-                    trackBgColor={theme.colors.border.default}
-                    showSteppers
-                    stepperColor={theme.colors.text.primary}
+                    accessibilityLabel={`Select ${targetNoun}`}
                   />
                 </View>
               ) : null}
 
-              {/* Multi sliders */}
-              {isMultiSlider ? template.sliders!.map(sc => {
-                const val = sliderValues[sc.id] ?? sc.defaultValue;
-                const max = sliderEffectiveMax[sc.id] ?? sc.max;
-                const isSliderClamped = sc.affordabilityClamped && max < sc.max;
-                const label = sc.id === 'contribution' ? 'Extra monthly contributions'
-                            : sc.id === 'growthRate' ? 'Annual Growth Rate'
-                            : sc.label;
-                return (
-                  <View key={sc.id}>
-                    <View style={styles.sliderLabelRow}>
-                      <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
-                        {label}
-                      </Text>
-                      <Text style={[theme.typography.body, { color: palette.accent }]}>
-                        {formatSliderConfigValue(sc.format, val)}
-                      </Text>
-                    </View>
+              {!isMultiSlider
+                ? sliderBlock(
+                    'single',
+                    getSliderSectionTitle(template.scenarioKind),
+                    formatSliderValue(template.scenarioKind, sliderValue),
                     <CustomSlider
-                      min={sc.min}
-                      max={max}
-                      step={sc.step}
-                      value={val}
-                      onValueChange={(v: number) => handleMultiSliderChange(sc.id, v, sc.step)}
-                      trackColor={palette.accent}
-                      thumbColor={theme.colors.bg.card}
-                      trackBgColor={theme.colors.border.default}
+                      min={defaults?.min ?? 50}
+                      max={effectiveMax}
+                      step={defaults?.step ?? 50}
+                      value={sliderValue}
+                      onValueChange={handleSliderChange}
                       showSteppers
-                      stepperColor={theme.colors.text.primary}
-                    />
-                  </View>
-                );
-              }) : null}
+                    />,
+                  )
+                : template.sliders!.map(sc => {
+                    const val = sliderValues[sc.id] ?? sc.defaultValue;
+                    const max = sliderEffectiveMax[sc.id] ?? sc.max;
+                    const label = sc.id === 'contribution' ? 'Extra monthly contributions'
+                                : sc.id === 'growthRate' ? 'Annual growth rate'
+                                : sc.label;
+                    return sliderBlock(
+                      sc.id,
+                      label,
+                      formatSliderConfigValue(sc.format, val),
+                      <CustomSlider
+                        min={sc.min}
+                        max={max}
+                        step={sc.step}
+                        value={val}
+                        onValueChange={(v: number) => handleMultiSliderChange(sc.id, v, sc.step)}
+                        showSteppers
+                      />,
+                    );
+                  })}
 
+              {scenarioSeries.length > 0 ? (
+                <>
+                  <Divider variant="section" />
+                  <SectionHeader
+                    variant="card"
+                    title="Net worth over time"
+                    right={<ChartLegend items={[{ label: 'With change', kind: 'primary' }, { label: 'Now', kind: 'baseline' }]} />}
+                  />
+                  <GlassLineChart
+                    series={chartSeries}
+                    height={theme.size.chartHeight.explore}
+                    padding="explore"
+                    xTicks={chartXTicks}
+                    formatY={(v) => (v < 0 ? `-${formatCurrencyCompact(Math.abs(v))}` : formatCurrencyCompact(v))}
+                    selectedX={selectedAge}
+                    onSelectX={age => setSelectedAge(Math.round(age))}
+                    tooltip={(age) => {
+                      const pt = scenarioSeries.find(p => Math.floor(p.age) >= age) ?? scenarioSeries[scenarioSeries.length - 1];
+                      return `${formatCurrencyCompact(pt?.netWorth ?? 0)} at ${age}`;
+                    }}
+                    accessibilityLabel="Net worth with and without the change"
+                  />
+                </>
+              ) : null}
             </View>
-          </SectionCard>
+          </GlassCard>
         ) : null}
 
-        {/* Mini projection chart */}
-        {scenarioSeries.length > 0 ? (
-          <SectionCard fillColor="transparent" style={{ marginBottom: spacing.sm }}>
-            <SectionHeader title="What difference does it make?" />
-            <View style={styles.legendRow}>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendLine, { backgroundColor: theme.colors.text.disabled }]} />
-                <Text style={[theme.typography.caption, { color: theme.colors.text.muted }]}>Baseline</Text>
-              </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendLine, { backgroundColor: palette.accent }]} />
-                <Text style={[theme.typography.caption, { color: theme.colors.text.secondary }]}>Scenario</Text>
-              </View>
-            </View>
-
-            <View style={styles.chartContainer}>
-              <VictoryChart
-                width={chartWidth}
-                height={chartHeight}
-                padding={chartPadding}
-                domainPadding={{ y: [0, 40] }}
-                style={{ background: { fill: theme.colors.bg.app } }}
-              >
-                <VictoryAxis
-                  tickFormat={(age: number) => `${age}`}
-                  style={{
-                    axis: { stroke: theme.colors.border.default },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted },
-                    grid: { stroke: 'transparent' },
-                  }}
-                />
-                <VictoryAxis
-                  dependentAxis
-                  tickFormat={(v: number) => v < 0 ? `-${formatCurrencyCompact(v)}` : formatCurrencyCompact(v)}
-                  style={{
-                    axis: { stroke: theme.colors.border.default },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: theme.colors.text.muted },
-                    grid: { stroke: theme.colors.border.subtle, strokeDasharray: '4,4' },
-                  }}
-                />
-                {/* Baseline (muted) */}
-                <VictoryLine
-                  data={baselineSeries.map(p => ({ x: p.age, y: p.netWorth }))}
-                  style={{ data: { stroke: theme.colors.text.disabled, strokeWidth: 1.5 } }}
-                />
-                {/* Scenario (accent) */}
-                <VictoryLine
-                  data={scenarioSeries.map(p => ({ x: p.age, y: p.netWorth }))}
-                  style={{ data: { stroke: palette.accent, strokeWidth: 2 } }}
-                />
-                {/* Age cursor */}
-                {(() => {
-                  const allPoints = [...baselineSeries, ...scenarioSeries];
-                  const allY = allPoints.map(p => p.netWorth);
-                  const domainMin = Math.min(...allY);
-                  const domainMax = Math.max(...allY);
-                  const range = domainMax - domainMin;
-                  const pad = range * 0.05;
-                  return (
-                    <VictoryLine
-                      data={[
-                        { x: selectedAge, y: domainMin + pad },
-                        { x: selectedAge, y: domainMax - pad },
-                      ]}
-                      style={{
-                        data: {
-                          stroke: theme.colors.chart.markerLine,
-                          strokeWidth: 1.0,
-                          strokeDasharray: '2,2',
-                          opacity: 0.72,
-                        },
-                      }}
-                    />
-                  );
-                })()}
-              </VictoryChart>
-              {/* Transparent gesture overlay */}
-              <View style={StyleSheet.absoluteFill} {...chartPanResponder.panHandlers} />
-            </View>
-          </SectionCard>
-        ) : null}
-
-        {/* Narrative panel */}
-        {scenarioAtAge && baselineAtAge ? (() => {
-          const narrative = buildNarrative({
-            scenarioKind: template.scenarioKind,
-            currentAge: baselineInputs.currentAge,
-            selectedAge,
-            baselineRetirementAge: baselineInputs.retirementAge,
-            sliderValue,
-            sliderValues,
-            baselineAtAge,
-            scenarioAtAge,
-            baselineSeries,
-            scenarioSeries,
-            originalLiability: template.scenarioKind === 'MORTGAGE_WHAT_IF' && selectedTargetId
-              ? state.liabilities.find(l => l.id === selectedTargetId)
-              : undefined,
-            liquidAssetsNow,
-            lockedUnlockAges: lockedAssetUnlockAges,
-            monthlyExpensesRetirement: baselineInputs.monthlyExpensesReal,
-            portfolioWeightedGrowthRate,
-            baselineAnnualIncome,
-            totalBaselineContributionsMonthly: baselineInputs.assetContributionsMonthly.reduce((s, c) => s + c.amountMonthly, 0),
-            totalMonthlyOutgoings: selectSnapshotExpenses(state),
-          });
-          return (
-            <SectionCard fillColor="transparent">
+        {narrative ? (
+          <GlassCard>
+            <View style={{ gap: theme.spacing.base }}>
               {narrative.paragraphs.map((para, i) => (
-                <View key={i} style={i < narrative.paragraphs.length - 1 ? { marginBottom: spacing.base } : undefined}>
-                  {renderBoldText(para, [theme.typography.body, { color: theme.colors.text.secondary }])}
+                <View key={i}>
+                  {renderBoldText(
+                    para,
+                    [theme.typography.body, { color: theme.colors.text.secondary }],
+                    { ...theme.typography.label, color: theme.colors.text.primary },
+                  )}
                 </View>
               ))}
-              <View style={[styles.statusBadge, {
-                backgroundColor: narrative.status === 'ok'
-                  ? theme.colors.semantic.successBg
-                  : narrative.status === 'critical'
-                    ? theme.colors.semantic.errorBg
-                    : theme.colors.semantic.warningBg,
-                marginTop: spacing.xl,
-              }]}>
-                <Text style={[theme.typography.label, {
-                  color: narrative.status === 'ok'
-                    ? theme.colors.semantic.success
-                    : narrative.status === 'critical'
-                      ? theme.colors.semantic.error
-                      : theme.colors.semantic.warning,
-                }]}>
-                  {narrative.statusText}
-                </Text>
-              </View>
-            </SectionCard>
-          );
-        })() : null}
-
-        {/* Bottom spacer for action bar */}
-        <View style={styles.actionBarSpacer} />
-      </ScrollView>
-
-      {/* Fixed action bar */}
-      {(() => {
-        const isSaveDisabled = (template?.targetSelector !== null && !selectedTargetId) || (isMultiSlider ? (template?.scenarioKind === 'MORTGAGE_WHAT_IF' ? false : (sliderValues.contribution ?? 0) <= 0) : sliderValue <= 0);
-        return (
-          <View style={[styles.actionBar, { backgroundColor: theme.colors.bg.card, borderTopColor: theme.colors.border.default }]}>
-            <Pressable onPress={handleDiscard} style={styles.actionButton} accessibilityRole="button">
-              {({ pressed }) => (
-                <SketchCard
-                  borderColor={theme.colors.border.default}
-                  fillColor={pressed ? theme.colors.bg.subtlePressed : theme.colors.bg.subtle}
-                  style={styles.sketchButton}
-                >
-                  <Text style={[theme.typography.button, { color: theme.colors.text.secondary, textAlign: 'center' }]}>
-                    Discard
-                  </Text>
-                </SketchCard>
-              )}
-            </Pressable>
-            <Pressable onPress={handleSave} disabled={isSaveDisabled} style={styles.actionButton} accessibilityRole="button">
-              {({ pressed }) => (
-                <SketchCard
-                  borderColor={isSaveDisabled ? theme.colors.border.subtle : palette.accent}
-                  fillColor={isSaveDisabled ? theme.colors.bg.subtle : palette.accent}
-                  fillOpacity={pressed ? 0.8 : 1}
-                  style={styles.sketchButton}
-                >
-                  <Text style={[theme.typography.button, { color: isSaveDisabled ? theme.colors.text.disabled : theme.colors.brand.onPrimary, textAlign: 'center' }]}>
-                    Save scenario
-                  </Text>
-                </SketchCard>
-              )}
-            </Pressable>
-          </View>
-        );
-      })()}
-      {/* Target picker modal */}
-      {template.targetSelector !== null ? (
-        <Modal transparent visible={targetPickerOpen} animationType="slide" onRequestClose={() => setTargetPickerOpen(false)}>
-          <View style={styles.modalRoot}>
-            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setTargetPickerOpen(false)} />
-            <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>
-                {template.targetSelector === 'asset' ? 'Select asset' : 'Select loan'}
-              </Text>
-              <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-                {targets.map(target => (
-                  <React.Fragment key={target.id}>
-                    <Pressable
-                      onPress={() => {
-                        setSelectedTargetId(target.id);
-                        recomputeScenario(sliderValue, target.id, isMultiSlider ? sliderValues : undefined);
-                        setTargetPickerOpen(false);
-                      }}
-                      style={({ pressed }) => [
-                        styles.modalOption,
-                        { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
-                      ]}
-                    >
-                      <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>{target.name}</Text>
-                    </Pressable>
-                    <Divider variant="subtle" />
-                  </React.Fragment>
-                ))}
-              </ScrollView>
             </View>
-          </View>
-        </Modal>
+          </GlassCard>
+        ) : null}
+      </View>
+
+      {template.targetSelector !== null ? (
+        <GlassSheet
+          visible={targetPickerOpen}
+          onClose={() => setTargetPickerOpen(false)}
+          title={template.targetSelector === 'asset' ? 'Select asset' : 'Select loan'}
+        >
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {targets.map((target, i) => (
+              <ListRow
+                key={target.id}
+                title={target.name}
+                divider={i < targets.length - 1}
+                onPress={() => {
+                  setSelectedTargetId(target.id);
+                  recomputeScenario(sliderValue, target.id, isMultiSlider ? sliderValues : undefined);
+                  setTargetPickerOpen(false);
+                }}
+              />
+            ))}
+          </ScrollView>
+        </GlassSheet>
       ) : null}
-      </SketchBackground>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: layout.screenPadding,
-    paddingTop: layout.screenPaddingTop,
-    paddingBottom: layout.screenPaddingBottom,
-  },
-  impactHelper: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.base,
-    marginBottom: spacing.base,
-  },
-  errorState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  targetSelectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.base,
-    paddingBottom: spacing.sm,
-  },
-  targetValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    flexShrink: 1,
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalBackdropFlex: {
-    flex: 1,
-  },
-  modalSheet: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: layout.modalPaddingTop,
-    paddingBottom: layout.modalPaddingBottom,
-    maxHeight: '70%',
-  },
-  modalTitle: {
-    ...typography.sectionTitle,
-    marginBottom: layout.inputPadding,
-  },
-  modalList: {
-    flexGrow: 0,
-  },
-  modalListContent: {
-    paddingBottom: spacing.base,
-  },
-  modalOption: {
-    paddingVertical: spacing.base,
-  },
-  modalOptionText: {
-    ...typography.button,
-  },
-  controlsWrapper: {
-    gap: spacing.base,
-  },
-  sliderLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.xs,
-  },
-  clampWarning: {
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
-  chartContainer: {
-    alignItems: 'center',
-    marginTop: spacing.base,
-    marginHorizontal: -spacing.xl,
-    marginBottom: -spacing.xl,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    gap: spacing.base,
-    marginBottom: -spacing.base,
-    justifyContent: 'center',
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  legendLine: {
-    width: 16,
-    height: 2,
-    borderRadius: 1, // geometric: height / 2
-  },
-  statusBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.small,
-  },
-  actionBarSpacer: {
-    height: 80,
-  },
-  actionBar: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    padding: layout.screenPadding,
-    borderTopWidth: 1,
-    ...Platform.select({
-      ios: {
-        paddingBottom: spacing.xl,
-      },
-    }),
-  },
-  actionButton: {
-    flex: 1,
-  },
-  sketchButton: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  stack: { flexDirection: 'column' },
+  targetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  actions: { flexDirection: 'row' },
+  action: { flex: 1 },
 });

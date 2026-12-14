@@ -1,10 +1,11 @@
 /**
- * Theme hook — always returns the light Urban Slate theme.
- * Dark palette tokens exist, but dark mode is not wired up yet.
+ * Theme hook — returns the active Mono Glass theme (light/dark, solidified
+ * when Reduce Transparency is on). Every component reads style values here.
  */
-
-import { lightTheme, type Theme } from './theme';
+import { useThemeContext } from './ThemeContext';
+import type { Theme } from './theme';
 
 export function useTheme(): { theme: Theme; isDark: boolean } {
-  return { theme: lightTheme, isDark: false };
+  const { theme, isDark } = useThemeContext();
+  return { theme, isDark };
 }

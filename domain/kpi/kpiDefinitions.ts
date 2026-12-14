@@ -4,23 +4,11 @@
  * Each KpiDefinition has:
  * - id: stable identifier used for persistence
  * - label: short display label for the tile
- * - Icon: phosphor-react-native icon component
+ * - icon: Ionicons glyph name (via components/Icon)
  * - compute: pure function that derives a formatted string from KpiData, or null if not applicable
  */
 
-import React from 'react';
-import {
-  ArrowsLeftRight,
-  CheckCircle,
-  Coins,
-  Drop,
-  HandCoins,
-  PiggyBank,
-  Receipt,
-  Target,
-  TrendUp,
-  type IconProps,
-} from 'phosphor-react-native';
+import type { IconName } from '../../components/Icon';
 import { formatCurrencyCompact } from '../../ui/formatters';
 import type { InterpretationResult } from '../../insights/interpretProjection';
 import type { ProjectionSummary } from '../../engines/projectionEngine';
@@ -67,7 +55,7 @@ export interface KpiDefinition {
   label: string;
   /** Short description shown in the picker modal only */
   description: string;
-  Icon: React.ComponentType<IconProps>;
+  icon: IconName;
   /** Returns a formatted value string, or null when the metric is not applicable */
   compute: (data: KpiData) => string | null;
 }
@@ -79,21 +67,21 @@ export const ALL_KPI_DEFINITIONS: KpiDefinition[] = [
     id: 'end_net_worth',
     label: 'End net worth',
     description: 'Total assets minus liabilities at the end of your projection',
-    Icon: Coins,
+    icon: 'cash-outline',
     compute: (d) => formatCurrencyCompact(d.interpretation.endNetWorth),
   },
   {
     id: 'fi_progress',
     label: 'FI progress',
     description: 'How close your current net worth is to your FI number (expenses × 25)',
-    Icon: Target,
+    icon: 'flag-outline',
     compute: (d) => `${Math.round(d.interpretation.fiProgress * 100)}%`,
   },
   {
     id: 'debt_free_age',
     label: 'Debt-free',
     description: 'The age at which all your liabilities are projected to reach zero',
-    Icon: CheckCircle,
+    icon: 'checkmark-circle-outline',
     compute: (d) => {
       const moment = d.interpretation.keyMoments.find(m => m.type === 'DEBT_FREE');
       return moment ? `Age ${Math.round(moment.age)}` : null;
@@ -103,14 +91,14 @@ export const ALL_KPI_DEFINITIONS: KpiDefinition[] = [
     id: 'nw_at_retirement',
     label: 'At retirement',
     description: 'Projected net worth at your target retirement age',
-    Icon: PiggyBank,
+    icon: 'wallet-outline',
     compute: (d) => formatCurrencyCompact(d.interpretation.netWorthAtRetirement),
   },
   {
     id: 'asset_liab_crossover',
     label: 'Breakeven age',
     description: 'The age when your total assets first exceed your total liabilities',
-    Icon: ArrowsLeftRight,
+    icon: 'swap-horizontal',
     compute: (d) => {
       const moment = d.interpretation.keyMoments.find(
         m => m.type === 'ASSETS_EXCEED_LIABILITIES',
@@ -122,14 +110,14 @@ export const ALL_KPI_DEFINITIONS: KpiDefinition[] = [
     id: 'monthly_surplus',
     label: 'Monthly surplus',
     description: 'Free cash each month after expenses, contributions, and debt payments',
-    Icon: HandCoins,
+    icon: 'card-outline',
     compute: (d) => `${formatCurrencyCompact(d.monthlySurplus)}/mo`,
   },
   {
     id: 'liquid_coverage',
     label: 'Savings can last for',
     description: 'How long your accessible savings (cash, investments, unlocked pensions) can support current costs',
-    Icon: Drop,
+    icon: 'water-outline',
     compute: (d) => {
       if (d.monthlyExpenses <= 0 || d.liquidAssets <= 0) return null;
       const years = d.liquidAssets / (d.monthlyExpenses * 12);
@@ -140,7 +128,7 @@ export const ALL_KPI_DEFINITIONS: KpiDefinition[] = [
     id: 'wealth_multiplier',
     label: 'Wealth ×',
     description: 'How many times larger your net worth will be by the end of the projection',
-    Icon: TrendUp,
+    icon: 'trending-up-outline',
     compute: (d) => {
       if (d.currentNetWorth <= 0) return null;
       const multiplier = d.interpretation.endNetWorth / d.currentNetWorth;
@@ -151,14 +139,14 @@ export const ALL_KPI_DEFINITIONS: KpiDefinition[] = [
     id: 'total_contributions',
     label: 'You contribute',
     description: 'Total amount you actively put into assets over the full projection period',
-    Icon: PiggyBank,
+    icon: 'save-outline',
     compute: (d) => formatCurrencyCompact(d.projectionSummary.totalContributions),
   },
   {
     id: 'annual_expenses',
     label: 'Annual expenses',
     description: 'Your current total monthly expenses scaled to a yearly figure',
-    Icon: Receipt,
+    icon: 'receipt-outline',
     compute: (d) => `${formatCurrencyCompact(d.monthlyExpenses * 12)}/yr`,
   },
 ];

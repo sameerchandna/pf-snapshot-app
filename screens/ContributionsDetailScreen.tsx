@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Swipeable } from 'react-native-gesture-handler';
 
@@ -9,15 +9,9 @@ import { ContributionItem } from '../types';
 import { formatCurrencyFullSigned } from '../ui/formatters';
 import { parseMoney } from '../domain/domainValidation';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { typography, radius } from '../ui/theme/theme';
-import SketchCard from '../components/SketchCard';
-import Icon from '../components/Icon';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
+import PickerField from '../components/PickerField';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 import InlineRowEditor from '../components/rows/InlineRowEditor';
-import Divider from '../components/Divider';
 
 type RouteParams = {
   preselectAssetId?: string;
@@ -74,11 +68,9 @@ export default function ContributionsDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, setAssetContributions } = useSnapshot();
   const params = (route.params as RouteParams) || {};
 
-  const [assetPickerOpen, setAssetPickerOpen] = useState<boolean>(false);
   const [preselectedAssetId, setPreselectedAssetId] = useState<string | null>(null);
 
   // If we returned from AssetsDetail with a newly created assetId, auto-select it.
@@ -119,93 +111,19 @@ export default function ContributionsDetailScreen() {
       setPreselectedAssetId(null);
     }
 
-    const handleSelectAsset = (assetId: string) => {
-      props.onChange(assetId);
-      setAssetPickerOpen(false);
-      // Note: If this asset already has a contribution, the upsert logic will handle it on save.
-      // The GroupedListDetailScreen will automatically switch to edit mode if findExistingByKey returns a match.
-    };
-
     return (
-      <>
-        <SketchCard
-          borderColor={palette.accent}
-          fillColor={theme.colors.bg.input}
-          borderRadius={theme.radius.medium}
-        >
-          <Pressable
-            onPress={() => {
-              if (state.assets.length === 0) {
-                navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'AssetContributionDetail' });
-                return;
-              }
-              setAssetPickerOpen(true);
-            }}
-            style={({ pressed }) => [
-              styles.selectorInner,
-              { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Select asset"
-          >
-            <View style={styles.selectorRow}>
-              <Text
-                style={[
-                  styles.selectorValue,
-                  { color: theme.colors.text.primary },
-                  !props.value ? [styles.selectorPlaceholder, { color: theme.colors.text.muted }] : null
-                ]}
-                numberOfLines={1}
-              >
-                {props.value ? getAssetName(props.value) : 'Select asset'}
-              </Text>
-              <Icon name="chevron-down-outline" size="small" color={theme.colors.text.muted} />
-            </View>
-          </Pressable>
-        </SketchCard>
-
-        {/* Asset picker modal */}
-        <Modal transparent={true} visible={assetPickerOpen} animationType="slide" onRequestClose={() => setAssetPickerOpen(false)}>
-          <View style={styles.modalRoot}>
-            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setAssetPickerOpen(false)} />
-            <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select asset</Text>
-              <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-                {state.assets.map((a, index) => (
-                  <React.Fragment key={a.id}>
-                    <Pressable
-                      onPress={() => handleSelectAsset(a.id)}
-                      style={({ pressed }) => [
-                        styles.modalOption,
-                        {
-                          backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
-                        }
-                      ]}
-                    >
-                      <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>{a.name}</Text>
-                    </Pressable>
-                    <Divider variant="subtle" />
-                  </React.Fragment>
-                ))}
-                <Pressable
-                  onPress={() => {
-                    setAssetPickerOpen(false);
-                    navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'AssetContributionDetail' });
-                  }}
-                  style={({ pressed }) => [
-                    styles.modalOption,
-                    {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
-                    }
-                  ]}
-                >
-                  <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>+ Create new asset</Text>
-                </Pressable>
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
-      </>
+      <PickerField
+        value={props.value}
+        items={state.assets}
+        placeholder="Select asset"
+        title="Select asset"
+        unknownLabel="Unknown asset"
+        createLabel="+ Create new asset"
+        onChange={props.onChange}
+        onCreate={() =>
+          navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'AssetContributionDetail' })
+        }
+      />
     );
   };
 
@@ -364,55 +282,3 @@ export default function ContributionsDetailScreen() {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  selectorInner: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.base,
-    alignSelf: 'stretch',
-  },
-  selectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: layout.inputPadding,
-  },
-  selectorValue: {
-    flex: 1,
-    ...typography.button,
-  },
-  selectorPlaceholder: {
-    fontWeight: '400',
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalBackdropFlex: {
-    flex: 1,
-  },
-  modalSheet: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: layout.modalPaddingTop,
-    paddingBottom: layout.modalPaddingBottom,
-    maxHeight: '70%',
-  },
-  modalTitle: {
-    ...typography.sectionTitle,
-    marginBottom: layout.inputPadding,
-  },
-  modalList: {
-    flexGrow: 0,
-  },
-  modalListContent: {
-    paddingBottom: spacing.base,
-  },
-  modalOption: {
-    paddingVertical: spacing.base,
-  },
-  modalOptionText: {
-    ...typography.button,
-  },
-});

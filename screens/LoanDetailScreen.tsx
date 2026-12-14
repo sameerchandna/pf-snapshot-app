@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
 import SectionHeader from '../components/SectionHeader';
+import ListRow from '../components/ListRow';
+import FormField from '../components/FormField';
+import ErrorBanner from '../components/ErrorBanner';
+import Button from '../components/Button';
 import { useSnapshot } from '../context/SnapshotContext';
 import { initLoan, stepLoanMonth } from '../engines/loanEngine';
 import type { LiabilityItem } from '../types';
@@ -12,10 +16,6 @@ import { parseItemName } from '../domain/domainValidation';
 import { formatCurrencyFull, formatPercent } from '../ui/formatters';
 import { deriveLoanStateAsOfToday } from '../engines/loanDerivation';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import SketchCard from '../components/SketchCard';
 
 type RouteParams = {
   template: 'mortgage' | 'loan';
@@ -65,132 +65,6 @@ function parseDdMmmYyyy(input: string): Date | null {
 
 export default function LoanDetailScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-    },
-    content: {
-      flex: 1,
-      padding: spacing.xl,
-      paddingTop: spacing.base,
-    },
-    doneButton: {
-      paddingHorizontal: layout.inputPadding,
-      paddingVertical: spacing.xs,
-      borderRadius: theme.radius.base,
-      backgroundColor: theme.colors.bg.app,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-    },
-    doneButtonText: {
-      ...theme.typography.bodyMedium,
-      fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
-    },
-    errorCard: {
-      backgroundColor: theme.colors.semantic.errorBg,
-      borderWidth: 1,
-      borderColor: theme.colors.semantic.errorBorder,
-      borderRadius: theme.radius.medium,
-      padding: layout.inputPadding,
-      marginBottom: spacing.base,
-    },
-    errorTitle: {
-      ...theme.typography.body,
-      fontWeight: '700' as const,
-      color: theme.colors.semantic.errorText,
-      marginBottom: spacing.tiny,
-    },
-    errorText: {
-      ...theme.typography.body,
-      color: theme.colors.semantic.errorText,
-    },
-    card: {
-      backgroundColor: theme.colors.bg.cardGradientBottom,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.card,
-      padding: spacing.base,
-      marginBottom: spacing.base,
-    },
-    label: {
-      ...theme.typography.body,
-      fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
-      marginBottom: spacing.xs,
-    },
-    fieldSpacing: {
-      marginTop: layout.inputPadding,
-    },
-    inputInner: {
-      paddingVertical: layout.inputPadding,
-      paddingHorizontal: spacing.base,
-      ...theme.typography.input,
-      color: theme.colors.text.primary,
-      alignSelf: 'stretch',
-    },
-    actionsRow: {
-      flexDirection: 'row' as const,
-      justifyContent: 'flex-end' as const,
-      marginTop: spacing.base,
-    },
-    actionButton: {
-      backgroundColor: theme.colors.border.subtle,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.medium,
-      paddingVertical: layout.inputPadding,
-      paddingHorizontal: layout.lg,
-    },
-    actionButtonText: {
-      ...theme.typography.button,
-      fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
-    },
-    readRow: {
-      flexDirection: 'row' as const,
-      justifyContent: 'space-between' as const,
-      marginBottom: spacing.xs,
-    },
-    readLabel: {
-      ...theme.typography.bodyMedium,
-      color: theme.colors.text.secondary,
-    },
-    readValue: {
-      ...theme.typography.bodyMedium,
-      fontWeight: '600' as const,
-      color: theme.colors.text.primary,
-    },
-    footnote: {
-      ...theme.typography.body,
-      marginTop: layout.inputPadding,
-      color: theme.colors.text.subtle,
-    },
-    helperText: {
-      ...theme.typography.body,
-      color: theme.colors.text.secondary,
-      marginBottom: spacing.sm,
-    },
-    infoBlock: {
-      marginTop: spacing.base,
-      backgroundColor: theme.colors.bg.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.medium,
-      padding: layout.inputPadding,
-    },
-    infoTitle: {
-      ...theme.typography.body,
-      fontWeight: '700' as const,
-      color: theme.colors.text.tertiary,
-      marginBottom: spacing.xs,
-    },
-    infoText: {
-      ...theme.typography.body,
-      color: theme.colors.text.secondary,
-    },
-  });
 
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -411,133 +285,91 @@ export default function LoanDetailScreen() {
   const canDone: boolean = hasSaved && errorMessage.length === 0;
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader
-        title={title}
-        rightAccessory={
-          <Pressable
-            onPress={() => navigation.goBack()}
-            disabled={!canDone}
-            style={({ pressed }) => [
-              styles.doneButton,
-              { backgroundColor: !canDone ? 'transparent' : (pressed ? theme.colors.bg.subtlePressed : 'transparent'), opacity: !canDone ? 0.35 : 1 }
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Save"
-          >
-            <Text style={styles.doneButtonText}>Save</Text>
-          </Pressable>
-        }
-      />
+    <GlassScreen
+      header={
+        <ScreenHeader
+          title={title}
+          rightAccessory={
+            <Button variant="text" size="sm" disabled={!canDone} onPress={() => navigation.goBack()}>Save</Button>
+          }
+        />
+      }
+    >
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
+        {errorMessage.length > 0 ? <ErrorBanner title="Can’t save" message={errorMessage} /> : null}
 
-      <View style={styles.content}>
-        {errorMessage.length > 0 ? (
-          <View style={styles.errorCard}>
-            <Text style={styles.errorTitle}>Can’t save</Text>
-            <Text style={styles.errorText}>{errorMessage}</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.card}>
-          <Text style={styles.label}>Name (optional)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
-            <TextInput
-              style={styles.inputInner}
+        <GlassCard>
+          <View style={{ gap: theme.layout.cardGap }}>
+            <FormField
+              label="Name (optional)"
               value={draftName}
               onChangeText={onChangeAny(setDraftName)}
               placeholder={title}
               autoCapitalize="sentences"
               autoCorrect={false}
             />
-          </SketchCard>
-
-          <Text style={styles.label}>Outstanding balance (£)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
-            <TextInput
-              style={styles.inputInner}
+            <FormField
+              label="Outstanding balance (£)"
               value={draftBalance}
               onChangeText={onChangeAny(setDraftBalance)}
               placeholder="e.g. 250000"
               keyboardType="numeric"
             />
-          </SketchCard>
-
-          <Text style={[styles.label, styles.fieldSpacing]}>Interest rate (% per year)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
-            <TextInput
-              style={styles.inputInner}
+            <FormField
+              label="Interest rate (% per year)"
               value={draftRatePct}
               onChangeText={onChangeAny(setDraftRatePct)}
               placeholder="e.g. 4.25"
               keyboardType="numeric"
             />
-          </SketchCard>
-
-          <Text style={[styles.label, styles.fieldSpacing]}>Remaining term (years)</Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
-            <TextInput
-              style={styles.inputInner}
+            <FormField
+              label="Remaining term (years)"
               value={draftTermYears}
               onChangeText={onChangeAny(setDraftTermYears)}
               placeholder="e.g. 25"
               keyboardType="numeric"
             />
-          </SketchCard>
-
-          <Text style={[styles.label, styles.fieldSpacing]}>Loan start date (optional)</Text>
-          <Text style={styles.helperText}>
-            If provided, the app estimates your loan’s current balance based on the original contract.
-          </Text>
-          <SketchCard borderColor={palette.accent} fillColor={theme.colors.bg.card} borderRadius={theme.radius.medium}>
-            <TextInput
-              style={styles.inputInner}
+            <FormField
+              label="Loan start date (optional)"
+              helper="If provided, the app estimates your loan’s current balance based on the original contract."
               value={draftStartDate}
               onChangeText={onChangeAny(setDraftStartDate)}
               placeholder="e.g. 05-Jan-2018"
               autoCapitalize="words"
               autoCorrect={false}
             />
-          </SketchCard>
-
-          <View style={styles.actionsRow}>
-            <Pressable onPress={calculate} style={({ pressed }) => [styles.actionButton, { backgroundColor: pressed ? theme.colors.bg.subtle : undefined }]}>
-              <Text style={styles.actionButtonText}>Calculate</Text>
-            </Pressable>
+            <View style={styles.actionsRow}>
+              <Button variant="secondary" size="md" onPress={calculate}>Calculate</Button>
+            </View>
           </View>
-        </View>
+        </GlassCard>
 
         {derived ? (
-          <View style={styles.card}>
-            <SectionHeader title="Derived (monthly)" />
-            <View style={styles.readRow}>
-              <Text style={styles.readLabel}>Monthly payment</Text>
-              <Text style={styles.readValue}>{formatCurrencyFull(derived.monthlyPayment)}</Text>
-            </View>
-            <View style={styles.readRow}>
-              <Text style={styles.readLabel}>Monthly interest</Text>
-              <Text style={styles.readValue}>{formatCurrencyFull(derived.monthlyInterest)}</Text>
-            </View>
-            <View style={styles.readRow}>
-              <Text style={styles.readLabel}>Monthly principal</Text>
-              <Text style={styles.readValue}>{formatCurrencyFull(derived.monthlyPrincipal)}</Text>
-            </View>
+          <GlassCard>
+            <SectionHeader variant="card" title="Derived (monthly)" />
+            <ListRow title="Monthly payment" value={formatCurrencyFull(derived.monthlyPayment)} />
+            <ListRow title="Monthly interest" value={formatCurrencyFull(derived.monthlyInterest)} />
+            <ListRow title="Monthly principal" value={formatCurrencyFull(derived.monthlyPrincipal)} divider={false} />
 
-            <Text style={styles.footnote}>
+            <Text style={[theme.typography.caption, { color: theme.colors.text.muted, marginTop: theme.spacing.sm }]}>
               Based on {formatCurrencyFull(Number(parsed.balance ?? 0))} at {formatPercent(Number(parsed.ratePct ?? 0), { decimals: 2 })} over{' '}
               {Math.floor(Number(parsed.termYears ?? 0))} years.
             </Text>
 
-            <View style={styles.infoBlock}>
-              <Text style={styles.infoTitle}>How this is calculated</Text>
-              <Text style={styles.infoText}>
+            <View style={{ marginTop: theme.spacing.base, gap: theme.spacing.xs }}>
+              <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>How this is calculated</Text>
+              <Text style={[theme.typography.body, { color: theme.colors.text.muted }]}>
                 If a loan start date is provided, the app estimates your current balance by applying the original loan terms from the start date up to today. Past payments are not shown. Projections always start from today.
               </Text>
             </View>
-          </View>
+          </GlassCard>
         ) : null}
       </View>
-      </SketchBackground>
-    </SafeAreaView>
+    </GlassScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { flexDirection: 'column' },
+  actionsRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+});

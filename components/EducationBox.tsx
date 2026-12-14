@@ -1,8 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, spacing } from '../ui/theme/theme';
 
 type Props = {
   lines: string[];
@@ -20,19 +19,19 @@ export default function EducationBox({ lines, insight, title, variant = 'default
 
   const bodyText = trimmedLines.join(' ');
   const containerStyle = variant === 'warning' 
-    ? [styles.containerWarning, { backgroundColor: theme.colors.semantic.warningBg }]
-    : [styles.container, { backgroundColor: theme.colors.bg.subtle }];
+    ? [styles.containerWarning, { backgroundColor: theme.colors.warning.bg }]
+    : [styles.container, { backgroundColor: theme.colors.surface.secondary }];
 
   return (
     <View style={containerStyle}>
       {trimmedTitle.length > 0 ? (
-        <Text style={[styles.title, { color: variant === 'warning' ? theme.colors.semantic.warningText : theme.colors.text.tertiary }]}>
+        <Text style={[styles.title, { color: variant === 'warning' ? theme.colors.warning.text : theme.colors.text.legend }]}>
           {trimmedTitle}
         </Text>
       ) : null}
-      {bodyText.length > 0 ? <Text style={[styles.text, { color: theme.colors.text.tertiary }]}>{bodyText}</Text> : null}
+      {bodyText.length > 0 ? <Text style={[styles.text, { color: theme.colors.text.legend }]}>{bodyText}</Text> : null}
       {trimmedInsight.length > 0 ? (
-        <Text style={[styles.text, { color: theme.colors.text.tertiary }, bodyText.length > 0 ? styles.insightSpacing : null]}>{trimmedInsight}</Text>
+        <Text style={[styles.text, { color: theme.colors.text.legend }, bodyText.length > 0 ? styles.insightSpacing : null]}>{trimmedInsight}</Text>
       ) : null}
     </View>
   );
@@ -51,12 +50,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   title: {
-    ...typography.label,
-    fontWeight: '700',
+    ...typography.cardLabel,
     marginBottom: spacing.xs,
   },
   text: {
-    ...typography.bodyMedium,
+    ...typography.body,
   },
   insightSpacing: {
     marginTop: spacing.xs,

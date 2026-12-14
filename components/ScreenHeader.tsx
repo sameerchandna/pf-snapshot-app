@@ -1,67 +1,58 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { spacing } from '../ui/spacing';
-import { typography } from '../ui/theme/theme';
-import { useScreenPalette } from '../ui/theme/palettes';
+import { StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../ui/theme/useTheme';
-import Divider from './Divider';
+import IconButton from './IconButton';
 
 type Props = {
+  /** `large`: tab-root title block. `nav`: pushed screen with glass back button. */
+  variant?: 'large' | 'nav';
   title: string;
-  totalText?: string;
+  eyebrow?: string;
   subtitle?: string;
-  subtitleFootnote?: string;
+  /** Defaults to navigation.goBack when the stack can go back. */
+  onBack?: () => void;
   rightAccessory?: React.ReactNode;
 };
 
-export default function ScreenHeader({ title, rightAccessory }: Props) {
-  const palette = useScreenPalette();
+export default function ScreenHeader({ variant = 'nav', title, eyebrow, subtitle, onBack, rightAccessory }: Props) {
   const { theme } = useTheme();
-  return (
-    <View>
-      <View style={[styles.header, styles.safeHeader]}>
-        <Text style={[styles.title, { color: theme.colors.text.primary }]}>{title}</Text>
-        {rightAccessory ? (
-          <View style={styles.rightAccessory}>{rightAccessory}</View>
-        ) : (
-          <View style={[styles.aiBadge, { backgroundColor: theme.colors.brand.tint, borderColor: theme.colors.border.subtle }]}>
-            <Text style={[styles.aiBadgeText, { color: palette.accent }]}>AI</Text>
-          </View>
-        )}
+  const navigation = useNavigation();
+
+  if (variant === 'large') {
+    return (
+      <View style={[styles.row, { paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.base }]}>
+        <View style={styles.flex}>
+          {eyebrow ? <Text style={[theme.typography.eyebrow, { color: theme.colors.text.secondary }]}>{eyebrow}</Text> : null}
+          <Text style={[theme.typography.title, { color: theme.colors.text.hero }]} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginTop: theme.spacing.tiny }]}>{subtitle}</Text>
+          ) : null}
+        </View>
+        {rightAccessory}
       </View>
-      <Divider variant="subtle" />
+    );
+  }
+
+  const handleBack = onBack ?? (navigation.canGoBack() ? () => navigation.goBack() : undefined);
+
+  return (
+    <View style={[styles.row, { gap: theme.spacing.sm, paddingVertical: theme.spacing.sm }]}>
+      {handleBack ? <IconButton variant="glass" icon="chevron-back" onPress={handleBack} accessibilityLabel="Back" /> : null}
+      <View style={styles.flex}>
+        <Text style={[theme.typography.navTitle, { color: theme.colors.text.primary }]} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+        {subtitle ? <Text style={[theme.typography.caption, { color: theme.colors.text.secondary }]}>{subtitle}</Text> : null}
+      </View>
+      {rightAccessory}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm,
-  },
-  safeHeader: {
-    marginTop: Platform.OS === 'ios' ? 10 : 0,
-  },
-  title: {
-    ...typography.header,
-    flex: 1,
-  },
-  rightAccessory: {
-    marginLeft: spacing.sm,
-  },
-  aiBadge: {
-    marginLeft: spacing.sm,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  aiBadgeText: {
-    ...typography.label,
-  },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  flex: { flex: 1 },
 });

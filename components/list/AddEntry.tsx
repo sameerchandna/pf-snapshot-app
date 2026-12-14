@@ -1,10 +1,9 @@
 import React from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { useTheme } from '../../ui/theme/useTheme';
-import { layout } from '../../ui/layout';
-import { spacing } from '../../ui/spacing';
 import IconButton from '../IconButton';
 import Divider from '../Divider';
+import { layout, spacing } from '../../ui/theme/theme';
 
 type AddEntryVariant = 'icon' | 'row' | 'button';
 
@@ -70,11 +69,11 @@ export default function AddEntry({
           {
             alignSelf: 'flex-start',
             paddingHorizontal: layout.buttonPaddingHorizontal,
-            paddingVertical: layout.buttonPadding,
-            borderWidth: 1,
+            paddingVertical: spacing.md,
+            borderWidth: theme.size.border,
             borderColor: theme.colors.border.default,
             borderRadius: theme.radius.medium,
-            backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+            backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
           },
           style,
         ]}
@@ -97,7 +96,7 @@ export default function AddEntry({
   // Row variant (default, matches Profiles/Scenarios pattern)
   return (
     <View style={{ marginTop: spacing.base }}>
-      <Divider variant="subtle" />
+      <Divider />
     <Pressable
       onPress={onPress}
       disabled={disabled}
@@ -105,7 +104,7 @@ export default function AddEntry({
         {
           paddingHorizontal: layout.rowPaddingHorizontal,
           paddingVertical: layout.rowPaddingVertical,
-          backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
+          backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
         },
         style,
       ]}
@@ -115,8 +114,8 @@ export default function AddEntry({
     >
       <Text
         style={[
-          theme.typography.value,
-          { color: disabled ? theme.colors.text.disabled : theme.colors.brand.primary },
+          theme.typography.rowValue,
+          { color: disabled ? theme.colors.text.disabled : theme.colors.accent.strong },
         ]}
       >
         {label}

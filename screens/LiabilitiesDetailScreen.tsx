@@ -6,11 +6,10 @@ import { selectLiabilities } from '../engines/selectors';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { formatCurrencyFull } from '../ui/formatters';
+import StatTile from '../components/StatTile';
 import EducationBox from '../components/EducationBox';
 import { useTheme } from '../ui/theme/useTheme';
-import { radius, typography } from '../ui/theme/theme';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
+import { radius, typography, spacing, layout } from '../ui/theme/theme';
 import { Swipeable } from 'react-native-gesture-handler';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
 
@@ -191,33 +190,19 @@ export default function LiabilitiesDetailScreen() {
       renderIntro={
         <View>
           <EducationBox lines={['Only active items are used in your Snapshot and projections. Inactive items are kept for reference.']} />
-          <View style={styles.templateRow}>
-            <Pressable
+          <View style={[styles.templateRow, { gap: theme.spacing.md, marginTop: theme.spacing.base }]}>
+            <StatTile
+              label="Mortgage"
+              value={<Text style={[theme.typography.rowTitle, { color: theme.colors.accent.strong }]}>Add</Text>}
+              note="Balance, rate, term"
               onPress={() => navigation.navigate('LoanDetail', { template: 'mortgage', groupId: ensureGroup('Mortgages') })}
-              style={({ pressed }) => [
-                styles.templateCard,
-                {
-                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.card,
-                  borderColor: theme.colors.border.default,
-                },
-              ]}
-            >
-              <Text style={[styles.templateTitle, { color: theme.colors.text.primary }]}>Mortgage</Text>
-              <Text style={[styles.templateSub, { color: theme.colors.text.secondary }]}>Balance, rate, term</Text>
-            </Pressable>
-            <Pressable
+            />
+            <StatTile
+              label="Loan"
+              value={<Text style={[theme.typography.rowTitle, { color: theme.colors.accent.strong }]}>Add</Text>}
+              note="Balance, rate, term"
               onPress={() => navigation.navigate('LoanDetail', { template: 'loan', groupId: ensureGroup('Loans') })}
-              style={({ pressed }) => [
-                styles.templateCard,
-                {
-                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.card,
-                  borderColor: theme.colors.border.default,
-                },
-              ]}
-            >
-              <Text style={[styles.templateTitle, { color: theme.colors.text.primary }]}>Loan</Text>
-              <Text style={[styles.templateSub, { color: theme.colors.text.secondary }]}>Balance, rate, term</Text>
-            </Pressable>
+            />
           </View>
         </View>
       }
@@ -264,25 +249,5 @@ export default function LiabilitiesDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  templateRow: {
-    flexDirection: 'row',
-    gap: layout.inputPadding,
-    marginTop: spacing.base,
-  },
-  templateCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    paddingVertical: spacing.base,
-    paddingHorizontal: spacing.base,
-  },
-  templateTitle: {
-    ...typography.button,
-    fontWeight: '700',
-    marginBottom: spacing.tiny,
-  },
-  templateSub: {
-    ...typography.body,
-  },
+  templateRow: { flexDirection: 'row' },
 });
-

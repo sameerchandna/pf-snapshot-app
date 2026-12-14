@@ -5,11 +5,12 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import ListRow from '../components/ListRow';
 import SectionHeader from '../components/SectionHeader';
 import { useSnapshot } from '../context/SnapshotContext';
 import { 
@@ -23,11 +24,7 @@ import { computeA3Attribution } from '../engines/computeA3Attribution';
 import { buildProjectionInputsFromState } from '../projection/buildProjectionInputs';
 import { UI_TOLERANCE, ATTRIBUTION_TOLERANCE } from '../constants';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { radius } from '../ui/theme/theme';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 
 type ValidationResult = {
   aggregateDeterminism: 'PASS' | 'FAIL' | 'PENDING';
@@ -41,18 +38,8 @@ type ValidationResult = {
   }>;
 };
 
-function Row({ label, value, valueStyle, theme }: { label: string; value: string; valueStyle?: any; theme: any }) {
-  return (
-    <View style={styles.row}>
-      <Text style={[styles.rowLabel, theme.typography.body, { color: theme.colors.text.tertiary }]}>{label}</Text>
-      <Text style={[styles.rowValue, theme.typography.label, { color: theme.colors.text.primary }, valueStyle]}>{value}</Text>
-    </View>
-  );
-}
-
 export default function ProjectionRefactorValidationScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, isSwitching } = useSnapshot();
   const [validationResult, setValidationResult] = useState<ValidationResult>({
     aggregateDeterminism: 'PENDING',
@@ -323,128 +310,47 @@ export default function ProjectionRefactorValidationScreen() {
     }
   }, [inputs, state, isSwitching]);
 
-  const getStatusStyle = (status: 'PASS' | 'FAIL' | 'PENDING') => {
-    if (status === 'PASS') return [styles.statusPass, { color: theme.colors.semantic.success }];
-    if (status === 'FAIL') return [styles.statusFail, { color: theme.colors.semantic.error }];
-    return [styles.statusPending, { color: theme.colors.text.muted }];
-  };
+  const statusTone = (status: 'PASS' | 'FAIL' | 'PENDING') =>
+    status === 'PASS' ? 'positive' : status === 'FAIL' ? 'negative' : 'neutral';
+  const statusRows: [string, ValidationResult['aggregateDeterminism']][] = [
+    ['Aggregate Determinism', validationResult.aggregateDeterminism],
+    ['Attribution Reconciliation', validationResult.attributionReconciliation],
+    ['Asset Helper Sanity', validationResult.assetHelperSanity],
+    ['Liability Helper Sanity', validationResult.liabilityHelperSanity],
+  ];
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader title="Refactor Validation" />
-
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
-          <SectionHeader title="Validation Results" />
-          <Row 
-            label="Aggregate Determinism" 
-            value={validationResult.aggregateDeterminism}
-            valueStyle={getStatusStyle(validationResult.aggregateDeterminism)}
-            theme={theme}
-          />
-          <Row 
-            label="Attribution Reconciliation" 
-            value={validationResult.attributionReconciliation}
-            valueStyle={getStatusStyle(validationResult.attributionReconciliation)}
-            theme={theme}
-          />
-          <Row 
-            label="Asset Helper Sanity" 
-            value={validationResult.assetHelperSanity}
-            valueStyle={getStatusStyle(validationResult.assetHelperSanity)}
-            theme={theme}
-          />
-          <Row 
-            label="Liability Helper Sanity" 
-            value={validationResult.liabilityHelperSanity}
-            valueStyle={getStatusStyle(validationResult.liabilityHelperSanity)}
-            theme={theme}
-          />
-        </View>
+    <GlassScreen header={<ScreenHeader title="Refactor Validation" />}>
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
+        <GlassCard>
+          <SectionHeader variant="card" title="Validation Results" />
+          {statusRows.map(([label, status], i) => (
+            <ListRow key={label} title={label} value={status} valueTone={statusTone(status)} divider={i < statusRows.length - 1} />
+          ))}
+        </GlassCard>
 
         {validationResult.errors.length > 0 && (
-          <View style={[styles.section, { borderColor: theme.colors.border.subtle, backgroundColor: theme.colors.bg.subtle }]}>
-            <SectionHeader title="Errors" />
-            {validationResult.errors.map((error, idx) => (
-              <View key={idx} style={[styles.errorItem, { backgroundColor: theme.colors.semantic.errorBg }]}>
-                <Text style={[styles.errorTest, theme.typography.button, { color: theme.colors.semantic.errorText }]}>{error.test}</Text>
-                <Text style={[styles.errorCause, theme.typography.body, { color: theme.colors.semantic.errorText }]}>{error.cause}</Text>
-                {error.details && <Text style={[styles.errorDetails, theme.typography.body, { color: theme.colors.semantic.errorText }]}>{error.details}</Text>}
-              </View>
-            ))}
-          </View>
+          <GlassCard>
+            <SectionHeader variant="card" title="Errors" />
+            <View style={{ gap: theme.spacing.base }}>
+              {validationResult.errors.map((error, idx) => (
+                <View
+                  key={idx}
+                  style={{ backgroundColor: theme.colors.negative.bg, padding: theme.spacing.sm, borderRadius: theme.radius.small, gap: theme.spacing.tiny }}
+                >
+                  <Text style={[theme.typography.button, { color: theme.colors.negative.text }]}>{error.test}</Text>
+                  <Text style={[theme.typography.body, { color: theme.colors.negative.text }]}>{error.cause}</Text>
+                  {error.details && <Text style={[theme.typography.body, { color: theme.colors.negative.text }]}>{error.details}</Text>}
+                </View>
+              ))}
+            </View>
+          </GlassCard>
         )}
-      </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+      </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    // backgroundColor moved to inline style
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: spacing.base,
-    paddingBottom: spacing.huge,
-  },
-  section: {
-    marginBottom: spacing.xl,
-    borderWidth: 1,
-    // borderColor moved to inline style
-    borderRadius: radius.medium,
-    padding: spacing.base,
-    // backgroundColor moved to inline style
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.base,
-    marginBottom: spacing.sm,
-  },
-  rowLabel: {
-    flex: 1,
-    // Typography moved to inline style with theme token (13px → 12px via theme.typography.body)
-    // color moved to inline style
-  },
-  rowValue: {
-    // Typography moved to inline style with theme token (13px/600 → 12px/600 via theme.typography.label)
-    // color moved to inline style
-    textAlign: 'right',
-  },
-  statusPass: {
-    // color moved to inline style
-  },
-  statusFail: {
-    // color moved to inline style
-  },
-  statusPending: {
-    // color moved to inline style
-  },
-  errorItem: {
-    marginBottom: spacing.base,
-    padding: spacing.sm,
-    // backgroundColor moved to inline style
-    borderRadius: spacing.tiny,
-  },
-  errorTest: {
-    // Typography moved to inline style with theme token
-    // color moved to inline style
-    marginBottom: spacing.tiny,
-  },
-  errorCause: {
-    // Typography moved to inline style with theme token (13px → 12px via theme.typography.body)
-    // color moved to inline style
-    marginBottom: layout.componentGapTiny,
-  },
-  errorDetails: {
-    // Typography moved to inline style with theme token
-    // color moved to inline style
-    fontStyle: 'italic',
-  },
+  stack: { flexDirection: 'column' },
 });

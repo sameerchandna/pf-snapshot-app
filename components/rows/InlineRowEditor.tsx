@@ -6,17 +6,13 @@
  */
 
 import React, { useRef, useEffect } from 'react';
-import { View, TextInput, Pressable, Text, StyleSheet } from 'react-native';
+import { View, TextInput, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../ui/theme/useTheme';
-import { useScreenPalette } from '../../ui/theme/palettes';
-import { spacing } from '../../ui/spacing';
-import SketchCircle from '../SketchCircle';
-import SketchCard from '../SketchCard';
+import GlassField from '../GlassField';
+import EditorActionGroup from '../EditorActionGroup';
 import Divider from '../Divider';
+import { spacing, size } from '../../ui/theme/theme';
 
-const CIRCLE_SIZE = 30;
-
-const ROW_HEIGHT = 44;
 
 type InlineRowEditorProps = {
   draftName: string;
@@ -48,7 +44,6 @@ export default function InlineRowEditor({
   nameSlot,
 }: InlineRowEditorProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const nameRef = useRef<TextInput>(null);
 
   useEffect(() => {
@@ -69,20 +64,20 @@ export default function InlineRowEditor({
           style={[
             styles.errorBanner,
             {
-              backgroundColor: theme.colors.semantic.errorBg,
-              borderColor: theme.colors.semantic.errorBorder,
+              backgroundColor: theme.colors.negative.bg,
+              borderColor: theme.colors.negative.border,
               borderRadius: theme.radius.small,
             },
           ]}
         >
-          <Text style={[styles.errorText, theme.typography.caption, { color: theme.colors.semantic.errorText }]}>
+          <Text style={[styles.errorText, theme.typography.caption, { color: theme.colors.negative.text }]}>
             {errorMessage}
           </Text>
         </View>
       ) : null}
 
       {/* Input row */}
-      <View style={[styles.inputRow, { height: ROW_HEIGHT }]}>
+      <View style={styles.inputRow}>
         {leadingSlot ? (
           <View style={styles.leadingSlot}>{leadingSlot}</View>
         ) : null}
@@ -91,76 +86,32 @@ export default function InlineRowEditor({
         {nameSlot ? (
           <View style={styles.nameInputWrapper}>{nameSlot}</View>
         ) : (
-          <SketchCard
-            borderColor={palette.accent}
-            fillColor={theme.colors.bg.input}
-            borderRadius={theme.radius.base}
+          <GlassField
+            ref={nameRef}
             style={styles.nameInputWrapper}
-          >
-            <TextInput
-              ref={nameRef}
-              style={[styles.inputInner, theme.typography.body, { color: theme.colors.text.primary }]}
-              value={draftName}
-              onChangeText={onDraftNameChange}
-              placeholder="Name"
-              placeholderTextColor={theme.colors.text.disabled}
-              returnKeyType="next"
-              onSubmitEditing={() => {}}
-            />
-          </SketchCard>
+            value={draftName}
+            onChangeText={onDraftNameChange}
+            placeholder="Name"
+            returnKeyType="next"
+          />
         )}
 
         {/* Amount input */}
-        <SketchCard
-          borderColor={palette.accent}
-          fillColor={theme.colors.bg.input}
-          borderRadius={theme.radius.base}
+        <GlassField
           style={styles.amountInputWrapper}
-        >
-          <TextInput
-            style={[styles.inputInner, theme.typography.body, { color: theme.colors.text.primary, textAlign: 'right' }]}
-            value={draftAmount}
-            onChangeText={onDraftAmountChange}
-            placeholder="0"
-            placeholderTextColor={theme.colors.text.disabled}
-            keyboardType="numeric"
-            returnKeyType="done"
-            onSubmitEditing={onSave}
-          />
-        </SketchCard>
+          value={draftAmount}
+          onChangeText={onDraftAmountChange}
+          placeholder="0"
+          keyboardType="numeric"
+          returnKeyType="done"
+          onSubmitEditing={onSave}
+          autoFocus={!!nameSlot}
+        />
 
-        {/* Save button (tick) */}
-        <Pressable
-          onPress={onSave}
-          style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
-          accessibilityLabel="Save"
-        >
-          <SketchCircle
-            size={CIRCLE_SIZE}
-            fillColor={palette.sectionHeaderBg}
-            borderColor={palette.accent}
-          >
-            <Text style={[theme.typography.button, { color: palette.accent }]}>✓</Text>
-          </SketchCircle>
-        </Pressable>
-
-        {/* Cancel button (cross) */}
-        <Pressable
-          onPress={onCancel}
-          style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
-          accessibilityLabel="Cancel"
-        >
-          <SketchCircle
-            size={CIRCLE_SIZE}
-            fillColor={theme.colors.bg.subtle}
-            borderColor={palette.accent}
-          >
-            <Text style={[theme.typography.button, { color: palette.accent }]}>✕</Text>
-          </SketchCircle>
-        </Pressable>
+        <EditorActionGroup onSave={onSave} onCancel={onCancel} editingItemId={null} />
       </View>
     </View>
-    {!isLastInGroup && <Divider variant="subtle" />}
+    {!isLastInGroup && <Divider />}
     </>
   );
 }
@@ -189,15 +140,8 @@ const styles = StyleSheet.create({
   },
   nameInputWrapper: {
     flex: 1,
-    height: 36,
   },
   amountInputWrapper: {
-    width: 90,
-    height: 36,
-  },
-  inputInner: {
-    flex: 1,
-    alignSelf: 'stretch',
-    paddingHorizontal: spacing.sm,
+    width: size.field.amount,
   },
 });

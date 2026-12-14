@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
 import SectionHeader from '../components/SectionHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import FormField from '../components/FormField';
+import ErrorBanner from '../components/ErrorBanner';
+import PickerField from '../components/PickerField';
+import ListRow from '../components/ListRow';
+import Icon from '../components/Icon';
 import EducationBox from '../components/EducationBox';
 import Button from '../components/Button';
 import { useSnapshot } from '../context/SnapshotContext';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { UI_TOLERANCE } from '../constants';
 import { selectMonthlySurplus } from '../engines/selectors';
 import type { Scenario, ScenarioId, ScenarioKind, FlowToAssetScenario, FlowToDebtScenario } from '../domain/scenario/types';
@@ -18,10 +21,6 @@ import { BASELINE_SCENARIO_ID } from '../domain/scenario/types';
 import { validateScenario } from '../domain/scenario/validation';
 import { getScenarios, saveScenario, setActiveScenarioId } from '../scenarioState';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
-import SketchCard from '../components/SketchCard';
-import Divider from '../components/Divider';
 
 type RouteParams = {
   scenarioId?: ScenarioId;
@@ -58,7 +57,6 @@ export default function ScenarioEditorScreen() {
   const route = useRoute();
   const { state } = useSnapshot();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const params = (route.params as RouteParams) || {};
   const isEdit = params.scenarioId !== undefined;
 
@@ -70,10 +68,6 @@ export default function ScenarioEditorScreen() {
   const [liabilityId, setLiabilityId] = useState<string | null>(null);
   const [amountMonthly, setAmountMonthly] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
-
-  // Modal states
-  const [assetPickerOpen, setAssetPickerOpen] = useState(false);
-  const [liabilityPickerOpen, setLiabilityPickerOpen] = useState(false);
 
   // Load scenario if editing
   useEffect(() => {
@@ -202,11 +196,22 @@ export default function ScenarioEditorScreen() {
     navigation.goBack();
   };
 
+  const kindOptions: { kind: 'FLOW_TO_ASSET' | 'FLOW_TO_DEBT'; label: string; onSelect: () => void }[] = [
+    { kind: 'FLOW_TO_ASSET', label: 'Invest more in an asset', onSelect: () => { setScenarioKind('FLOW_TO_ASSET'); setLiabilityId(null); } },
+    { kind: 'FLOW_TO_DEBT', label: 'Pay down debt faster', onSelect: () => { setScenarioKind('FLOW_TO_DEBT'); setAssetId(null); } },
+  ];
+
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader title={isEdit ? 'Edit Scenario' : 'New Scenario'} />
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+    <GlassScreen
+      header={<ScreenHeader title={isEdit ? 'Edit Scenario' : 'New Scenario'} />}
+      footer={
+        <View style={[styles.actionsRow, { gap: theme.spacing.sm }]}>
+          <View style={styles.flex}><Button variant="secondary" size="lg" onPress={handleCancel}>Cancel</Button></View>
+          <View style={styles.flex}><Button variant="primary" size="lg" onPress={handleSave}>Save</Button></View>
+        </View>
+      }
+    >
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
         <EducationBox
           lines={[
             'Scenarios let you explore "what if" changes to your financial plan.',
@@ -214,444 +219,115 @@ export default function ScenarioEditorScreen() {
           ]}
         />
 
-        {/* Negative Surplus Banner */}
         {isSurplusNegative && (
-          <View style={[styles.warningBanner, { backgroundColor: theme.colors.semantic.warningBg, borderColor: theme.colors.semantic.warning, borderRadius: theme.radius.medium }]}>
-            <Text style={[styles.warningBannerText, { color: theme.colors.semantic.warningText, fontSize: theme.typography.bodyLarge.fontSize, lineHeight: theme.typography.bodyLarge.lineHeight }]}>
+          <View
+            style={{
+              backgroundColor: theme.colors.warning.bg,
+              borderRadius: theme.radius.medium,
+              padding: theme.layout.inputPadding,
+            }}
+          >
+            <Text style={[theme.typography.body, { color: theme.colors.warning.text }]}>
               Monthly surplus is negative ({formatCurrencyFullSigned(baselineSurplus)}). Reduce allocations or expenses before running what-ifs.
             </Text>
           </View>
         )}
 
-        {/* Scenario Type Selection */}
-        <View style={styles.section}>
+        <View>
           <SectionHeader title="Scenario Type" />
-          {kindLocked ? (
-            <View style={styles.lockedTypeRow}>
-              <Text style={[styles.lockedTypeText, { color: theme.colors.text.secondary, fontSize: theme.typography.value.fontSize }]}>
+          <GlassCard>
+            {kindLocked ? (
+              <Text style={[theme.typography.rowValue, { color: theme.colors.text.secondary }]}>
                 {existingScenario?.kind === 'FLOW_TO_ASSET' ? 'Invest more in an asset' : 'Pay down debt faster'}
               </Text>
-            </View>
-          ) : (
-            <View style={styles.radioGroup}>
-              <Pressable
-                onPress={() => {
-                  setScenarioKind('FLOW_TO_ASSET');
-                  setLiabilityId(null);
-                }}
-                style={({ pressed }) => [
-                  styles.radioOption,
-                  { borderColor: theme.colors.border.default, backgroundColor: theme.colors.bg.card, borderRadius: theme.radius.medium },
-                  pressed ? { backgroundColor: theme.colors.bg.subtle } : null,
-                  scenarioKind === 'FLOW_TO_ASSET' ? { borderColor: theme.colors.brand.primary, backgroundColor: theme.colors.bg.subtle } : null
-                ]}
-              >
-                <View style={[styles.radioCircle, { borderColor: theme.colors.text.secondary }]}>
-                  {scenarioKind === 'FLOW_TO_ASSET' ? <View style={[styles.radioCircleInner, { backgroundColor: theme.colors.brand.primary }]} /> : null}
-                </View>
-                <Text style={[
-                  styles.radioText,
-                  { color: theme.colors.text.primary },
-                  scenarioKind === 'FLOW_TO_ASSET' ? { color: theme.colors.brand.primary, fontWeight: '600' } : null
-                ]}>
-                  Invest more in an asset
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setScenarioKind('FLOW_TO_DEBT');
-                  setAssetId(null);
-                }}
-                style={({ pressed }) => [
-                  styles.radioOption,
-                  { borderColor: theme.colors.border.default, backgroundColor: theme.colors.bg.card, borderRadius: theme.radius.medium },
-                  pressed ? { backgroundColor: theme.colors.bg.subtle } : null,
-                  scenarioKind === 'FLOW_TO_DEBT' ? { borderColor: theme.colors.brand.primary, backgroundColor: theme.colors.bg.subtle } : null
-                ]}
-              >
-                <View style={[styles.radioCircle, { borderColor: theme.colors.text.secondary }]}>
-                  {scenarioKind === 'FLOW_TO_DEBT' ? <View style={[styles.radioCircleInner, { backgroundColor: theme.colors.brand.primary }]} /> : null}
-                </View>
-                <Text style={[
-                  styles.radioText,
-                  { color: theme.colors.text.primary },
-                  scenarioKind === 'FLOW_TO_DEBT' ? { color: theme.colors.brand.primary, fontWeight: '600' } : null
-                ]}>
-                  Pay down debt faster
-                </Text>
-              </Pressable>
-            </View>
-          )}
+            ) : (
+              kindOptions.map((opt, i) => {
+                const selected = scenarioKind === opt.kind;
+                return (
+                  <ListRow
+                    key={opt.kind}
+                    title={opt.label}
+                    divider={i < kindOptions.length - 1}
+                    onPress={opt.onSelect}
+                    leading={
+                      <Icon
+                        name={selected ? 'radio-button-on' : 'radio-button-off'}
+                        size="large"
+                        color={selected ? theme.colors.accent.strong : theme.colors.text.muted}
+                      />
+                    }
+                  />
+                );
+              })
+            )}
+          </GlassCard>
         </View>
 
-        {/* Scenario Details */}
         {scenarioKind && (
-          <View style={styles.section}>
+          <View>
             <SectionHeader title="Scenario Details" />
-
-            {/* Error Message */}
-            {errorMessage ? (
-              <View style={[styles.errorCard, { backgroundColor: theme.colors.semantic.errorBg, borderColor: theme.colors.semantic.errorBorder, borderRadius: theme.radius.medium }]}>
-                <Text style={[styles.errorTitle, { color: theme.colors.semantic.errorText, fontSize: theme.typography.bodyLarge.fontSize, fontWeight: '700' }]}>Can't save</Text>
-                <Text style={[styles.errorText, { color: theme.colors.semantic.errorText }]}>{errorMessage}</Text>
-              </View>
-            ) : null}
-
-            {/* Name Input */}
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.colors.text.primary, fontSize: theme.typography.label.fontSize, fontWeight: theme.typography.label.fontWeight }]}>Name</Text>
-              <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
-                borderRadius={theme.radius.medium}
-              >
-                <TextInput
-                  style={[styles.inputInner, { color: theme.colors.text.primary, fontSize: theme.typography.input.fontSize }]}
+            {errorMessage ? <ErrorBanner title="Can't save" message={errorMessage} /> : null}
+            <GlassCard>
+              <View style={{ gap: theme.layout.cardGap }}>
+                <FormField
+                  label="Name"
                   value={name}
                   onChangeText={setName}
                   placeholder="e.g. Extra investing"
-                  placeholderTextColor={theme.colors.text.muted}
                   autoCapitalize="sentences"
                   autoCorrect={false}
                 />
-              </SketchCard>
-            </View>
 
-            {/* Asset/Liability Selector */}
-            {scenarioKind === 'FLOW_TO_ASSET' ? (
-              <View style={styles.field}>
-                <Text style={[styles.label, { color: theme.colors.text.primary, fontSize: theme.typography.label.fontSize, fontWeight: theme.typography.label.fontWeight }]}>Asset</Text>
-                <SketchCard
-                  borderColor={palette.accent}
-                  fillColor={theme.colors.bg.card}
-                  borderRadius={theme.radius.medium}
-                >
-                  <Pressable
-                    onPress={() => setAssetPickerOpen(true)}
-                    style={({ pressed }) => [
-                      styles.selectorInner,
-                      { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
-                    ]}
-                  >
-                    <View style={styles.selectorRow}>
-                      <Text style={[
-                        styles.selectorValue,
-                        { color: theme.colors.text.primary, fontSize: theme.typography.input.fontSize },
-                        !assetId ? { color: theme.colors.text.muted, fontWeight: '400' } : { fontWeight: '400' }
-                      ]} numberOfLines={1}>
-                        {assetId ? state.assets.find(a => a.id === assetId)?.name || 'Unknown asset' : 'Select asset'}
-                      </Text>
-                      <Text style={[styles.selectorChevron, { color: theme.colors.text.muted, fontSize: theme.typography.body.fontSize }]}>▼</Text>
-                    </View>
-                  </Pressable>
-                </SketchCard>
-              </View>
-            ) : (
-              <View style={styles.field}>
-                <Text style={[styles.label, { color: theme.colors.text.primary, fontSize: theme.typography.label.fontSize, fontWeight: theme.typography.label.fontWeight }]}>Loan</Text>
-                <SketchCard
-                  borderColor={palette.accent}
-                  fillColor={theme.colors.bg.card}
-                  borderRadius={theme.radius.medium}
-                >
-                  <Pressable
-                    onPress={() => setLiabilityPickerOpen(true)}
-                    style={({ pressed }) => [
-                      styles.selectorInner,
-                      { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
-                    ]}
-                  >
-                    <View style={styles.selectorRow}>
-                      <Text style={[
-                        styles.selectorValue,
-                        { color: theme.colors.text.primary, fontSize: theme.typography.input.fontSize },
-                        !liabilityId ? { color: theme.colors.text.muted, fontWeight: '400' } : { fontWeight: '400' }
-                      ]} numberOfLines={1}>
-                        {liabilityId ? loanLiabilities.find(l => l.id === liabilityId)?.name || 'Unknown loan' : 'Select loan'}
-                      </Text>
-                      <Text style={[styles.selectorChevron, { color: theme.colors.text.muted, fontSize: theme.typography.body.fontSize }]}>▼</Text>
-                    </View>
-                  </Pressable>
-                </SketchCard>
-              </View>
-            )}
+                {scenarioKind === 'FLOW_TO_ASSET' ? (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>Asset</Text>
+                    <PickerField
+                      value={assetId}
+                      items={state.assets}
+                      placeholder="Select asset"
+                      title="Select asset"
+                      unknownLabel="Unknown asset"
+                      emptyText="No assets available"
+                      onChange={setAssetId}
+                    />
+                  </View>
+                ) : (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    <Text style={[theme.typography.cardLabel, { color: theme.colors.text.secondary }]}>Loan</Text>
+                    <PickerField
+                      value={liabilityId}
+                      items={loanLiabilities}
+                      placeholder="Select loan"
+                      title="Select loan"
+                      unknownLabel="Unknown loan"
+                      emptyText="No loans available"
+                      onChange={setLiabilityId}
+                    />
+                  </View>
+                )}
 
-            {/* Monthly Amount Input */}
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.colors.text.primary, fontSize: theme.typography.label.fontSize, fontWeight: theme.typography.label.fontWeight }]}>
-                {scenarioKind === 'FLOW_TO_ASSET' ? 'Monthly amount (£)' : 'Monthly overpayment (£)'}
-              </Text>
-              <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
-                borderRadius={theme.radius.medium}
-              >
-                <TextInput
-                  style={[styles.inputInner, { color: theme.colors.text.primary, fontSize: theme.typography.input.fontSize }]}
+                <FormField
+                  label={scenarioKind === 'FLOW_TO_ASSET' ? 'Monthly amount (£)' : 'Monthly overpayment (£)'}
                   value={amountMonthly}
                   onChangeText={setAmountMonthly}
                   placeholder="0"
-                  placeholderTextColor={theme.colors.text.muted}
                   keyboardType="numeric"
                 />
-              </SketchCard>
-            </View>
 
-            {/* Preview Text */}
-            {previewText ? (
-              <View style={[styles.previewCard, { backgroundColor: theme.colors.bg.subtle, borderColor: theme.colors.border.default, borderRadius: theme.radius.medium }]}>
-                <Text style={[styles.previewText, { color: theme.colors.text.tertiary }]}>{previewText}</Text>
+                {previewText ? (
+                  <Text style={[theme.typography.body, { color: theme.colors.text.legend }]}>{previewText}</Text>
+                ) : null}
               </View>
-            ) : null}
+            </GlassCard>
           </View>
         )}
-
-        {/* Actions */}
-        <View style={styles.actionsRow}>
-          <Button variant="secondary" size="md" onPress={handleCancel}>
-            Cancel
-          </Button>
-          <Button variant="primary" size="md" onPress={handleSave}>
-            Save
-          </Button>
-        </View>
-      </ScrollView>
-
-      {/* Asset Picker Modal */}
-      <Modal transparent={true} visible={assetPickerOpen} animationType="slide" onRequestClose={() => setAssetPickerOpen(false)}>
-        <View style={styles.modalRoot}>
-          <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setAssetPickerOpen(false)} />
-          <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
-            <Text style={[styles.modalTitle, { color: theme.colors.text.primary, fontSize: theme.typography.sectionTitle.fontSize, fontWeight: '700' }]}>Select asset</Text>
-            <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-              {state.assets.map((asset, index) => {
-                const isLast = index === state.assets.length - 1;
-                return (
-                  <React.Fragment key={asset.id}>
-                    <Pressable
-                      onPress={() => {
-                        setAssetId(asset.id);
-                        setAssetPickerOpen(false);
-                      }}
-                      style={({ pressed }) => [
-                        styles.modalOption,
-                        pressed ? { backgroundColor: theme.colors.bg.subtle } : null
-                      ]}
-                    >
-                      <Text style={[styles.modalOptionText, { color: theme.colors.text.primary, fontSize: theme.typography.bodyLarge.fontSize, fontWeight: '600' }]}>{asset.name}</Text>
-                    </Pressable>
-                    {!isLast && <Divider variant="subtle" />}
-                  </React.Fragment>
-                );
-              })}
-              {state.assets.length === 0 ? <Text style={[styles.modalEmptyText, { color: theme.colors.text.muted, fontSize: theme.typography.bodyLarge.fontSize }]}>No assets available</Text> : null}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Liability Picker Modal */}
-      <Modal transparent={true} visible={liabilityPickerOpen} animationType="slide" onRequestClose={() => setLiabilityPickerOpen(false)}>
-        <View style={styles.modalRoot}>
-          <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim25 }]} onPress={() => setLiabilityPickerOpen(false)} />
-          <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
-            <Text style={[styles.modalTitle, { color: theme.colors.text.primary, fontSize: theme.typography.sectionTitle.fontSize, fontWeight: '700' }]}>Select loan</Text>
-            <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-              {loanLiabilities.map((liability, index) => {
-                const isLast = index === loanLiabilities.length - 1;
-                return (
-                  <React.Fragment key={liability.id}>
-                    <Pressable
-                      onPress={() => {
-                        setLiabilityId(liability.id);
-                        setLiabilityPickerOpen(false);
-                      }}
-                      style={({ pressed }) => [
-                        styles.modalOption,
-                        pressed ? { backgroundColor: theme.colors.bg.subtle } : null
-                      ]}
-                    >
-                      <Text style={[styles.modalOptionText, { color: theme.colors.text.primary, fontSize: theme.typography.bodyLarge.fontSize, fontWeight: '600' }]}>{liability.name}</Text>
-                    </Pressable>
-                    {!isLast && <Divider variant="subtle" />}
-                  </React.Fragment>
-                );
-              })}
-              {loanLiabilities.length === 0 ? <Text style={[styles.modalEmptyText, { color: theme.colors.text.muted, fontSize: theme.typography.bodyLarge.fontSize }]}>No loans available</Text> : null}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-      </SketchBackground>
-    </SafeAreaView>
+      </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: layout.screenPaddingBottom,
-  },
-  section: {
-    marginTop: layout.sectionGap,
-    paddingHorizontal: layout.screenPadding,
-  },
-  radioGroup: {
-    gap: layout.componentGap,
-  },
-  radioOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: layout.inputPaddingVertical,
-    paddingHorizontal: layout.inputPaddingHorizontal,
-    borderWidth: 1,
-    // borderColor, backgroundColor, borderRadius set inline
-  },
-  radioCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    // borderColor set inline
-    marginRight: layout.componentGap,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  radioCircleInner: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.base,
-    // backgroundColor set inline
-  },
-  radioText: {
-    ...typography.value,
-    // color, fontWeight set inline
-  },
-  lockedTypeRow: {
-    paddingVertical: layout.inputPaddingVertical,
-    paddingHorizontal: layout.inputPaddingHorizontal,
-  },
-  lockedTypeText: {
-    ...typography.value,
-    fontStyle: 'italic',
-    // color set inline
-  },
-  field: {
-    marginTop: layout.inputMarginBottom,
-  },
-  label: {
-    ...typography.button,
-    marginBottom: layout.componentGapSmall,
-    // color, fontWeight set inline
-  },
-  inputInner: {
-    paddingVertical: layout.inputPaddingVertical,
-    paddingHorizontal: layout.inputPaddingHorizontal,
-    alignSelf: 'stretch',
-    // color, fontSize set inline
-  },
-  selectorInner: {
-    alignSelf: 'stretch',
-  },
-  selectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: layout.inputPaddingVertical,
-    paddingHorizontal: layout.inputPaddingHorizontal,
-  },
-  selectorValue: {
-    flex: 1,
-    // color, fontSize, fontWeight set inline
-  },
-  selectorChevron: {
-    marginLeft: layout.componentGap,
-    // color, fontSize set inline
-  },
-  previewCard: {
-    marginTop: layout.inputMarginBottom,
-    padding: layout.blockPadding,
-    borderWidth: 1,
-    // backgroundColor, borderColor, borderRadius set inline
-  },
-  previewText: {
-    ...typography.bodyLarge,
-    // color set inline
-  },
-  errorCard: {
-    marginTop: layout.inputMarginBottom,
-    padding: layout.blockPadding,
-    borderWidth: 1,
-    // backgroundColor, borderColor, borderRadius set inline
-  },
-  errorTitle: {
-    marginBottom: spacing.tiny,
-    // color, fontSize, fontWeight set inline
-  },
-  errorText: {
-    ...typography.bodyLarge,
-    // color set inline
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: layout.componentGap,
-    marginTop: layout.sectionGap,
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: layout.screenPaddingBottom,
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalBackdropFlex: {
-    flex: 1,
-    // backgroundColor set inline
-  },
-  modalSheet: {
-    borderTopLeftRadius: radius.modal,
-    borderTopRightRadius: radius.modal,
-    paddingHorizontal: layout.modalPadding,
-    paddingTop: layout.modalPaddingTop,
-    paddingBottom: layout.modalPaddingBottom,
-    maxHeight: '70%',
-    // backgroundColor set inline
-  },
-  modalTitle: {
-    marginBottom: layout.modalTitleBottom,
-    // color, fontSize, fontWeight set inline
-  },
-  modalList: {
-    flexGrow: 0,
-  },
-  modalListContent: {
-    paddingBottom: layout.modalListBottom,
-  },
-  modalOption: {
-    paddingVertical: spacing.base,
-    // backgroundColor set inline
-  },
-  modalOptionText: {
-    // color, fontSize, fontWeight set inline
-  },
-  modalEmptyText: {
-    fontStyle: 'italic',
-    paddingVertical: spacing.base,
-    // color, fontSize set inline
-  },
-  warningBanner: {
-    marginTop: layout.sectionGap,
-    marginHorizontal: layout.screenPadding,
-    padding: layout.blockPadding,
-    borderWidth: 1,
-    // backgroundColor, borderColor, borderRadius set inline
-  },
-  warningBannerText: {
-    // color, fontSize, lineHeight set inline
-  },
+  stack: { flexDirection: 'column' },
+  actionsRow: { flexDirection: 'row' },
+  flex: { flex: 1 },
 });

@@ -5,26 +5,17 @@
 // Tapping a solvable lever navigates to ScenarioExplorer with pre-filled values.
 
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import {
-  CalendarBlank,
-  CaretRight,
-  PiggyBank,
-  Receipt,
-  TrendUp,
-} from 'phosphor-react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
-import Divider from '../components/Divider';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import IconTile from '../components/IconTile';
+import ListRow from '../components/ListRow';
+import type { IconName } from '../components/Icon';
 import SectionHeader from '../components/SectionHeader';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { typography } from '../ui/theme/theme';
 import { formatCurrencyCompact, formatYearsMonths } from '../ui/formatters';
 import type { DetectedProblem } from '../projection/detectProblems';
 import type { LeverSolution } from '../projection/backSolve';
@@ -73,19 +64,12 @@ function problemDescription(problem: DetectedProblem): string {
   );
 }
 
-function leverIcon(kind: LeverSolution['kind'], color: string) {
-  const size = 18;
-  switch (kind) {
-    case 'CHANGE_RETIREMENT_AGE':
-      return <CalendarBlank size={size} color={color} weight="regular" />;
-    case 'FLOW_TO_ASSET':
-      return <PiggyBank size={size} color={color} weight="regular" />;
-    case 'REDUCE_EXPENSES':
-      return <Receipt size={size} color={color} weight="regular" />;
-    case 'CHANGE_ASSET_GROWTH_RATE':
-      return <TrendUp size={size} color={color} weight="regular" />;
-  }
-}
+const LEVER_ICONS: Record<LeverSolution['kind'], IconName> = {
+  CHANGE_RETIREMENT_AGE: 'calendar-outline',
+  FLOW_TO_ASSET: 'wallet-outline',
+  REDUCE_EXPENSES: 'receipt-outline',
+  CHANGE_ASSET_GROWTH_RATE: 'trending-up-outline',
+};
 
 function formatLeverSummary(lever: LeverSolution): string {
   switch (lever.kind) {
@@ -112,155 +96,52 @@ function formatLeverSummary(lever: LeverSolution): string {
 
 export default function ProblemOptionsScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { problemSections } = route.params as RouteParams;
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: palette.bg }]}>
-      <SketchBackground color={palette.accent} style={styles.container}>
-        <ScreenHeader title="Fix My Plan" />
-
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {problemSections.map((section, sectionIndex) => {
-            const { problem, levers } = section;
-            const isLast = sectionIndex === problemSections.length - 1;
-
-            return (
-              <View
-                key={`${problem.kind}-${sectionIndex}`}
-                style={[styles.section, !isLast && styles.sectionGap]}
-              >
-                <SectionHeader title={problemTitle(problem)} />
-
-                {/* Conversational problem description */}
-                <Text style={[styles.description, { color: theme.colors.text.secondary }]}>
+    <GlassScreen header={<ScreenHeader title="Fix My Plan" />}>
+      <View style={[styles.stack, { gap: theme.layout.sectionGap }]}>
+        {problemSections.map((section, sectionIndex) => {
+          const { problem, levers } = section;
+          return (
+            <View key={`${problem.kind}-${sectionIndex}`}>
+              <SectionHeader title={problemTitle(problem)} />
+              <GlassCard>
+                <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: theme.spacing.sm }]}>
                   {problemDescription(problem)}
                 </Text>
-
-                {/* Lever rows — plain list, no card wrapper */}
-                <View style={styles.levers}>
-                  {levers.map((lever, index) => {
-                    const isSolvable = lever.solvedValue !== null;
-                    const iconColor = isSolvable
-                      ? palette.accent
-                      : theme.colors.text.disabled;
-                    const textColor = isSolvable
-                      ? theme.colors.text.primary
-                      : theme.colors.text.muted;
-                    const isLastRow = index === levers.length - 1;
-
-                    const rowContent = (
-                      <View
-                        style={[
-                          styles.leverRow,
-                          !isSolvable && styles.rowDisabled,
-                        ]}
-                      >
-                        {leverIcon(lever.kind, iconColor)}
-                        <Text style={[styles.leverText, { color: textColor }]}>
-                          {formatLeverSummary(lever)}
-                        </Text>
-                        {isSolvable && (
-                          <CaretRight size={13} color={theme.colors.text.muted} weight="bold" />
-                        )}
-                      </View>
-                    );
-
-                    if (!isSolvable || lever.navParams === null) {
-                      return (
-                        <React.Fragment key={lever.kind}>
-                          <View>{rowContent}</View>
-                          {!isLastRow && <Divider variant="subtle" />}
-                        </React.Fragment>
-                      );
-                    }
-
-                    return (
-                      <React.Fragment key={lever.kind}>
-                        <Pressable
-                          onPress={() =>
-                            navigation.navigate('WhatIfTab', {
-                              screen: 'ScenarioExplorer',
-                              params: lever.navParams,
-                            })
-                          }
-                          style={({ pressed }) => ({
-                            backgroundColor: pressed
-                              ? theme.colors.bg.subtlePressed
-                              : 'transparent',
-                          })}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Explore: ${formatLeverSummary(lever)}`}
-                        >
-                          {rowContent}
-                        </Pressable>
-                        {!isLastRow && <Divider variant="subtle" />}
-                      </React.Fragment>
-                    );
-                  })}
-                </View>
-              </View>
-            );
-          })}
-
-          {/* Disclaimer */}
-          <Text style={[styles.disclaimer, { color: theme.colors.text.muted }]}>
-            These are the minimum changes needed to close each gap on their own. Tap one to explore.
-          </Text>
-        </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+                {levers.map((lever, index) => {
+                  const isSolvable = lever.solvedValue !== null && lever.navParams !== null;
+                  return (
+                    <ListRow
+                      key={lever.kind}
+                      leading={<IconTile icon={LEVER_ICONS[lever.kind]} tone="neutral" />}
+                      title={formatLeverSummary(lever)}
+                      chevron={isSolvable}
+                      disabled={!isSolvable}
+                      divider={index < levers.length - 1}
+                      onPress={
+                        isSolvable
+                          ? () => navigation.navigate('WhatIfTab', { screen: 'ScenarioExplorer', params: lever.navParams })
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+              </GlassCard>
+            </View>
+          );
+        })}
+        <Text style={[theme.typography.caption, { color: theme.colors.text.muted, textAlign: 'center' }]}>
+          These are the minimum changes needed to close each gap on their own. Tap one to explore.
+        </Text>
+      </View>
+    </GlassScreen>
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: layout.screenPaddingTop,
-    paddingBottom: spacing.xl,
-  },
-
-  section: {},
-  sectionGap: {
-    marginBottom: layout.sectionGap,
-  },
-
-  description: {
-    ...typography.body,
-    marginBottom: spacing.base,
-    lineHeight: 22,
-  },
-
-  // Lever list
-  levers: {},
-  leverRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  rowDisabled: {
-    opacity: 0.4,
-  },
-  leverText: {
-    ...typography.body,
-    flex: 1,
-  },
-
-  // Disclaimer
-  disclaimer: {
-    ...typography.caption,
-    textAlign: 'center',
-    marginTop: spacing.base,
-  },
+  stack: { flexDirection: 'column' },
 });

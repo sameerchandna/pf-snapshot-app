@@ -1,19 +1,15 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Group } from '../types';
 import EditableCollectionScreen from './EditableCollectionScreen';
 import { useSnapshot } from '../context/SnapshotContext';
 import { formatPercent, formatCurrencyFull } from '../ui/formatters';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { typography } from '../ui/theme/theme';
 import { Swipeable } from 'react-native-gesture-handler';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
-import SketchCard from '../components/SketchCard';
-import Divider from '../components/Divider';
-import SketchCircle from '../components/SketchCircle';
+import InlineRowEditor from '../components/rows/InlineRowEditor';
+import Button from '../components/Button';
 
 type ProjectionFieldItem = {
   id: string;
@@ -42,7 +38,6 @@ function formatGBPInt(value: number): string {
 
 export default function ProjectionSettingsScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
   const { state, setProjection } = useSnapshot();
 
@@ -175,73 +170,23 @@ export default function ProjectionSettingsScreen() {
     },
   ) => {
     if (state.inline) {
-      const CIRCLE_SIZE = 30;
       return (
-        <>
-        <View
+        <InlineRowEditor
           key={item.id}
-          style={inlineStyles.container}
-        >
-          {state.inline.errorMessage.length > 0 ? (
-            <View
-              style={[
-                inlineStyles.errorBanner,
-                {
-                  backgroundColor: theme.colors.semantic.errorBg,
-                  borderColor: theme.colors.semantic.errorBorder,
-                  borderRadius: theme.radius.small,
-                },
-              ]}
-            >
-              <Text style={[theme.typography.caption, { color: theme.colors.semantic.errorText }]}>
-                {state.inline.errorMessage}
-              </Text>
-            </View>
-          ) : null}
-          <View style={inlineStyles.inputRow}>
-            <Text style={[theme.typography.body, { color: theme.colors.text.primary, flex: 1 }]} numberOfLines={1}>
+          draftName={state.inline.draftName}
+          draftAmount={state.inline.draftAmount}
+          errorMessage={state.inline.errorMessage}
+          onDraftNameChange={state.inline.onDraftNameChange}
+          onDraftAmountChange={state.inline.onDraftAmountChange}
+          onSave={state.inline.onSave}
+          onCancel={state.inline.onCancel}
+          isLastInGroup={isLastInGroup}
+          nameSlot={
+            <Text style={[theme.typography.body, { color: theme.colors.text.primary }]} numberOfLines={1}>
               {state.name}
             </Text>
-            <SketchCard
-              borderColor={palette.accent}
-              fillColor={theme.colors.bg.input}
-              borderRadius={theme.radius.base}
-              style={inlineStyles.amountInputWrapper}
-            >
-              <TextInput
-                style={[theme.typography.body, inlineStyles.inputInner, { color: theme.colors.text.primary, textAlign: 'right' }]}
-                value={state.inline.draftAmount}
-                onChangeText={state.inline.onDraftAmountChange}
-                placeholder="0"
-                placeholderTextColor={theme.colors.text.disabled}
-                keyboardType="numeric"
-                returnKeyType="done"
-                onSubmitEditing={state.inline.onSave}
-                autoFocus
-              />
-            </SketchCard>
-            <Pressable
-              onPress={state.inline.onSave}
-              style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
-              accessibilityLabel="Save"
-            >
-              <SketchCircle size={CIRCLE_SIZE} fillColor={palette.sectionHeaderBg} borderColor={palette.accent}>
-                <Text style={[theme.typography.button, { color: palette.accent }]}>✓</Text>
-              </SketchCircle>
-            </Pressable>
-            <Pressable
-              onPress={state.inline.onCancel}
-              style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }]}
-              accessibilityLabel="Cancel"
-            >
-              <SketchCircle size={CIRCLE_SIZE} fillColor={theme.colors.bg.subtle} borderColor={palette.accent}>
-                <Text style={[theme.typography.button, { color: palette.accent }]}>✕</Text>
-              </SketchCircle>
-            </Pressable>
-          </View>
-        </View>
-        {!isLastInGroup && <Divider variant="subtle" />}
-        </>
+          }
+        />
       );
     }
 
@@ -290,14 +235,7 @@ export default function ProjectionSettingsScreen() {
       insightText="If nothing else changes, this can help you explore where your finances could land by a future age."
       hintExamples={undefined}
       headerRightAccessory={
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.doneButton, { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' }]}
-          accessibilityRole="button"
-          accessibilityLabel="Done"
-        >
-          <Text style={[styles.doneButtonText, { color: theme.colors.text.primary }]}>Done</Text>
-        </Pressable>
+        <Button variant="text" size="sm" onPress={() => navigation.goBack()}>Done</Button>
       }
       groups={groups}
       setGroups={() => {}}
@@ -333,44 +271,3 @@ export default function ProjectionSettingsScreen() {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  doneButton: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  doneButtonText: {
-    ...typography.button,
-  },
-});
-
-const inlineStyles = StyleSheet.create({
-  container: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xs,
-  },
-  errorBanner: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    marginBottom: spacing.xs,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 44,
-    gap: spacing.sm,
-  },
-  amountInputWrapper: {
-    width: 90,
-    height: 36,
-  },
-  inputInner: {
-    flex: 1,
-    alignSelf: 'stretch',
-    paddingHorizontal: spacing.sm,
-  },
-});
-
-
-

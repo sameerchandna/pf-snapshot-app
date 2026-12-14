@@ -1,51 +1,42 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { typography } from '../ui/theme/theme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { layout } from '../ui/layout';
-import SketchCard from './SketchCard';
+import { useTheme } from '../ui/theme/useTheme';
 
 type Props = {
   title: string;
-  subtitle?: string;
-  rightAccessory?: React.ReactNode;
+  /** Right-hand text (muted) or a custom accessory. */
+  right?: string | React.ReactNode;
+  /** `card`: in-card label row. `group`: uppercase structural header between cards. */
+  variant?: 'card' | 'group';
 };
 
-export default function SectionHeader({ title, rightAccessory }: Props) {
-  const palette = useScreenPalette();
+export default function SectionHeader({ title, right, variant = 'group' }: Props) {
+  const { theme } = useTheme();
+  const isCard = variant === 'card';
+  const titleStyle = isCard ? theme.typography.cardLabel : theme.typography.groupTitle;
+  const rightNode =
+    typeof right === 'string' ? (
+      <Text style={[theme.typography.cardLabel, { color: theme.colors.text.muted }]}>{right}</Text>
+    ) : (
+      right
+    );
+
   return (
-    <SketchCard
-      fillColor={palette.sectionHeaderBg}
-      borderColor={palette.sectionHeaderBg}
-      fillOpacity={0.5}
-      strokeOpacity={0.1}
-      borderRadius={4}
-      style={styles.bar}
+    <View
+      style={[
+        styles.row,
+        { marginBottom: theme.spacing.sm, paddingHorizontal: isCard ? theme.spacing.zero : theme.spacing.tiny },
+      ]}
+      accessibilityRole="header"
     >
-      <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
-      {rightAccessory ? (
-        <View style={styles.rightAccessory}>{rightAccessory}</View>
-      ) : null}
-    </SketchCard>
+      <Text style={[titleStyle, styles.title, { color: theme.colors.text.secondary }]}>{title}</Text>
+      {rightNode ? <View style={styles.right}>{rightNode}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    height: 33,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: layout.sectionTitleBottom,
-  },
-  title: {
-    ...typography.medium,
-  },
-  rightAccessory: {
-    position: 'absolute',
-    right: 8,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { flexShrink: 1 },
+  right: { alignItems: 'flex-end' },
 });

@@ -1,13 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSnapshot } from '../context/SnapshotContext';
+import CalculationBreakdown from '../components/CalculationBreakdown';
 import DetailScreenShell from '../components/DetailScreenShell';
 import { HelpContent } from './EditableCollectionScreen';
 import { selectAssets, selectLiabilities, selectNetWorth } from '../engines/selectors';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { useTheme } from '../ui/theme/useTheme';
+import { spacing, layout } from '../ui/theme/theme';
 
 const netWorthHelpContent: HelpContent = {
   title: 'Net Worth',
@@ -49,31 +49,6 @@ const netWorthHelpContent: HelpContent = {
 
 export default function NetWorthDetailScreen() {
   const { theme } = useTheme();
-  const styles = StyleSheet.create({
-    block: {
-      backgroundColor: theme.colors.bg.cardGradientBottom,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.medium,
-      padding: spacing.base,
-      marginBottom: layout.inputPadding,
-    },
-    blockTitle: {
-      ...theme.typography.body,
-      fontWeight: '600' as const,
-      color: theme.colors.text.tertiary,
-      marginBottom: spacing.xs,
-    },
-    text: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.tertiary,
-      marginBottom: layout.micro,
-    },
-    result: {
-      ...theme.typography.valueHero,
-      color: theme.colors.text.primary,
-    },
-  });
 
   const { state } = useSnapshot();
   const totalAssetsValue: number = selectAssets(state);
@@ -88,21 +63,14 @@ export default function NetWorthDetailScreen() {
       subtextMain="Calculated from your assets and liabilities"
       helpContent={netWorthHelpContent}
     >
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>How it’s calculated</Text>
-        <Text style={styles.text}>Net Worth = Total Assets − Total Liabilities</Text>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Inputs</Text>
-        <Text style={styles.text}>Total Assets: {formatCurrencyFull(totalAssetsValue)}</Text>
-        <Text style={styles.text}>Total Liabilities: {formatCurrencyFull(totalLiabilitiesValue)}</Text>
-      </View>
-
-      <View style={styles.block}>
-        <Text style={styles.blockTitle}>Result</Text>
-        <Text style={styles.result}>{netWorthText}</Text>
-      </View>
+      <CalculationBreakdown
+        formula="Net Worth = Total Assets − Total Liabilities"
+        inputs={[
+        { label: "Total Assets", value: formatCurrencyFull(totalAssetsValue) },
+        { label: "Total Liabilities", value: formatCurrencyFull(totalLiabilitiesValue) },
+        ]}
+        result={netWorthText}
+      />
     </DetailScreenShell>
   );
 }

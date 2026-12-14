@@ -1,26 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  TrendUp,
-  HouseSimple,
-  Clock,
-  Baby,
-  Hourglass,
-  PiggyBank,
-  ChartLineUp,
-} from 'phosphor-react-native';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassPill from '../components/glass/GlassPill';
 import ScreenHeader from '../components/ScreenHeader';
 import SectionHeader from '../components/SectionHeader';
-import SketchBackground from '../components/SketchBackground';
-import SketchCard from '../components/SketchCard';
+import ListRow from '../components/ListRow';
+import IconTile from '../components/IconTile';
+import type { IconName } from '../components/Icon';
 import { SCENARIO_TEMPLATES } from '../domain/scenario/templates';
 import type { ScenarioTemplate } from '../domain/scenario/templates';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
 
 // ── Find Out questions (back-solve analytical questions) ──────────────────────
 
@@ -56,34 +47,30 @@ const FIND_OUT_LABELS: Record<FindOutQuestionId, string> = {
   ASSETS_LONGEVITY: 'Asset Runway',
 };
 
-// ── Icon helper ───────────────────────────────────────────────────────────────
+// ── Icons: template icon keys → Ionicons (the app's single icon set) ─────────
 
-function TemplateIcon({ name, color, size }: { name: string; color: string; size: number }) {
-  switch (name) {
-    case 'TrendUp':     return <TrendUp     size={size} color={color} weight="regular" />;
-    case 'HouseSimple': return <HouseSimple size={size} color={color} weight="regular" />;
-    case 'Hourglass':   return <Hourglass   size={size} color={color} weight="regular" />;
-    case 'PiggyBank':   return <PiggyBank   size={size} color={color} weight="regular" />;
-    case 'ChartLineUp': return <ChartLineUp size={size} color={color} weight="regular" />;
-    case 'Clock':       return <Clock       size={size} color={color} weight="regular" />;
-    case 'Baby':        return <Baby        size={size} color={color} weight="regular" />;
-    default:            return <TrendUp     size={size} color={color} weight="regular" />;
-  }
-}
+const TEMPLATE_ICONS: Record<string, IconName> = {
+  TrendUp: 'trending-up-outline',
+  ChartLineUp: 'stats-chart-outline',
+  ChartLineDown: 'trending-down-outline',
+  HouseSimple: 'home-outline',
+  Hourglass: 'hourglass-outline',
+  PiggyBank: 'wallet-outline',
+  Clock: 'time-outline',
+  Baby: 'happy-outline',
+};
+const iconFor = (key: string): IconName => TEMPLATE_ICONS[key] ?? 'trending-up-outline';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function WhatIfPickerScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const navigation = useNavigation<any>();
 
   const displayGroups = [
     {
       label: 'What you can do...',
-      templates: SCENARIO_TEMPLATES.filter(
-        t => t.category === 'assets' || t.category === 'liabilities',
-      ),
+      templates: SCENARIO_TEMPLATES.filter(t => t.category === 'assets' || t.category === 'liabilities'),
     },
     {
       label: 'What can happen to you...',
@@ -93,176 +80,60 @@ export default function WhatIfPickerScreen() {
 
   const wonderTemplates = SCENARIO_TEMPLATES.filter(t => t.category === 'wonder');
 
-  // ── Grid tile card (scenario templates) ──
-
-  const renderTile = (template: ScenarioTemplate) => {
-    const isEnabled = template.enabled;
-    const label = SHORT_LABELS[template.id] ?? template.question;
-    const accentColor = isEnabled ? palette.accent : theme.colors.text.muted;
-    const bodyColor = isEnabled ? theme.colors.text.secondary : theme.colors.text.disabled;
-
+  const templateRow = (template: ScenarioTemplate, isLast: boolean) => {
+    const enabled = template.enabled;
     return (
-      <Pressable
+      <ListRow
         key={template.id}
-        onPress={() => { if (isEnabled) navigation.navigate('ScenarioExplorer', { templateId: template.id }); }}
-        disabled={!isEnabled}
-        style={{ flex: 1 }}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !isEnabled }}
-      >
-        {({ pressed }) => (
-          <SketchCard
-            borderColor={accentColor}
-            fillColor={pressed && isEnabled ? accentColor : theme.colors.bg.card}
-            fillOpacity={pressed && isEnabled ? 0.15 : 1}
-            borderRadius={theme.radius.rounded}
-            style={styles.tile}
-          >
-            <View style={styles.tileHeader}>
-              <SketchCard
-                fillColor={isEnabled ? palette.sectionHeaderBg : theme.colors.bg.subtle}
-                borderColor={isEnabled ? palette.sectionHeaderBg : theme.colors.bg.subtle}
-                fillOpacity={isEnabled ? 0.7 : 0.5}
-                strokeOpacity={0.1}
-                borderRadius={theme.radius.large}
-                style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <TemplateIcon name={template.icon} color={isEnabled ? theme.colors.text.primary : theme.colors.text.disabled} size={22} />
-              </SketchCard>
-              <Text style={[theme.typography.bodyLarge, { color: isEnabled ? theme.colors.text.primary : theme.colors.text.disabled, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
-                {label}
-              </Text>
-            </View>
-            <Text style={[theme.typography.body, { color: bodyColor }]} numberOfLines={3}>
-              {template.description}
-            </Text>
-          </SketchCard>
-        )}
-      </Pressable>
+        leading={<IconTile icon={iconFor(template.icon)} tone="neutral" />}
+        title={SHORT_LABELS[template.id] ?? template.question}
+        subtitle={template.description}
+        value={enabled ? undefined : <GlassPill label="Coming soon" size="sm" style={styles.centered} />}
+        chevron={enabled}
+        disabled={!enabled}
+        onPress={enabled ? () => navigation.navigate('ScenarioExplorer', { templateId: template.id }) : undefined}
+        divider={!isLast}
+      />
     );
   };
 
-  const renderTilePairs = (templates: ScenarioTemplate[]) => {
-    const rows = [];
-    for (let i = 0; i < templates.length; i += 2) {
-      rows.push(
-        <View key={i} style={styles.gridRow}>
-          {renderTile(templates[i])}
-          {templates[i + 1] ? renderTile(templates[i + 1]) : <View style={styles.gridSpacer} />}
-        </View>,
-      );
-    }
-    return rows;
-  };
-
-  // ── Grid tile (Find Out analytical questions) ──
-
-  const renderQuestionTile = (question: FindOutQuestion) => {
-    const label = FIND_OUT_LABELS[question.id];
-    return (
-      <Pressable
-        key={question.id}
-        onPress={() => navigation.navigate('QuestionAnswer', { questionId: question.id })}
-        style={{ flex: 1 }}
-        accessibilityRole="button"
-      >
-        {({ pressed }) => (
-          <SketchCard
-            borderColor={palette.accent}
-            fillColor={palette.accent}
-            fillOpacity={pressed ? 0.15 : 0}
-            borderRadius={theme.radius.rounded}
-            style={styles.tile}
-          >
-            <View style={styles.tileHeader}>
-              <SketchCard
-                fillColor={palette.sectionHeaderBg}
-                borderColor={palette.sectionHeaderBg}
-                fillOpacity={0.7}
-                strokeOpacity={0.1}
-                borderRadius={theme.radius.large}
-                style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <TemplateIcon name={question.icon} color={theme.colors.text.primary} size={22} />
-              </SketchCard>
-              <Text style={[theme.typography.bodyLarge, { color: theme.colors.text.primary, fontWeight: '700', flex: 1 }]} numberOfLines={2}>
-                {label}
-              </Text>
-            </View>
-            <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]} numberOfLines={3}>
-              {question.description}
-            </Text>
-          </SketchCard>
-        )}
-      </Pressable>
-    );
-  };
-
-  const renderQuestionPairs = () => {
-    const rows = [];
-    for (let i = 0; i < FIND_OUT_QUESTIONS.length; i += 2) {
-      rows.push(
-        <View key={i} style={styles.gridRow}>
-          {renderQuestionTile(FIND_OUT_QUESTIONS[i])}
-          {FIND_OUT_QUESTIONS[i + 1]
-            ? renderQuestionTile(FIND_OUT_QUESTIONS[i + 1])
-            : <View style={styles.gridSpacer} />}
-        </View>,
-      );
-    }
-    return rows;
-  };
+  const questionRow = (question: FindOutQuestion, isLast: boolean) => (
+    <ListRow
+      key={question.id}
+      leading={<IconTile icon={iconFor(question.icon)} tone="neutral" />}
+      title={FIND_OUT_LABELS[question.id]}
+      subtitle={question.description}
+      chevron
+      onPress={() => navigation.navigate('QuestionAnswer', { questionId: question.id })}
+      divider={!isLast}
+    />
+  );
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader title="What If... ?" />
-
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+    <GlassScreen header={<ScreenHeader variant="large" title="Explore" />}>
+      <View style={[styles.stack, { gap: theme.layout.sectionGap }]}>
         {displayGroups.map(group => (
-          <View key={group.label} style={styles.section}>
+          <View key={group.label}>
             <SectionHeader title={group.label} />
-            <View style={styles.grid}>
-              {renderTilePairs(group.templates)}
-            </View>
+            <GlassCard>
+              {group.templates.map((t, i) => templateRow(t, i === group.templates.length - 1))}
+            </GlassCard>
           </View>
         ))}
 
-        <View style={styles.section}>
+        <View>
           <SectionHeader title="You might wonder..." />
-          <View style={styles.grid}>
-            {renderQuestionPairs()}
-            {renderTilePairs(wonderTemplates)}
-          </View>
+          <GlassCard>
+            {FIND_OUT_QUESTIONS.map((q, i) => questionRow(q, i === FIND_OUT_QUESTIONS.length - 1 && wonderTemplates.length === 0))}
+            {wonderTemplates.map((t, i) => templateRow(t, i === wonderTemplates.length - 1))}
+          </GlassCard>
         </View>
-      </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+      </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container:     { flex: 1 },
-  scrollView:    { flex: 1 },
-  scrollContent: {
-    padding: layout.screenPadding,
-    paddingTop: layout.screenPaddingTop,
-    paddingBottom: layout.screenPaddingBottom,
-  },
-  section:     { marginBottom: spacing.xl },
-  // Grid (scenario tiles)
-  grid:        { gap: spacing.sm },
-  gridRow:     { flexDirection: 'row', gap: spacing.sm },
-  tile: {
-    flex: 1,
-    padding: spacing.base,
-    gap: spacing.sm,
-    minHeight: 150,
-  },
-  tileHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  gridSpacer: { flex: 1 },
+  stack: { flexDirection: 'column' },
+  centered: { alignSelf: 'center' },
 });

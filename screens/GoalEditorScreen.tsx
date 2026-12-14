@@ -9,34 +9,23 @@
  */
 
 import React, { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Trash } from 'phosphor-react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
-import SectionCard from '../components/SectionCard';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassSheet from '../components/glass/GlassSheet';
+import GlassField from '../components/GlassField';
+import IconButton from '../components/IconButton';
+import ListRow from '../components/ListRow';
 import SectionHeader from '../components/SectionHeader';
 import Divider from '../components/Divider';
 import Button from '../components/Button';
 import { useSnapshot } from '../context/SnapshotContext';
 import { selectExpenses } from '../engines/selectors';
 import { formatCurrencyFull } from '../ui/formatters';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius, typography } from '../ui/theme/theme';
-import SketchCard from '../components/SketchCard';
 import type { GoalConfig } from '../types';
 
 // ─── Goal type labels ─────────────────────────────────────────────────────────
@@ -86,76 +75,42 @@ interface GoalRowProps {
 
 function GoalRow({ goal, index, onChangeTarget, onChangeTargetAge, onDelete, isLast }: GoalRowProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const hasTargetAge = goal.type === 'netWorthMilestone' || goal.type === 'retirementIncome';
   const targetAge = targetAgeOf(goal);
 
   return (
     <View>
-      <View style={styles.goalRow}>
-        {/* Goal type label */}
-        <View style={styles.goalRowHeader}>
-          <Text style={[styles.goalTypeLabel, { color: theme.colors.text.primary }]}>
-            {goalLabel(goal)}
-          </Text>
-          <Pressable
-            onPress={() => onDelete(index)}
-            hitSlop={8}
-            style={styles.deleteButton}
-          >
-            <Trash size={18} color={theme.colors.semantic.warning} />
-          </Pressable>
+      <View style={{ paddingVertical: theme.spacing.base, gap: theme.spacing.sm }}>
+        <View style={styles.headerRow}>
+          <Text style={[theme.typography.rowTitle, styles.flex, { color: theme.colors.text.primary }]}>{goalLabel(goal)}</Text>
+          <IconButton icon="trash-outline" variant="destructive" size="sm" onPress={() => onDelete(index)} accessibilityLabel="Delete goal" />
         </View>
 
-        <Text style={[styles.goalHint, { color: theme.colors.text.muted }]}>
-          {GOAL_TYPE_HINTS[goal.type]}
-        </Text>
+        <Text style={[theme.typography.caption, { color: theme.colors.text.muted }]}>{GOAL_TYPE_HINTS[goal.type]}</Text>
 
-        {/* Target amount input */}
-        <View style={styles.fieldRow}>
-          <Text style={[styles.fieldLabel, { color: theme.colors.text.secondary }]}>
-            Target (£)
-          </Text>
-          <SketchCard
-            borderColor={palette.accent}
-            fillColor={theme.colors.bg.subtle}
-            borderRadius={radius.base}
-            style={styles.inputWrapper}
-          >
-            <TextInput
-              style={[styles.inputInner, { color: theme.colors.text.primary }]}
-              value={String(goal.target)}
-              onChangeText={v => onChangeTarget(index, v)}
+        <View style={[styles.fieldRow, { gap: theme.spacing.base }]}>
+          <Text style={[theme.typography.body, styles.flex, { color: theme.colors.text.secondary }]}>Target (£)</Text>
+          <GlassField
+            style={styles.fieldInput}
+            value={String(goal.target)}
+            onChangeText={v => onChangeTarget(index, v)}
+            keyboardType="numeric"
+            placeholder="0"
+            returnKeyType="done"
+          />
+        </View>
+
+        {hasTargetAge ? (
+          <View style={[styles.fieldRow, { gap: theme.spacing.base }]}>
+            <Text style={[theme.typography.body, styles.flex, { color: theme.colors.text.secondary }]}>By age (optional)</Text>
+            <GlassField
+              style={styles.fieldInput}
+              value={targetAge != null ? String(targetAge) : ''}
+              onChangeText={v => onChangeTargetAge(index, v)}
               keyboardType="numeric"
-              placeholder="0"
-              placeholderTextColor={theme.colors.text.muted}
+              placeholder="e.g. 67"
               returnKeyType="done"
             />
-          </SketchCard>
-        </View>
-
-        {/* Optional target age input */}
-        {hasTargetAge ? (
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.colors.text.secondary }]}>
-              By age (optional)
-            </Text>
-            <SketchCard
-              borderColor={palette.accent}
-              fillColor={theme.colors.bg.subtle}
-              borderRadius={radius.base}
-              style={styles.inputWrapper}
-            >
-              <TextInput
-                style={[styles.inputInner, { color: theme.colors.text.primary }]}
-                value={targetAge != null ? String(targetAge) : ''}
-                onChangeText={v => onChangeTargetAge(index, v)}
-                keyboardType="numeric"
-                placeholder="e.g. 67"
-                placeholderTextColor={theme.colors.text.muted}
-                returnKeyType="done"
-              />
-            </SketchCard>
           </View>
         ) : null}
       </View>
@@ -168,62 +123,30 @@ function GoalRow({ goal, index, onChangeTarget, onChangeTargetAge, onDelete, isL
 
 const ADDABLE_TYPES: GoalConfig['type'][] = ['fi', 'netWorthMilestone', 'retirementIncome'];
 
-interface AddGoalPickerProps {
+interface AddGoalSheetProps {
+  visible: boolean;
   onSelect: (type: GoalConfig['type']) => void;
-  onCancel: () => void;
+  onClose: () => void;
   existingTypes: Set<GoalConfig['type']>;
 }
 
-function AddGoalPicker({ onSelect, onCancel, existingTypes }: AddGoalPickerProps) {
-  const { theme } = useTheme();
-
+function AddGoalSheet({ visible, onSelect, onClose, existingTypes }: AddGoalSheetProps) {
   return (
-    <View
-      style={[
-        styles.pickerContainer,
-        {
-          backgroundColor: theme.colors.bg.card,
-          borderColor: theme.colors.border.default,
-          borderRadius: radius.card,
-        },
-      ]}
-    >
+    <GlassSheet visible={visible} onClose={onClose} title="Add goal">
       {ADDABLE_TYPES.map((type, index) => {
         const alreadyAdded = existingTypes.has(type);
         return (
-          <View key={type}>
-            {index > 0 && <Divider />}
-            <Pressable
-              onPress={() => !alreadyAdded && onSelect(type)}
-              style={[
-                styles.pickerRow,
-                alreadyAdded && styles.pickerRowDisabled,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.pickerLabel,
-                  { color: alreadyAdded ? theme.colors.text.muted : theme.colors.text.primary },
-                ]}
-              >
-                {GOAL_TYPE_LABELS[type]}
-              </Text>
-              {alreadyAdded && (
-                <Text style={[styles.pickerAdded, { color: theme.colors.text.muted }]}>
-                  Added
-                </Text>
-              )}
-            </Pressable>
-          </View>
+          <ListRow
+            key={type}
+            title={GOAL_TYPE_LABELS[type]}
+            value={alreadyAdded ? 'Added' : undefined}
+            disabled={alreadyAdded}
+            divider={index < ADDABLE_TYPES.length - 1}
+            onPress={() => onSelect(type)}
+          />
         );
       })}
-      <Divider />
-      <Pressable onPress={onCancel} style={styles.pickerRow}>
-        <Text style={[styles.pickerCancel, { color: theme.colors.semantic.warning }]}>
-          Cancel
-        </Text>
-      </Pressable>
-    </View>
+    </GlassSheet>
   );
 }
 
@@ -233,7 +156,6 @@ export default function GoalEditorScreen() {
   const navigation = useNavigation<any>();
   const { state, profilesState, setGoals } = useSnapshot();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   const monthlyExpenses = selectExpenses(state);
   const defaultGoals = computeDefaultGoals(monthlyExpenses);
@@ -319,197 +241,73 @@ export default function GoalEditorScreen() {
   const existingTypes = new Set(goals.map(g => g.type));
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader
-        title="Edit Goals"
-      />
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Current goals */}
-        {goals.length > 0 ? (
-          <SectionCard style={styles.card}>
-            <SectionHeader title="Your goals" />
-            {goals.map((goal, index) => (
-              <GoalRow
-                key={`${goal.type}-${index}`}
-                goal={goal}
-                index={index}
-                onChangeTarget={handleChangeTarget}
-                onChangeTargetAge={handleChangeTargetAge}
-                onDelete={handleDelete}
-                isLast={index === goals.length - 1}
-              />
-            ))}
-          </SectionCard>
-        ) : (
-          <SectionCard style={styles.card}>
-            <Text style={[styles.emptyText, { color: theme.colors.text.muted }]}>
+    <GlassScreen
+      header={<ScreenHeader title="Edit Goals" />}
+      footer={<Button variant="primary" size="lg" onPress={handleSave}>Save</Button>}
+    >
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
+        <GlassCard>
+          {goals.length > 0 ? (
+            <>
+              <SectionHeader variant="card" title="Your goals" />
+              {goals.map((goal, index) => (
+                <GoalRow
+                  key={`${goal.type}-${index}`}
+                  goal={goal}
+                  index={index}
+                  onChangeTarget={handleChangeTarget}
+                  onChangeTargetAge={handleChangeTargetAge}
+                  onDelete={handleDelete}
+                  isLast={index === goals.length - 1}
+                />
+              ))}
+            </>
+          ) : (
+            <Text style={[theme.typography.body, { color: theme.colors.text.muted }]}>
               No goals set. Add a goal below, or reset to defaults.
             </Text>
-          </SectionCard>
-        )}
+          )}
+        </GlassCard>
 
-        {/* Add goal / reset */}
-        <View style={styles.addRow}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onPress={() => setShowAddPicker(v => !v)}
-          >Add goal</Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onPress={handleResetToDefaults}
-          >Reset to defaults</Button>
+        <View style={[styles.actions, { gap: theme.spacing.sm }]}>
+          <Button variant="secondary" size="sm" onPress={() => setShowAddPicker(true)}>Add goal</Button>
+          <Button variant="secondary" size="sm" onPress={handleResetToDefaults}>Reset to defaults</Button>
         </View>
 
-        {/* Inline type picker */}
-        {showAddPicker ? (
-          <AddGoalPicker
-            onSelect={handleAddGoalType}
-            onCancel={() => setShowAddPicker(false)}
-            existingTypes={existingTypes}
-          />
-        ) : null}
-
-        {/* Default goals explanation */}
-        <SectionCard style={styles.card}>
-          <SectionHeader title="About defaults" />
-          <Text style={[styles.hintText, { color: theme.colors.text.secondary }]}>
-            Default goals are based on your current monthly expenses ({formatCurrencyFull(monthlyExpenses)}/mo):
-          </Text>
-          <Text style={[styles.hintBullet, { color: theme.colors.text.secondary }]}>
-            • FI target: {formatCurrencyFull(Math.round(monthlyExpenses * 12 * 25))} (expenses × 300)
-          </Text>
-          <Text style={[styles.hintBullet, { color: theme.colors.text.secondary }]}>
-            • Retirement income: {formatCurrencyFull(Math.round(monthlyExpenses * 12))}/yr at age 67
-          </Text>
-          <Text style={[styles.hintNote, { color: theme.colors.text.muted }]}>
-            Storing no goals reverts to these defaults automatically.
-          </Text>
-        </SectionCard>
-      </ScrollView>
-
-      {/* Save */}
-      <View style={[styles.footer, { borderTopColor: theme.colors.border.default }]}>
-        <Button variant="primary" size="md" onPress={handleSave}>Save</Button>
+        <GlassCard>
+          <SectionHeader variant="card" title="About defaults" />
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
+              Default goals are based on your current monthly expenses ({formatCurrencyFull(monthlyExpenses)}/mo):
+            </Text>
+            <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
+              • FI target: {formatCurrencyFull(Math.round(monthlyExpenses * 12 * 25))} (expenses × 300)
+            </Text>
+            <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>
+              • Retirement income: {formatCurrencyFull(Math.round(monthlyExpenses * 12))}/yr at age 67
+            </Text>
+            <Text style={[theme.typography.caption, { color: theme.colors.text.muted }]}>
+              Storing no goals reverts to these defaults automatically.
+            </Text>
+          </View>
+        </GlassCard>
       </View>
-      </SketchBackground>
-    </SafeAreaView>
+
+      <AddGoalSheet
+        visible={showAddPicker}
+        onSelect={handleAddGoalType}
+        onClose={() => setShowAddPicker(false)}
+        existingTypes={existingTypes}
+      />
+    </GlassScreen>
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: layout.sectionGap,
-    paddingBottom: spacing.huge,
-    gap: spacing.base,
-  },
-  card: {
-    marginBottom: spacing.xs,
-  },
-  goalRow: {
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-  },
-  goalRowHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  goalTypeLabel: {
-    ...typography.body,
-    fontWeight: '600',
-  },
-  deleteButton: {
-    padding: spacing.tiny,
-  },
-  goalHint: {
-    ...typography.caption,
-  },
-  fieldRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  fieldLabel: {
-    ...typography.bodySmall,
-    flex: 1,
-  },
-  inputWrapper: {
-    minWidth: 100,
-  },
-  inputInner: {
-    ...typography.body,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    textAlign: 'right',
-    alignSelf: 'stretch',
-  },
-  addRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  pickerContainer: {
-    borderWidth: 1,
-    overflow: 'hidden',
-    marginBottom: spacing.xs,
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.sm,
-  },
-  pickerRowDisabled: {
-    opacity: 0.5,
-  },
-  pickerLabel: {
-    ...typography.body,
-  },
-  pickerAdded: {
-    ...typography.caption,
-  },
-  pickerCancel: {
-    ...typography.body,
-  },
-  emptyText: {
-    ...typography.body,
-    paddingVertical: spacing.sm,
-    textAlign: 'center',
-  },
-  hintText: {
-    ...typography.bodySmall,
-    marginBottom: spacing.xs,
-  },
-  hintBullet: {
-    ...typography.bodySmall,
-    marginBottom: spacing.tiny,
-  },
-  hintNote: {
-    ...typography.caption,
-    marginTop: spacing.xs,
-  },
-  footer: {
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.base,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  stack: { flexDirection: 'column' },
+  headerRow: { flexDirection: 'row', alignItems: 'center' },
+  fieldRow: { flexDirection: 'row', alignItems: 'center' },
+  fieldInput: { flex: 0.6 },
+  flex: { flex: 1 },
+  actions: { flexDirection: 'row' },
 });

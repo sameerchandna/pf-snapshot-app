@@ -20,10 +20,8 @@
 
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { useTheme } from '../ui/theme/useTheme';
-import { typography } from '../ui/theme/theme';
+import { typography, spacing, layout, size } from '../ui/theme/theme';
 import IconButton from './IconButton';
 import Divider from './Divider';
 
@@ -48,7 +46,7 @@ export default function MortgageEducationOverlay({ onClose }: Props) {
           accessibilityLabel="Close"
         />
       </View>
-      <Divider variant="subtle" />
+      <Divider />
 
       <ScrollView style={styles.modalBody} contentContainerStyle={styles.modalBodyContent}>
         {/* Principal vs Interest */}
@@ -104,11 +102,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   modalTitle: {
-    ...typography.valueLarge,
+    ...typography.valueMedium,
     flex: 1,
   },
   modalBody: {
-    maxHeight: 400,
+    maxHeight: size.overlayBodyMaxHeight,
   },
   modalBodyContent: {
     paddingHorizontal: layout.screenPadding,
@@ -118,10 +116,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   sectionTitle: {
-    ...typography.valueSmall,
+    ...typography.rowValue,
     marginBottom: spacing.xs,
   },
   sectionText: {
-    ...typography.bodyLarge,
+    ...typography.input,
   },
 });

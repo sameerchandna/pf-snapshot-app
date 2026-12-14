@@ -25,13 +25,12 @@
 import React, { ReactNode, useState } from 'react';
 import { StyleSheet, Text, View, LayoutChangeEvent } from 'react-native';
 import { useTheme } from '../../ui/theme/useTheme';
-import { layout } from '../../ui/layout';
-import { spacing } from '../../ui/spacing';
+import { layout, spacing, size } from '../../ui/theme/theme';
 
 type Props = {
   title: string;
   subtitle?: string | null;
-  subtitleVariant?: 'valueSmall' | 'caption';
+  subtitleVariant?: 'rowValue' | 'caption';
   trailingText?: string;
   trailingSlot?: ReactNode;
   leading?: ReactNode;
@@ -43,14 +42,11 @@ type Props = {
   highlightColor?: string;
 };
 
-// Fixed row height - a layout invariant, not a theme token.
-// This ensures consistent alignment across all rows regardless of content.
-const ROW_HEIGHT = 44;
 
 export default function RowVisual({
   title,
   subtitle,
-  subtitleVariant = 'valueSmall',
+  subtitleVariant = 'rowValue',
   trailingText,
   trailingSlot,
   leading,
@@ -84,10 +80,7 @@ export default function RowVisual({
 
   // Determine opacity based on visual states
   // Applied only to visual subcontainers, not the root row surface
-  let opacity = 1;
-  if (dimmed) opacity = 0.45;
-  else if (locked) opacity = 0.7;
-  else if (inactive) opacity = 0.5;
+  const rowOpacity = dimmed ? theme.opacity.dimmedRow : locked ? theme.opacity.lockedRow : inactive ? theme.opacity.inactiveRow : undefined;
 
   // Compute separator left inset: rowPaddingHorizontal + leadingWidth + leadingSpacing
   // If no leading, contentStartX = rowPaddingHorizontal
@@ -99,30 +92,24 @@ export default function RowVisual({
 
   return (
     <View
-      style={[
-        styles.rowWrapper,
-        {
-          backgroundColor: theme.colors.bg.card,
-        },
-      ]}
+      style={styles.rowWrapper}
     >
       <View style={styles.row}>
         {leading && (
           <View
-            style={[styles.leading, { opacity }]}
+            style={[styles.leading, { opacity: rowOpacity }]}
             onLayout={handleLeadingLayout}
           >
             {leading}
           </View>
         )}
-        <View style={[styles.content, { opacity }]}>
+        <View style={[styles.content, { opacity: rowOpacity }]}>
           <View style={styles.primaryRow}>
             <Text
               style={[
                 styles.title,
-                theme.typography.sectionTitle,
+                theme.typography.input,
                 {
-                  fontWeight: '400',
                   color: titleColor,
                 },
               ]}
@@ -137,7 +124,7 @@ export default function RowVisual({
                   <Text
                     style={[
                       styles.trailingText,
-                      theme.typography.value,
+                      theme.typography.rowValue,
                       {
                         color: trailingColor,
                       },
@@ -157,7 +144,6 @@ export default function RowVisual({
                 styles.subtitle,
                 theme.typography[subtitleVariant],
                 {
-                  fontWeight: '400',
                   color: subtitleColor,
                 },
               ]}
@@ -175,7 +161,7 @@ export default function RowVisual({
           style={[
             styles.separator,
             {
-              backgroundColor: theme.colors.border.separator,
+              backgroundColor: theme.colors.border.hairline,
               left: contentStartX,
             },
           ]}
@@ -192,7 +178,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: ROW_HEIGHT, // Fixed layout invariant, not a theme token
+    height: size.hitTarget, // fixed row height keeps alignment consistent
     paddingVertical: spacing.zero,
     paddingHorizontal: layout.rowPaddingHorizontal,
   },
@@ -219,7 +205,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   subtitle: {
-    marginTop: layout.componentGapTiny,
+    marginTop: spacing.hair,
   },
   separator: {
     position: 'absolute',

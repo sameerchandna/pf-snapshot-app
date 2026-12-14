@@ -1,14 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSnapshot } from '../context/SnapshotContext';
+import CalculationBreakdown from '../components/CalculationBreakdown';
 import DetailScreenShell from '../components/DetailScreenShell';
 import { HelpContent } from './EditableCollectionScreen';
 import { selectDeductions, selectGrossIncome, selectNetIncome, selectPension } from '../engines/selectors';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
 import { useTheme } from '../ui/theme/useTheme';
-import { typography, radius } from '../ui/theme/theme';
+import { typography, radius, spacing, layout } from '../ui/theme/theme';
 
 const otherDeductionsHelpContent: HelpContent = {
   title: 'Other Deductions',
@@ -72,49 +71,16 @@ export default function DeductionsDetailScreen() {
       subtextMain="Calculated gap between gross pay and take-home pay"
       helpContent={otherDeductionsHelpContent}
     >
-      <View style={[styles.block, { backgroundColor: theme.colors.bg.card, borderColor: theme.colors.border.default }]}>
-        <Text style={[styles.blockTitle, { color: theme.colors.text.secondary }]}>How it's calculated</Text>
-        <Text style={[styles.text, { color: theme.colors.text.tertiary }]}>Other Deductions = Gross Income − Pension − Net Income</Text>
-      </View>
-
-      <View style={[styles.block, { backgroundColor: theme.colors.bg.card, borderColor: theme.colors.border.default }]}>
-        <Text style={[styles.blockTitle, { color: theme.colors.text.secondary }]}>Inputs</Text>
-        <Text style={[styles.text, { color: theme.colors.text.tertiary }]}>Gross Income: {formatCurrencyFull(grossIncomeValue)}</Text>
-        <Text style={[styles.text, { color: theme.colors.text.tertiary }]}>Pension: {formatCurrencyFullSigned(-pensionValue)}</Text>
-        <Text style={[styles.text, { color: theme.colors.text.tertiary }]}>Net Income: {formatCurrencyFull(netIncomeValue)}</Text>
-      </View>
-
-      <View style={[styles.block, { backgroundColor: theme.colors.bg.card, borderColor: theme.colors.border.default }]}>
-        <Text style={[styles.blockTitle, { color: theme.colors.text.secondary }]}>Result</Text>
-        <Text style={[styles.result, { color: theme.colors.text.primary }]}>{deductionsText}</Text>
-        <Text style={[styles.caption, { color: theme.colors.text.secondary }]}>Clamped at 0 (never shows as positive "deductions").</Text>
-      </View>
+      <CalculationBreakdown
+        formula="Other Deductions = Gross Income − Pension − Net Income"
+        inputs={[
+        { label: "Gross Income", value: formatCurrencyFull(grossIncomeValue) },
+        { label: "Pension", value: formatCurrencyFullSigned(-pensionValue) },
+        { label: "Net Income", value: formatCurrencyFull(netIncomeValue) },
+        ]}
+        result={deductionsText}
+      note={'Clamped at 0 (never shows as positive "deductions").'}
+      />
     </DetailScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  block: {
-    borderWidth: 1,
-    borderRadius: radius.medium,
-    padding: spacing.base,
-    marginBottom: layout.inputPadding,
-  },
-  blockTitle: {
-    ...typography.label,
-    marginBottom: spacing.xs,
-  },
-  text: {
-    ...typography.bodyLarge,
-    marginBottom: layout.micro,
-  },
-  result: {
-    ...typography.valueLarge,
-  },
-  caption: {
-    ...typography.body,
-    marginTop: spacing.tiny,
-  },
-});
-
-

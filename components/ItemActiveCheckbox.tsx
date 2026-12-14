@@ -6,10 +6,9 @@
  */
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
+import Icon from './Icon';
 
 type Props = {
   isActive: boolean;
@@ -23,7 +22,6 @@ export default function ItemActiveCheckbox({
   disabled = false,
 }: Props) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
 
   // Propagation guard: ensure checkbox press never triggers parent row press
   const handlePress = (e?: any) => {
@@ -42,10 +40,11 @@ export default function ItemActiveCheckbox({
     <Pressable
       onPress={handlePress}
       disabled={disabled}
-      hitSlop={10}
+      hitSlop={theme.size.hitSlop}
       style={({ pressed }) => [
         styles.checkbox,
-        { backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent' },
+        { width: theme.size.checkbox.box, height: theme.size.checkbox.box },
+        { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
       ]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isActive }}
@@ -53,48 +52,24 @@ export default function ItemActiveCheckbox({
     >
       <View
         style={[
-          styles.checkboxCircle,
-          { borderColor: theme.colors.border.default },
-          isActive
-            ? { backgroundColor: palette.accent, borderColor: palette.accent }
-            : null,
+          styles.circle,
+          {
+            width: theme.size.checkbox.circle,
+            height: theme.size.checkbox.circle,
+            borderRadius: theme.size.checkbox.circle / 2,
+            borderWidth: theme.size.border * 1.5,
+            borderColor: isActive ? theme.colors.accent.strong : theme.colors.border.default,
+            backgroundColor: isActive ? theme.colors.accent.strong : 'transparent',
+          },
         ]}
       >
-        {isActive ? (
-          <Text
-            style={[
-              styles.checkboxCheckmark,
-              theme.typography.caption,
-              { fontWeight: '700', color: theme.colors.brand.onPrimary },
-            ]}
-          >
-            ✓
-          </Text>
-        ) : null}
+        {isActive ? <Icon name="checkmark" size="tiny" color={theme.colors.text.onInk} /> : null}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  checkbox: {
-    marginLeft: spacing.zero,
-    marginRight: spacing.tiny,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11, // geometric: width / 2
-    borderWidth: 1.5,
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxCheckmark: {
-    // Typography via theme.typography.caption with fontWeight override
-  },
+  checkbox: { alignItems: 'center', justifyContent: 'center' },
+  circle: { alignItems: 'center', justifyContent: 'center' },
 });

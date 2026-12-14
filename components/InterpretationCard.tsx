@@ -1,28 +1,21 @@
 /**
- * Phase 10.4 / KPI Redesign: Interpretation Card
- *
- * Hero card displayed above the projection chart.
- * Shows 3 user-selectable KPI circles, a merged headline, and warnings.
- *
- * KPI circles use SketchCircle (hand-drawn style) with value + label inside.
- * The user can tap the pencil icon to open the KPI picker and choose which 3 metrics to display.
+ * Interpretation card: three user-selectable KPI tiles, a merged headline and warnings.
+ * The pencil opens a sheet to choose which 3 metrics to display.
  */
 
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Pencil, CheckCircle, CircleIcon } from 'phosphor-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { DetectedProblem } from '../projection/detectProblems';
 import { useTheme } from '../ui/theme/useTheme';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import SectionCard from './SectionCard';
+import GlassCard from './glass/GlassCard';
+import GlassSheet from './glass/GlassSheet';
 import SectionHeader from './SectionHeader';
-import SketchCircle from './SketchCircle';
+import StatTile from './StatTile';
+import ListRow from './ListRow';
+import IconButton from './IconButton';
+import Icon from './Icon';
 import Button from './Button';
-import Divider from './Divider';
 import { formatCurrencyCompact } from '../ui/formatters';
-import { typography, radius } from '../ui/theme/theme';
-import { useScreenPalette } from '../ui/theme/palettes';
 import type { KpiData, KpiId, KpiDefinition } from '../domain/kpi/kpiDefinitions';
 import { ALL_KPI_DEFINITIONS } from '../domain/kpi/kpiDefinitions';
 
@@ -38,7 +31,6 @@ interface InterpretationCardProps {
   detectedProblems?: DetectedProblem[];
   /** Called when the user taps "What are my options to fix these?" */
   onShowOptions?: () => void;
-  style?: object;
 }
 
 // ─── Warning paragraph ───────────────────────────────────────────────────────
@@ -83,181 +75,67 @@ function buildWarningParagraph(kpiData: KpiData): string | null {
   return `Be careful...! ${sentences.join(' ')}`;
 }
 
-// ─── KPI Circle ──────────────────────────────────────────────────────────────
+// ─── KPI picker sheet ─────────────────────────────────────────────────────────
 
-const CIRCLE_SIZE = 96;
-
-interface KpiCircleProps {
-  definition: KpiDefinition;
-  kpiData: KpiData;
-}
-
-function KpiCircle({ definition, kpiData }: KpiCircleProps) {
-  const { theme } = useTheme();
-  const palette = useScreenPalette();
-  const value = definition.compute(kpiData);
-
-  return (
-    <SketchCircle
-      size={CIRCLE_SIZE}
-      borderColor={palette.accent}
-      fillColor={theme.colors.bg.card}
-    >
-      <View style={styles.circleInner}>
-        <Text
-          style={[styles.circleValue, { color: palette.accent }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {value ?? '—'}
-        </Text>
-        <Text style={[styles.circleLabel, { color: theme.colors.text.secondary }]} numberOfLines={2}>
-          {definition.label}
-        </Text>
-      </View>
-    </SketchCircle>
-  );
-}
-
-// ─── KPI Picker Modal ─────────────────────────────────────────────────────────
-
-interface KpiPickerModalProps {
+interface KpiPickerProps {
   visible: boolean;
   currentSelection: KpiId[];
   onSave: (ids: KpiId[]) => void;
   onDismiss: () => void;
 }
 
-function KpiPickerModal({ visible, currentSelection, onSave, onDismiss }: KpiPickerModalProps) {
+const MAX_KPIS = 3;
+
+function KpiPicker({ visible, currentSelection, onSave, onDismiss }: KpiPickerProps) {
   const { theme } = useTheme();
   const [draft, setDraft] = useState<KpiId[]>(currentSelection);
 
-  // Reset draft whenever the modal opens with a fresh selection
   React.useEffect(() => {
     if (visible) setDraft(currentSelection);
   }, [visible, currentSelection]);
 
-  function toggle(id: KpiId) {
+  const toggle = (id: KpiId) =>
     setDraft(prev => {
       if (prev.includes(id)) return prev.filter(x => x !== id);
-      if (prev.length >= 3) return prev; // max 3
+      if (prev.length >= MAX_KPIS) return prev;
       return [...prev, id];
     });
-  }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onDismiss}
-    >
-      {/* Backdrop */}
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}
-        onPress={onDismiss}
-      />
-
-      {/* Sheet */}
-      <View
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: theme.colors.bg.card,
-            borderTopLeftRadius: theme.radius.modal,
-            borderTopRightRadius: theme.radius.modal,
-          },
-        ]}
-      >
-        {/* Handle */}
-        <View style={[styles.handle, { backgroundColor: theme.colors.border.subtle }]} />
-
-        {/* Header */}
-        <View style={styles.sheetHeader}>
-          <Text style={[styles.sheetTitle, { color: theme.colors.text.primary }]}>
-            Choose metrics
-          </Text>
-          <Text style={[styles.sheetSubtitle, { color: theme.colors.text.muted }]}>
-            Pick exactly 3 to display
-          </Text>
-        </View>
-
-        {/* KPI list */}
-        <ScrollView
-          style={styles.pickerList}
-          contentContainerStyle={styles.pickerListContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {ALL_KPI_DEFINITIONS.map((def, index) => {
-            const isSelected = draft.includes(def.id);
-            const isDisabled = !isSelected && draft.length >= 3;
-            const isLast = index === ALL_KPI_DEFINITIONS.length - 1;
-            const IconComponent = def.Icon;
-            const rowColor = isDisabled
-              ? theme.colors.text.disabled
-              : theme.colors.text.primary;
-            const iconColor = isDisabled
-              ? theme.colors.text.disabled
-              : theme.colors.brand.primary;
-
-            return (
-              <React.Fragment key={def.id}>
-              <Pressable
-                onPress={() => toggle(def.id)}
-                disabled={isDisabled}
-                style={({ pressed }) => [
-                  styles.pickerRow,
-                  {
-                    opacity: isDisabled ? 0.4 : 1,
-                    backgroundColor: !isDisabled && pressed ? theme.colors.bg.subtlePressed : 'transparent',
-                  },
-                ]}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected, disabled: isDisabled }}
-              >
-                {/* Icon + label + description */}
-                <View style={styles.pickerRowLeft}>
-                  <IconComponent size={18} color={iconColor} weight="regular" />
-                  <View style={styles.pickerRowText}>
-                    <Text style={[styles.pickerRowLabel, { color: rowColor }]}>
-                      {def.label}
-                    </Text>
-                    <Text style={[styles.pickerRowDesc, { color: theme.colors.text.muted }]}>
-                      {def.description}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Check indicator */}
-                {isSelected ? (
-                  <CheckCircle
-                    size={20}
-                    color={theme.colors.brand.primary}
-                    weight="fill"
-                  />
-                ) : (
-                  <CircleIcon size={20} color={theme.colors.border.default} weight="regular" />
-                )}
-              </Pressable>
-              {!isLast && <Divider variant="subtle" />}
-              </React.Fragment>
-            );
-          })}
-        </ScrollView>
-
-        {/* Save */}
-        <View style={styles.sheetFooter}>
-          <Button
-            variant="primary"
-            size="md"
-            onPress={() => { onSave(draft); onDismiss(); }}
-            disabled={draft.length !== 3}
-          >
-            Save
-          </Button>
-        </View>
+    <GlassSheet visible={visible} onClose={onDismiss} title="Choose metrics">
+      <Text style={[theme.typography.caption, { color: theme.colors.text.muted, marginBottom: theme.spacing.sm }]}>
+        Pick exactly {MAX_KPIS} to display
+      </Text>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {ALL_KPI_DEFINITIONS.map((def, index) => {
+          const isSelected = draft.includes(def.id);
+          const isDisabled = !isSelected && draft.length >= MAX_KPIS;
+          return (
+            <ListRow
+              key={def.id}
+              leading={<Icon name={def.icon} size="medium" color={theme.colors.accent.strong} />}
+              title={def.label}
+              subtitle={def.description}
+              value={
+                <Icon
+                  name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                  size="large"
+                  color={isSelected ? theme.colors.accent.strong : theme.colors.border.default}
+                />
+              }
+              disabled={isDisabled}
+              divider={index < ALL_KPI_DEFINITIONS.length - 1}
+              onPress={() => toggle(def.id)}
+            />
+          );
+        })}
+      </ScrollView>
+      <View style={{ paddingTop: theme.spacing.base }}>
+        <Button variant="primary" size="md" onPress={() => { onSave(draft); onDismiss(); }} disabled={draft.length !== MAX_KPIS}>
+          Save
+        </Button>
       </View>
-    </Modal>
+    </GlassSheet>
   );
 }
 
@@ -269,75 +147,64 @@ export default function InterpretationCard({
   onSaveKpis,
   detectedProblems: _detectedProblems,
   onShowOptions,
-  style,
 }: InterpretationCardProps) {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const [pickerVisible, setPickerVisible] = useState(false);
 
   const warningParagraph = buildWarningParagraph(kpiData);
-
   const selectedDefinitions = selectedKpiIds
     .map(id => ALL_KPI_DEFINITIONS.find(d => d.id === id))
     .filter((d): d is KpiDefinition => d != null);
 
-  const headlineText = kpiData.interpretation.headline;
-
   return (
     <>
-      <SectionCard fillColor="transparent" style={[styles.card, style]}>
-        <SectionHeader title="Your Key Takeaways" />
-
-        {/* KPI circles */}
-        <View style={{ position: 'relative' }}>
-          <View style={styles.circlesRow}>
-            {selectedDefinitions.map(def => (
-              <KpiCircle key={def.id} definition={def} kpiData={kpiData} />
-            ))}
-          </View>
-          {/* Pencil edit — absolutely positioned top-right */}
-          <Pressable
-            onPress={() => setPickerVisible(true)}
-            style={styles.pencilOverlay}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Edit metrics"
-          >
-            <Pencil size={16} color={theme.colors.text.secondary} weight="regular" />
-          </Pressable>
+      <GlassCard>
+        <SectionHeader
+          variant="card"
+          title="Your key takeaways"
+          right={
+            <IconButton
+              icon="create-outline"
+              size="sm"
+              onPress={() => setPickerVisible(true)}
+              accessibilityLabel="Edit metrics"
+            />
+          }
+        />
+        <View style={[styles.tiles, { gap: theme.spacing.sm }]}>
+          {selectedDefinitions.map(def => (
+            <StatTile
+              key={def.id}
+              label={def.label}
+              value={
+                <Text style={[theme.typography.valueMedium, { color: theme.colors.accent.strong }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {def.compute(kpiData) ?? '—'}
+                </Text>
+              }
+            />
+          ))}
         </View>
 
-        {/* Merged headline + subline */}
-        <Text style={[styles.headline, { color: theme.colors.text.secondary }]}>
-          {headlineText}
+        <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginTop: theme.spacing.base }]}>
+          {kpiData.interpretation.headline}
         </Text>
 
-        {/* Warning paragraph */}
         {warningParagraph != null && (
-          <Text style={[styles.warningParagraph, { color: palette.accent }]}>
+          <Text style={[theme.typography.body, { color: theme.colors.warning.text, marginTop: theme.spacing.sm }]}>
             {warningParagraph}
           </Text>
         )}
 
-        {/* Options link */}
         {warningParagraph != null && onShowOptions != null && (
-          <Pressable
-            onPress={onShowOptions}
-            style={styles.optionsLink}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="What are my options to fix these"
-          >
-            <View style={[styles.optionsLinkUnderline, { borderBottomColor: palette.accent }]}>
-              <Text style={[styles.optionsLinkText, { color: palette.accent }]}>
-                What are my options to fix these?
-              </Text>
-            </View>
-          </Pressable>
+          <View style={{ marginTop: theme.spacing.sm }}>
+            <Button variant="secondary" size="md" onPress={onShowOptions}>
+              What are my options to fix these?
+            </Button>
+          </View>
         )}
-      </SectionCard>
+      </GlassCard>
 
-      <KpiPickerModal
+      <KpiPicker
         visible={pickerVisible}
         currentSelection={selectedKpiIds}
         onSave={onSaveKpis}
@@ -347,126 +214,6 @@ export default function InterpretationCard({
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  card: {},
-
-  // Pencil edit button — absolutely positioned top-right of the circles row container
-  pencilOverlay: {
-    position: 'absolute',
-    right: spacing.sm,
-    top: spacing.xs,
-  },
-
-  // KPI circles row
-  circlesRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: spacing.base,
-  },
-  circleInner: {
-    alignItems: 'center',
-    paddingHorizontal: spacing.xs,
-  },
-  circleValue: {
-    ...typography.value,
-    textAlign: 'center',
-  },
-  circleLabel: {
-    ...typography.caption,
-    textAlign: 'center',
-    marginTop: spacing.tiny,
-  },
-
-  // Merged headline
-  headline: {
-    ...typography.body,
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-
-  // Warning paragraph
-  warningParagraph: {
-    ...typography.body,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-
-  // Options link
-  optionsLink: {
-    alignSelf: 'center',
-    marginTop: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  optionsLinkUnderline: {
-    borderBottomWidth: 1,
-  },
-  optionsLinkText: {
-    ...typography.body,
-  },
-
-  // Picker modal
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  sheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    maxHeight: '80%',
-    paddingBottom: spacing.xl,
-  },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: radius.pill,
-    alignSelf: 'center',
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  sheetHeader: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.base,
-  },
-  sheetTitle: {
-    ...typography.sectionTitle,
-  },
-  sheetSubtitle: {
-    ...typography.caption,
-    marginTop: spacing.tiny,
-  },
-  pickerList: {
-    flexGrow: 0,
-  },
-  pickerListContent: {
-    paddingHorizontal: spacing.xl,
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.base,
-  },
-  pickerRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    flex: 1,
-  },
-  pickerRowText: {
-    flex: 1,
-    gap: spacing.tiny,
-  },
-  pickerRowLabel: {
-    ...typography.body,
-  },
-  pickerRowDesc: {
-    ...typography.caption,
-  },
-  sheetFooter: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.base,
-  },
+  tiles: { flexDirection: 'row' },
 });

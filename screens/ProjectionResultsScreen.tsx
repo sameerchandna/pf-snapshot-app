@@ -1,44 +1,32 @@
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
-import { Alert, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { VictoryAxis, VictoryChart, VictoryLabel, VictoryLine, VictoryScatter } from 'victory-native';
 import * as Clipboard from 'expo-clipboard';
-import { Coin, Coins, HandCoins, PiggyBank, Receipt, ShoppingCart, Target, TrendUp, TrendDown, Warning } from 'phosphor-react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassSheet from '../components/glass/GlassSheet';
+import GlassPill from '../components/glass/GlassPill';
+import GlassLineChart, { type ChartMarker, type ChartSeries } from '../components/charts/GlassLineChart';
+import IconTile from '../components/IconTile';
+import EducationBox from '../components/EducationBox';
 import SectionHeader from '../components/SectionHeader';
-import SectionCard from '../components/SectionCard';
 import Button from '../components/Button';
-import Row from '../components/PressableRow';
+import ListRow from '../components/ListRow';
 import Divider from '../components/Divider';
-import Icon from '../components/Icon';
+import Icon, { type IconName } from '../components/Icon';
 import IconButton from '../components/IconButton';
 import ControlBar from '../components/ControlBar';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
+import ChartReadout from '../components/forecast/ChartReadout';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import CashflowCardStack from '../components/cashflow/CashflowCardStack';
-import CashflowPrimaryCard from '../components/cashflow/CashflowPrimaryCard';
-import CashflowSubCard from '../components/cashflow/CashflowSubCard';
-import CashflowCardWrapper from '../components/cashflow/CashflowCardWrapper';
-import { getMutedBorderColor } from '../ui/utils/getMutedBorderColor';
 import InterpretationCard from '../components/InterpretationCard';
 import GoalsSection from '../components/GoalsSection';
+import CashflowRow from '../components/forecast/CashflowRow';
+import AttributionCard from '../components/forecast/AttributionCard';
+import ReconciliationOverlay from '../components/forecast/ReconciliationOverlay';
+import type { Row as DriverRow } from '../components/forecast/types';
 
-// Snapshot visual language constants (reused for Projected Snapshot)
-const snapshotTypography = {
-  sectionTitleSize: 16,
-  cardTitleSize: 14,
-  primaryValueSize: 15,
-  bodySize: 12,
-  sectionTitleWeight: '600' as const,
-  cardTitleWeight: '500' as const,
-  primaryValueWeight: '600' as const,
-  bodyWeight: '400' as const,
-};
 
 import { useSnapshot } from '../context/SnapshotContext';
 import { computeProjectionSeries, computeProjectionSummary, annualPctToMonthlyRate, deflateToTodaysMoney, type ProjectionEngineInputs } from '../engines/projectionEngine';
@@ -56,7 +44,7 @@ import { useWindowDimensions } from 'react-native';
 import type { AssetItem, ScenarioState, SnapshotState } from '../types';
 import { selectPension, selectMonthlySurplus, selectMonthlySurplusWithScenario, selectSnapshotTotals, selectLoanDerivedRows, selectExpenses } from '../engines/selectors';
 import { UI_TOLERANCE, ATTRIBUTION_TOLERANCE, AGE_COMPARISON_TOLERANCE } from '../constants';
-import { interpretProjection } from '../insights/interpretProjection';
+import { interpretProjection, type MomentType } from '../insights/interpretProjection';
 import { serializeDebugState } from '../debug/serializeDebugState';
 import type { Scenario, ScenarioId } from '../domain/scenario/types';
 import { BASELINE_SCENARIO_ID } from '../domain/scenario/types';
@@ -68,6 +56,7 @@ import type { KpiId } from '../domain/kpi/kpiDefinitions';
 import { DEFAULT_KPI_IDS } from '../domain/kpi/kpiDefinitions';
 import type { KpiData } from '../domain/kpi/kpiDefinitions';
 import { loadSelectedKpiIds, saveSelectedKpiIds } from '../domain/kpi/kpiStorage';
+import { niceTicks } from '../ui/charts/geometry';
 
 /** Monthly amount for surplus-redirect scenarios. Other kinds have no amountMonthly field. */
 function flowAmountMonthly(scenario: Scenario | null | undefined): number | undefined {
@@ -83,52 +72,18 @@ function flowAmountMonthly(scenario: Scenario | null | undefined): number | unde
 
 // Note: Golden Rule validation (extraContributions vs extraGrowth vs netWorthIncrease) 
 // belongs to wiring validation, not A3. A3 treats projectionSeries as ground truth.
+// Chart data helpers (presentation math only — styling lives in GlassLineChart / tokens).
+type ChartPoint = { x: number; y: number };
+const CHART_DOMAIN_PADDING = 0.05; // fraction of the data range added above and below
+const CHART_DOMAIN_FALLBACK_PADDING = 0.01; // flat series
+const CHART_Y_TICK_COUNT = 3;
+const CHART_X_TICK_COUNT = 5;
 
-// Phase 4.4: Centralized chart color palette
-// All chart colors are derived from theme tokens to ensure light/dark mode safety
-function getChartPalette(theme: Theme) {
-  return {
-    // Baseline and scenario lines use the same brand color
-    // Visual distinction is enforced via strokeWidth / opacity, not color (structural, not chromatic)
-    baselineLine: theme.colors.brand.primary,
-    scenarioLine: theme.colors.brand.primary,
-    // Phase 7.11: Assets and liabilities use domain-specific colors
-    assetsLine: theme.colors.domain.asset,
-    liabilitiesLine: theme.colors.domain.liability,
-    // Marker line uses brand color
-    markerLine: theme.colors.brand.primary,
-    // Axis and grid use border colors
-    axis: theme.colors.border.default,
-    grid: theme.colors.border.subtle,
-    // Tick labels use secondary text color
-    tickLabels: theme.colors.text.secondary,
-    // Legend text colors
-    legendText: theme.colors.text.tertiary,
-    legendTextMuted: theme.colors.text.disabled,
-  };
-}
-
-// Milestone moment types excluded from chart dot markers (shown as pills/warnings instead)
-const MILESTONE_MOMENT_TYPES = new Set([
-  'NET_WORTH_100K',
-  'NET_WORTH_250K',
-  'NET_WORTH_500K',
-  'NET_WORTH_1M',
-]);
-
-// Phase 5.3: Chart series structure with stable semantic identifiers
-type ChartSeries = {
-  seriesId: 'netWorth' | 'scenarioNetWorth' | 'assets' | 'liabilities' | 'scenarioAssets' | 'scenarioLiabilities';
-  label: string;
-  color: string;
-  data: Array<{ x: number; y: number }>;
-  style: {
-    strokeWidth: number;
-    opacity: number;
-    strokeDasharray?: string;
-  };
-  // Conditional rendering flags
-  shouldRender: boolean;
+// Key moments that get a labelled marker on the chart.
+const KEY_MOMENT_CHART_LABELS: Partial<Record<MomentType, string>> = {
+  DEBT_FREE: 'Debt-free',
+  RETIREMENT_START: 'Retire',
+  PORTFOLIO_DEPLETED: 'Money runs out',
 };
 
 
@@ -319,626 +274,17 @@ function buildTicks(min: number, max: number): number[] {
 }
 
 
-// Snapshot-compatible card component
-// Reuses Snapshot card structure exactly, with visual emphasis for scenario values
-function SnapshotComparisonCard({
-  title,
-  description,
-  baselineValue,
-  scenarioValue,
-  showScenario,
-  isOutcome = false,
-  isSubCard = false,
-}: {
-  title: string;
-  description: string;
-  baselineValue: number;
-  scenarioValue?: number;
-  showScenario: boolean;
-  isOutcome?: boolean;
-  isSubCard?: boolean;
-}) {
-  const { theme } = useTheme();
-  const styles = makeStyles(theme);
-  // Use unsigned formatting for all baseline and scenario values (no + or - signs)
-  // Use compact formatting (k/m) for Projected Snapshot
-  // Signs are only used for deltas
-  const formatValue = formatCurrencyCompact;
-
-  const delta = scenarioValue !== undefined ? scenarioValue - baselineValue : 0;
-  const hasDelta = Math.abs(delta) >= UI_TOLERANCE;
-
-  return (
-    <View style={[
-      styles.snapshotCard,
-      styles.cashflowCard,
-      isSubCard ? styles.cashflowSubCard : styles.cashflowPrimaryCard,
-      styles.cashflowMb,
-    ]}>
-      <View style={styles.cashflowCardRow}>
-        <View style={isSubCard ? styles.cashflowCardLeftIndented : styles.cashflowCardLeft}>
-          <Text style={[
-            styles.snapshotCardTitle,
-            { color: theme.colors.text.primary },
-            isSubCard && [styles.snapshotSubCardTitle, { color: theme.colors.text.secondary }]
-          ]}>
-            {title}
-          </Text>
-          <Text style={[styles.snapshotCardDescription, { color: theme.colors.text.muted }]} numberOfLines={1} ellipsizeMode="tail">
-            {description}
-          </Text>
-        </View>
-        <View style={styles.cashflowCardRight}>
-          {!showScenario || scenarioValue === undefined ? (
-            // Single value mode (matches Snapshot exactly)
-            <Text style={[
-              styles.snapshotPrimaryValue,
-              isOutcome && styles.snapshotPrimaryValueOutcome,
-              isSubCard && styles.snapshotSubCardValue,
-              styles.cashflowValueRight,
-              isOutcome && { color: theme.colors.brand.primary },
-              !isOutcome && { color: theme.colors.text.primary },
-              isSubCard && { color: theme.colors.text.secondary },
-            ]}>
-              {formatValue(baselineValue)}
-            </Text>
-          ) : (
-            // Baseline and Scenario side-by-side, Delta under Scenario (only if delta ≠ 0)
-            <View style={styles.comparisonValuesContainer}>
-              <View style={styles.comparisonValuesRow}>
-                {/* Baseline value (first column) - always black/neutral */}
-                <View style={styles.comparisonValueColumn}>
-                  <Text style={[
-                    styles.snapshotPrimaryValue,
-                    isSubCard && styles.snapshotSubCardValue,
-                    styles.cashflowValueRight,
-                  ]}>
-                    {formatValue(baselineValue)}
-                  </Text>
-                </View>
-                {/* Scenario value and Delta (second column, stacked) */}
-                <View style={styles.comparisonValueColumn}>
-                  {hasDelta ? (
-                    <>
-                      <Text style={[
-                        styles.snapshotPrimaryValue,
-                        styles.snapshotPrimaryValueScenario,
-                        styles.cashflowValueRight,
-                        { color: theme.colors.brand.primary },
-                      ]}>
-                        {formatValue(scenarioValue)}
-                      </Text>
-                      <Text style={[
-                        styles.snapshotDeltaValue,
-                        styles.snapshotDeltaValueMuted,
-                        { color: theme.colors.semantic.infoText },
-                        styles.cashflowValueRight,
-                      ]}>
-                        {formatCurrencyCompactSigned(delta)}
-                      </Text>
-                    </>
-                  ) : (
-                    <Text style={[
-                      styles.snapshotPrimaryValue,
-                      { color: theme.colors.text.muted },
-                      styles.cashflowValueRight,
-                    ]}>
-                      -
-                    </Text>
-                  )}
-                </View>
-              </View>
-            </View>
-          )}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-// Helper component for dual-column value display (Snapshot cards)
-function DualValueCard({ 
-  title, 
-  baselineValue, 
-  scenarioValue, 
-  scenarioDelta, 
-  showScenario,
-  isOutcome = false,
-}: { 
-  title: string; 
-  baselineValue: number; 
-  scenarioValue?: number; 
-  scenarioDelta?: number;
-  showScenario: boolean;
-  isOutcome?: boolean;
-}) {
-  const { theme } = useTheme();
-  const styles = makeStyles(theme);
-  // Use unsigned formatting for all baseline and scenario values (no + or - signs)
-  // Signs are only used for deltas
-  const formatValue = formatCurrencyCompact;
-
-  if (!showScenario || scenarioValue === undefined) {
-    return (
-      <View style={[styles.projectedCardBordered, styles.cashflowCard, styles.cashflowPrimaryCard, styles.cashflowMb]}>
-        <Text style={[styles.projectedCardTitle, styles.cashflowTextCentered]}>{title}</Text>
-        <Text style={[styles.projectedPrimaryValue, isOutcome && styles.projectedPrimaryValueOutcome, styles.cashflowTextCentered, isOutcome && { color: theme.colors.brand.primary }, !isOutcome && { color: theme.colors.text.primary }]}>
-          {formatValue(baselineValue)}
-        </Text>
-      </View>
-    );
-  }
-
-  // If baseline and scenario values are equal, render baseline-only layout
-  const valuesEqual = Math.abs(baselineValue - scenarioValue) < UI_TOLERANCE;
-  if (valuesEqual) {
-    return (
-      <View style={[styles.projectedCardBordered, styles.cashflowCard, styles.cashflowPrimaryCard, styles.cashflowMb]}>
-        <Text style={[styles.projectedCardTitle, styles.cashflowTextCentered]}>{title}</Text>
-        <Text style={[styles.projectedPrimaryValue, isOutcome && styles.projectedPrimaryValueOutcome, styles.cashflowTextCentered, isOutcome && { color: theme.colors.brand.primary }, !isOutcome && { color: theme.colors.text.primary }]}>
-          {formatValue(baselineValue)}
-        </Text>
-      </View>
-    );
-  }
-
-  const delta = scenarioDelta ?? (scenarioValue - baselineValue);
-  const hasDelta = Math.abs(delta) >= UI_TOLERANCE;
-
-  return (
-    <View style={[styles.projectedCardBordered, styles.cashflowCard, styles.cashflowPrimaryCard, styles.cashflowMb]}>
-      <Text style={[styles.projectedCardTitle, styles.cashflowTextCentered]}>{title}</Text>
-      <View style={styles.dualValueRow}>
-        <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-start', paddingRight: spacing.xs }}>
-          <Text style={[styles.projectedPrimaryValue, { textAlign: 'right' }]}>
-            {formatValue(baselineValue)}
-          </Text>
-        </View>
-        <View style={[styles.dualValueDivider, { backgroundColor: theme.colors.border.subtle }]} />
-        <View style={{ flex: 1, alignItems: 'flex-start', justifyContent: 'flex-start', paddingLeft: spacing.xs }}>
-          <View style={{ alignItems: 'flex-start' }}>
-            <Text style={[styles.projectedPrimaryValue, styles.projectedPrimaryValueScenario, { textAlign: 'left', color: theme.colors.brand.primary }]}>
-              {formatValue(scenarioValue)}
-            </Text>
-            {hasDelta && (
-              <Text style={[styles.projectedDelta, styles.projectedDeltaScenario, { color: theme.colors.semantic.infoText, textAlign: 'left', marginTop: layout.micro }]}>
-                {formatCurrencyCompactSigned(delta)}
-              </Text>
-            )}
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-// Helper component for Balance Sheet cards with three-row structure
-function BalanceSheetCard({
-  title,
-  description,
-  baselineValue,
-  scenarioValue,
-  baselineAgeDelta,
-  scenarioAgeDelta,
-  scenarioDelta,
-  showScenario,
-  isOutcome = false,
-  startingValue,
-  startingValueForScenario,
-}: {
-  title: string;
-  description?: string;
-  baselineValue: number;
-  scenarioValue?: number;
-  baselineAgeDelta: number; // baseline projected - today
-  scenarioAgeDelta?: number; // scenario projected - today
-  scenarioDelta?: number; // scenario projected - baseline projected
-  showScenario: boolean;
-  isOutcome?: boolean;
-  startingValue: number; // today's value for age delta calculation
-  startingValueForScenario?: number; // today's value for scenario age delta (usually same as startingValue)
-}) {
-  const { theme } = useTheme();
-  const styles = makeStyles(theme);
-  if (!showScenario || scenarioValue === undefined) {
-    // Single column: baseline only
-    const ageDelta = baselineAgeDelta;
-    const hasAgeDelta = Math.abs(ageDelta) >= UI_TOLERANCE;
-    
-    return (
-      <View style={[styles.projectedBalanceSheetCard, { backgroundColor: theme.colors.bg.card, borderColor: theme.colors.border.subtle }]}>
-        <Text style={[styles.projectedCardTitle, styles.cashflowTextCentered, theme.typography.bodyLarge, { color: theme.colors.text.primary }]}>{title}</Text>
-        <Text style={[styles.projectedPrimaryValue, isOutcome && styles.projectedPrimaryValueOutcome, styles.cashflowTextCentered, theme.typography.value, { color: theme.colors.text.primary }]}>
-          {formatCurrencyCompact(baselineValue)}
-        </Text>
-        {hasAgeDelta && (
-          <Text style={[styles.projectedDelta, styles.projectedDeltaAge, styles.cashflowTextCentered, theme.typography.body, { color: theme.colors.text.muted }]}>
-            {formatCurrencyCompactSigned(ageDelta)}
-          </Text>
-        )}
-      </View>
-    );
-  }
-
-  // Check if baseline and scenario values are equal
-  const valuesEqual = Math.abs(baselineValue - scenarioValue) < UI_TOLERANCE;
-
-  // Two columns: baseline | scenario
-  const delta = scenarioDelta ?? (scenarioValue - baselineValue);
-  const hasScenarioDelta = Math.abs(delta) >= UI_TOLERANCE;
-  const hasBaselineAgeDelta = Math.abs(baselineAgeDelta) >= UI_TOLERANCE;
-
-  return (
-    <View style={[styles.projectedBalanceSheetCard, { backgroundColor: theme.colors.bg.card, borderColor: theme.colors.border.subtle }]}>
-      <Text style={[styles.projectedCardTitle, styles.cashflowTextCentered, theme.typography.bodyLarge, { color: theme.colors.text.primary }]}>{title}</Text>
-      
-      <View style={styles.balanceSheetDualColumn}>
-        {/* LEFT COLUMN: Baseline */}
-        <View style={styles.balanceSheetColumn}>
-          {/* Row 1: Values */}
-          <Text style={[styles.projectedPrimaryValue, styles.cashflowTextCentered, theme.typography.value, { color: theme.colors.text.primary }]}>
-            {formatCurrencyCompact(baselineValue)}
-          </Text>
-          {/* Row 2: Age delta or placeholder - always reserve space */}
-          <View style={styles.balanceSheetDeltaRow}>
-            {hasBaselineAgeDelta ? (
-              <Text style={[styles.projectedDelta, styles.projectedDeltaAge, styles.cashflowTextCentered, theme.typography.body, { color: theme.colors.text.muted }]}>
-                {formatCurrencyCompactSigned(baselineAgeDelta)}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-
-        {/* Divider */}
-        <View style={[styles.balanceSheetDivider, { backgroundColor: theme.colors.border.subtle }]} />
-
-        {/* RIGHT COLUMN: Scenario */}
-        <View style={styles.balanceSheetColumn}>
-          {/* Row 1: Values */}
-          {valuesEqual ? (
-            <Text style={[styles.projectedPrimaryValue, styles.projectedDelta, styles.cashflowTextCentered, theme.typography.value, { color: theme.colors.text.muted }]}>
-              -
-            </Text>
-          ) : (
-            <>
-          <Text style={[styles.projectedPrimaryValue, styles.projectedPrimaryValueScenario, styles.cashflowTextCentered, theme.typography.value, { color: theme.colors.brand.primary }]}>
-            {formatCurrencyCompact(scenarioValue)}
-          </Text>
-              {/* Row 2: Scenario delta (baseline → scenario) */}
-              {hasScenarioDelta && (
-              <Text style={[styles.projectedDelta, styles.projectedDeltaScenario, { color: theme.colors.semantic.infoText }, styles.cashflowTextCentered, theme.typography.body]}>
-                {formatCurrencyCompactSigned(delta)}
-              </Text>
-              )}
-            </>
-          )}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-type Row = { 
-  label: string; 
-  valueText: string; 
-  showDividerAfter?: boolean;
-  scenarioValueText?: string; // Scenario value (brand blue if different, muted if same)
-  deltaValueText?: string; // Delta value (muted, signed)
-  valuesDiffer?: boolean; // Whether baseline and scenario values differ
-};
-
-function KeyDriversCard({ rows, showScenario, showDelta, scenarioResult, endNetWorthBaseline, endNetWorthScenario, endNetWorthDelta }: { rows: Row[]; showScenario: boolean; showDelta: boolean; scenarioResult?: string | null; endNetWorthBaseline?: string; endNetWorthScenario?: string; endNetWorthDelta?: string }) {
-  const { theme } = useTheme();
-  const styles = makeStyles(theme);
-  const endNetWorthValuesDiffer = endNetWorthDelta && endNetWorthDelta !== '—';
-  
-  return (
-    <View style={[styles.keyDriversCard, { borderColor: theme.colors.border.default }]}>
-      <Text style={[styles.keyDriversTitle, { color: theme.colors.text.primary }]}>What mattered most over this time</Text>
-      {showScenario && scenarioResult ? (
-        <Text style={styles.scenarioResultSummary}>{scenarioResult}</Text>
-      ) : null}
-      {showScenario && rows.some(r => r.scenarioValueText) ? (
-        <>
-          <View style={styles.keyDriversHeaderRow}>
-            <View style={styles.keyDriversHeaderSpacer} />
-            <Text style={styles.keyDriversHeaderLabel}>Baseline</Text>
-            <Text style={styles.keyDriversHeaderLabelScenario}>Scenario</Text>
-            {showDelta ? <Text style={styles.keyDriversHeaderLabelDelta}>Δ</Text> : null}
-          </View>
-          <Divider />
-        </>
-      ) : null}
-      <View style={styles.keyDriversRows}>
-        {rows
-          .map(r => {
-            const isUnchanged = showScenario && r.valuesDiffer === false;
-            return (
-              <View key={r.label} style={[styles.keyDriversRow, isUnchanged && styles.attrRowUnchanged]}>
-                <Text style={[styles.keyDriversLabel, { color: theme.colors.text.tertiary }, isUnchanged && styles.attrLabelUnchanged]}>{r.label}</Text>
-                {showScenario && r.scenarioValueText ? (
-                  <View style={styles.keyDriversValuesRow}>
-                    <Text style={[styles.keyDriversValue, { color: theme.colors.text.primary }]}>{r.valueText}</Text>
-                    <Text style={[
-                      r.valuesDiffer ? [styles.keyDriversValueScenario, { color: theme.colors.brand.primary }] : styles.keyDriversValueScenarioUnchanged
-                    ]}>{r.scenarioValueText}</Text>
-                    {showDelta && r.deltaValueText ? (
-                      <Text style={[styles.keyDriversValueDelta, { color: theme.colors.text.muted }]}>{r.deltaValueText}</Text>
-                    ) : null}
-                  </View>
-                ) : (
-                  <Text style={[styles.keyDriversValue, { color: theme.colors.text.primary }]}>{r.valueText}</Text>
-                )}
-              </View>
-            );
-          })}
-        {showScenario && endNetWorthBaseline && endNetWorthScenario ? (
-          <>
-            <View style={{ marginBottom: spacing.sm }}>
-              <Divider />
-            </View>
-            <View style={styles.keyDriversRow}>
-              <Text style={[styles.keyDriversLabel, { color: theme.colors.text.tertiary }]}>Net Worth</Text>
-              <View style={styles.keyDriversValuesRow}>
-                <Text style={[styles.keyDriversValue, { color: theme.colors.text.primary }]}>{endNetWorthBaseline}</Text>
-                <Text style={[
-                  endNetWorthValuesDiffer ? [styles.keyDriversValueScenario, { color: theme.colors.brand.primary }] : styles.keyDriversValueScenarioUnchanged
-                ]}>{endNetWorthScenario}</Text>
-                {showDelta && endNetWorthDelta ? (
-                  <Text style={[styles.keyDriversValueDelta, { color: theme.colors.text.muted }]}>{endNetWorthDelta}</Text>
-                ) : null}
-              </View>
-            </View>
-          </>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-// Dev-only: Math reconciliation overlay component
-function ReconciliationOverlay({
-  valuesAtAge,
-  scenarioValuesAtAge,
-  scenarioDeltas,
-  selectedAge,
-}: {
-  valuesAtAge: {
-    netWorth: number;
-    assets: number;
-    liabilities: number;
-    growth: number;
-    contributions: number;
-    interestPaid: number;
-    grossIncome: number;
-    pensionContributions: number;
-    taxes: number;
-    livingExpenses: number;
-    netSurplus: number;
-    postTaxContributions: number;
-    debtRepayment: number;
-    principalRepaid: number;
-    remainingDebt: number;
-    startingAssets: number;
-  };
-  scenarioValuesAtAge: {
-    netWorth: number;
-    assets: number;
-    liabilities: number;
-    growth: number;
-    contributions: number;
-    interestPaid: number;
-    grossIncome: number;
-    pensionContributions: number;
-    taxes: number;
-    livingExpenses: number;
-    netSurplus: number;
-    postTaxContributions: number;
-    debtRepayment: number;
-    principalRepaid: number;
-    remainingDebt: number;
-    startingAssets: number;
-  };
-  scenarioDeltas: {
-    netWorth: number;
-    assets: number;
-    liabilities: number;
-    allocationDelta: number;
-  };
-  selectedAge: number;
-}) {
-  const { theme } = useTheme();
-  const styles = makeStyles(theme);
-  // Core reconciliation
-  const baselineNetWorth = valuesAtAge.netWorth;
-  const scenarioNetWorth = scenarioValuesAtAge.netWorth;
-  const deltaCalculated = scenarioNetWorth - baselineNetWorth;
-  const deltaUI = scenarioDeltas.netWorth;
-  const reconciles = Math.abs(deltaCalculated - deltaUI) < UI_TOLERANCE;
-
-  // Attribution breakdown (incremental effects only)
-  const netWorthIncrease = scenarioNetWorth - baselineNetWorth;
-  const baselineTotalContributions = valuesAtAge.pensionContributions + valuesAtAge.postTaxContributions;
-  const scenarioTotalContributions = scenarioValuesAtAge.pensionContributions + scenarioValuesAtAge.postTaxContributions;
-  const extraContributions = scenarioTotalContributions - baselineTotalContributions;
-  const extraGrowth = netWorthIncrease - extraContributions;
-  const debtReduction = scenarioValuesAtAge.liabilities - valuesAtAge.liabilities; // Negative if debt reduced
-  const attributionSum = extraContributions + extraGrowth - debtReduction; // debtReduction is negative, so subtract
-
-  // Canonical invariants
-  const invariant1 = Math.abs(netWorthIncrease - (scenarioNetWorth - baselineNetWorth)) < UI_TOLERANCE;
-  const invariant2 = Math.abs(netWorthIncrease - (extraContributions + extraGrowth)) < UI_TOLERANCE;
-  const invariant3 = Math.abs(attributionSum - netWorthIncrease) < UI_TOLERANCE;
-  const invariant4 = true; // Growth attribution is always extraGrowth = netWorthIncrease - extraContributions (residual)
-
-  const allInvariantsPass = invariant1 && invariant2 && invariant3 && invariant4;
-
-  return (
-    <View style={[styles.reconciliationPanel, { backgroundColor: theme.colors.bg.subtle }]}>
-      <Text style={styles.reconciliationTitle}>Core Reconciliation (Age {selectedAge})</Text>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Baseline net worth:</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(baselineNetWorth)}</Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Scenario net worth:</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(scenarioNetWorth)}</Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Delta (calculated):</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(deltaCalculated)}</Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Delta (UI):</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(deltaUI)}</Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Reconciles:</Text>
-        <Text style={[styles.reconciliationValue, reconciles ? [styles.reconciliationPass, { color: theme.colors.semantic.success }] : [styles.reconciliationFail, { color: theme.colors.semantic.error }]]}>
-          {reconciles ? '✓ YES' : '✕ NO'}
-        </Text>
-      </View>
-
-      <View style={{ marginVertical: spacing.sm }}>
-        <Divider />
-      </View>
-
-      <Text style={styles.reconciliationTitle}>Attribution Breakdown</Text>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Extra contributions:</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(extraContributions)}</Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Extra asset growth:</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(extraGrowth)}</Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Debt reduction:</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(-debtReduction)}</Text>
-      </View>
-      
-      <View style={{ marginVertical: spacing.sm }}>
-        <Divider />
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Sum:</Text>
-        <Text style={styles.reconciliationValue}>{formatCurrencyFull(attributionSum)}</Text>
-      </View>
-
-      <View style={{ marginVertical: spacing.sm }}>
-        <Divider />
-      </View>
-
-      <Text style={styles.reconciliationTitle}>Canonical Invariants</Text>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>netWorthDelta = scenario − baseline:</Text>
-        <Text style={[styles.reconciliationValue, invariant1 ? [styles.reconciliationPass, { color: theme.colors.semantic.success }] : [styles.reconciliationFail, { color: theme.colors.semantic.error }]]}>
-          {invariant1 ? '✓' : '✕'}
-        </Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>netWorthDelta = extraContributions + extraGrowth:</Text>
-        <Text style={[styles.reconciliationValue, invariant2 ? [styles.reconciliationPass, { color: theme.colors.semantic.success }] : [styles.reconciliationFail, { color: theme.colors.semantic.error }]]}>
-          {invariant2 ? '✓' : '✕'}
-        </Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>netWorthDelta = sum(attribution):</Text>
-        <Text style={[styles.reconciliationValue, invariant3 ? [styles.reconciliationPass, { color: theme.colors.semantic.success }] : [styles.reconciliationFail, { color: theme.colors.semantic.error }]]}>
-          {invariant3 ? '✓' : '✕'}
-        </Text>
-      </View>
-      
-      <View style={styles.reconciliationRow}>
-        <Text style={styles.reconciliationLabel}>Growth = residual (not total):</Text>
-        <Text style={[styles.reconciliationValue, invariant4 ? [styles.reconciliationPass, { color: theme.colors.semantic.success }] : [styles.reconciliationFail, { color: theme.colors.semantic.error }]]}>
-          {invariant4 ? '✓' : '✕'}
-        </Text>
-      </View>
-
-      {!allInvariantsPass && (
-        <View style={[styles.reconciliationWarning, { backgroundColor: theme.colors.semantic.errorBg, borderColor: theme.colors.semantic.errorBorder }]}>
-          <Text style={[styles.reconciliationWarningText, { color: theme.colors.semantic.errorText }]}>
-            ⚠️ One or more invariants failed. Check console for details.
-          </Text>
-        </View>
-      )}
-    </View>
-  );
-}
 
 
-function AttributionCard({ title, subtitle, education, rows, showScenario, showDelta }: { title: string; subtitle?: string; education: string; rows: Row[]; showScenario: boolean; showDelta: boolean }) {
-  const { theme } = useTheme();
-  const styles = makeStyles(theme);
-  return (
-    <View style={[styles.attrCard, { backgroundColor: theme.colors.bg.subtle, borderColor: theme.colors.border.subtle }]}>
-      <Text style={[styles.attrTitle, { color: theme.colors.text.primary }]}>{title}</Text>
-      {subtitle ? <Text style={[styles.attrSubtitle, { color: theme.colors.text.secondary }]}>{subtitle}</Text> : null}
-      {education ? <Text style={[styles.attrEducation, { color: theme.colors.text.muted }]}>{education}</Text> : null}
-      {showScenario && rows.some(r => r.scenarioValueText) ? (
-        <>
-          <View style={styles.attrHeaderRow}>
-            <View style={styles.attrHeaderSpacer} />
-            <Text style={styles.attrHeaderLabel}>Baseline</Text>
-            <Text style={styles.attrHeaderLabelScenario}>Scenario</Text>
-            {showDelta ? <Text style={styles.attrHeaderLabelDelta}>Δ</Text> : null}
-          </View>
-          <Divider />
-        </>
-      ) : null}
-      <View style={styles.attrRows}>
-        {rows
-          .map((r, index) => {
-            const isUnchanged = showScenario && r.valuesDiffer === false;
-            return (
-              <View key={r.label}>
-                <View style={[styles.attrRow, isUnchanged && styles.attrRowUnchanged]}>
-                  <Text style={[styles.attrLabel, { color: theme.colors.text.tertiary }, isUnchanged && styles.attrLabelUnchanged]}>{r.label}</Text>
-                  {showScenario && r.scenarioValueText ? (
-                    <View style={styles.attrValuesRow}>
-                      <Text style={[styles.attrValue, { color: theme.colors.text.primary }]}>{r.valueText}</Text>
-                      <Text style={[
-                        r.valuesDiffer ? [styles.attrValueScenario, { color: theme.colors.brand.primary }] : styles.attrValueScenarioUnchanged
-                      ]}>{r.scenarioValueText}</Text>
-                      {showDelta && r.deltaValueText ? (
-                        <Text style={[styles.attrValueDelta, { color: theme.colors.text.muted }]}>{r.deltaValueText}</Text>
-                      ) : null}
-                    </View>
-                  ) : (
-                    <Text style={[styles.attrValue, { color: theme.colors.text.primary }]}>{r.valueText}</Text>
-                  )}
-                </View>
-                {r.showDividerAfter ? (
-                  <View style={{ marginTop: spacing.tiny, marginBottom: spacing.tiny }}>
-                    <Divider />
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-      </View>
-    </View>
-  );
-}
+
+
+
+
+
 
 export default function ProjectionResultsScreen() {
   const { theme, isDark } = useTheme();
-  const palette = useScreenPalette();
   const styles = makeStyles(theme);
-  const chartPalette = getChartPalette(theme);
   const { width: windowWidth } = useWindowDimensions();
   const navigation = useNavigation<any>();
   const { state, setProjection, isSwitching, profilesState } = useSnapshot();
@@ -950,7 +296,8 @@ export default function ProjectionResultsScreen() {
   void setProjection; // Results screen does not edit projection inputs.
 
   const [showLiquidOnly, setShowLiquidOnly] = useState(false);
-  const [selectedAge, setSelectedAge] = useState<number>(state.projection.endAge);
+  // null = user hasn't picked/scrubbed an age; the default (retirement / peak) is derived below.
+  const [pickedAge, setSelectedAge] = useState<number | null>(null);
   const [ageSelectorOpen, setAgeSelectorOpen] = useState(false);
   const [showDeltaColumn, setShowDeltaColumn] = useState(false);
   // Phase 10.7/10.8: Collapsible sections (collapsed by default)
@@ -1123,10 +470,10 @@ export default function ProjectionResultsScreen() {
 
   // Sync selectedAge when endAge changes
   useEffect(() => {
-    if (selectedAge > state.projection.endAge) {
-      setSelectedAge(state.projection.endAge);
+    if (pickedAge !== null && pickedAge > state.projection.endAge) {
+      setSelectedAge(null);
     }
-  }, [state.projection.endAge, selectedAge]);
+  }, [state.projection.endAge, pickedAge]);
 
   // Dev-only: Export debug JSON with all visible projection screen data
   const handleExportDebugJSON = async () => {
@@ -1211,6 +558,17 @@ export default function ProjectionResultsScreen() {
   const baselineProjectionInputs = baselineProjection.inputs;
   const baselineSeries = baselineProjection.series;
   const baselineSummary = baselineProjection.summary;
+
+  // Display default for the tooltip / readout: retirement age, else the peak net-worth age
+  // (when retirement is outside the projected range). Presentation only; scrubbing overrides.
+  const defaultAge = useMemo(() => {
+    const { currentAge, endAge, retirementAge } = state.projection;
+    if (retirementAge >= currentAge && retirementAge <= endAge) return Math.round(retirementAge);
+    let best = baselineSeries[0];
+    for (const p of baselineSeries) if (p.netWorth > best.netWorth) best = p;
+    return best ? Math.round(best.age) : endAge;
+  }, [state.projection, baselineSeries]);
+  const selectedAge = pickedAge ?? defaultAge;
 
   const chartExplanation = useMemo(() => {
     const netMonthlyIncome = state.netIncomeItems.reduce(
@@ -2506,410 +1864,76 @@ export default function ProjectionResultsScreen() {
     });
   }, [detectedProblems, baselineProjectionInputs, state.assets]);
 
+  // Chart data comes ONLY from the projection series (never A3). All styling lives in GlassLineChart.
   const chartData = useMemo(() => {
-    // Phase 5.3: Structural chart series with stable semantic identifiers
-    // CHART IMPLEMENTATION: Display-only changes
-    // Always use full projection horizon (currentAge → endAge)
-    // All series (assets, liabilities, net worth) start from the same age
-    // selectedAge is used only for visual marker (vertical line), not for filtering data
-    
+    const scenarioPoints = effectiveScenarioSeries && effectiveScenarioSeries.length > 0 ? effectiveScenarioSeries : null;
+    const liquidAt = (idx: number) => (idx < liquidAssetsSeries.length ? liquidAssetsSeries[idx] : 0);
+    const scenarioLiquidAt = (idx: number) =>
+      scenarioLiquidAssetsSeries && idx < scenarioLiquidAssetsSeries.length ? scenarioLiquidAssetsSeries[idx] : 0;
+
+    const netWorthData = baselineSeries.map((p, idx) => ({ x: p.age, y: showLiquidOnly ? liquidAt(idx) - p.liabilities : p.netWorth }));
+    const assetsData = baselineSeries.map((p, idx) => ({ x: p.age, y: showLiquidOnly ? liquidAt(idx) : p.assets }));
     const liabilitiesData = baselineSeries.map(p => ({ x: p.age, y: p.liabilities }));
 
-    if (showLiquidOnly) {
-      // Liquid assets view: Net Worth (Liquid) + Total Assets (Liquid) + Total Liabilities
-      const liquidAssetsData = baselineSeries.map((p, idx) => ({
-        x: p.age,
-        y: idx < liquidAssetsSeries.length ? liquidAssetsSeries[idx] : 0,
-      }));
-      const netWorthLiquidData = baselineSeries.map((p, idx) => ({
-        x: p.age,
-        y: (idx < liquidAssetsSeries.length ? liquidAssetsSeries[idx] : 0) - p.liabilities,
-      }));
-
-      // Scenario liquid net worth (chart rule: render iff series.length > 0)
-      // Chart data comes ONLY from projection series, not A3
-      // Fix: Use scenario liabilities, not baseline liabilities
-      const scenarioNetWorthLiquidData = effectiveScenarioSeries && effectiveScenarioSeries.length > 0 && scenarioLiquidAssetsSeries
-        ? baselineSeries.map((p, idx) => {
-            // Use scenario liabilities when available, fallback to baseline
-            const scenarioLiabilities = idx < effectiveScenarioSeries.length
-              ? effectiveScenarioSeries[idx].liabilities
-              : p.liabilities;
-            const scenarioLiquidAssets = idx < scenarioLiquidAssetsSeries.length
-              ? scenarioLiquidAssetsSeries[idx]
-              : 0;
-            return {
-              x: p.age,
-              y: scenarioLiquidAssets - scenarioLiabilities,
-            };
-          })
-        : null;
-
-      // Scenario liquid asset and liability lines
-      const scenarioLiquidAssetsData = effectiveScenarioSeries && effectiveScenarioSeries.length > 0 && scenarioLiquidAssetsSeries
-        ? baselineSeries.map((p, idx) => ({
-            x: p.age,
-            y: idx < scenarioLiquidAssetsSeries.length ? scenarioLiquidAssetsSeries[idx] : 0,
-          }))
-        : null;
-      const scenarioLiabilitiesLiquidData = effectiveScenarioSeries && effectiveScenarioSeries.length > 0
-        ? effectiveScenarioSeries.map(p => ({ x: p.age, y: p.liabilities }))
-        : null;
-
-      // Compute Y-axis domain from ALL visible series (baseline + scenario)
-      // Include both positive and negative values for accurate domain
-      const baselineLiquidNetWorthValues = baselineSeries.map((p, idx) => {
-        const liquidVal = idx < liquidAssetsSeries.length ? liquidAssetsSeries[idx] : 0;
-        return liquidVal - p.liabilities;
-      });
-      const baselineLiquidAssetValues = baselineSeries.map((p, idx) =>
-        idx < liquidAssetsSeries.length ? liquidAssetsSeries[idx] : 0
-      );
-      const baselineLiabilityValues = baselineSeries.map(p => p.liabilities);
-      const scenarioValues = scenarioNetWorthLiquidData
-        ? scenarioNetWorthLiquidData.map(p => p.y)
-        : [];
-      const allYValues = [
-        ...baselineLiquidNetWorthValues,
-        ...baselineLiquidAssetValues,
-        ...baselineLiabilityValues,
-        ...scenarioValues,
-        ...(scenarioLiquidAssetsData ? scenarioLiquidAssetsData.map(p => p.y) : []),
-        ...(scenarioLiabilitiesLiquidData ? scenarioLiabilitiesLiquidData.map(p => p.y) : []),
-      ];
-      
-      // Compute true min/max across all values (no clamping)
-      const rawMinY = allYValues.length > 0 ? Math.min(...allYValues) : 0;
-      const rawMaxY = allYValues.length > 0 ? Math.max(...allYValues) : 0;
-      
-      // Apply 5% padding after truth (preserves semantic zero)
-      const padding = (rawMaxY - rawMinY) * 0.05 || 0.01; // Fallback for zero range
-      const domainMin = rawMinY - padding;
-      const domainMax = rawMaxY + padding;
-      const yTicks = buildTicks(domainMin, domainMax);
-
-      // Phase 5.3: Build structured series array with stable semantic identifiers
-      const hasScenarioLiquid = effectiveScenarioSeries && effectiveScenarioSeries.length > 0;
-      const series: ChartSeries[] = [
-        {
-          seriesId: 'netWorth',
-          label: 'Net worth',
-          color: theme.colors.text.primary, // Phase 7.11: Baseline net worth uses text.primary (charcoal/white)
-          data: netWorthLiquidData,
-          style: {
-            strokeWidth: 1.8,
-            opacity: 0.97, // Baseline net worth stays solid black even when scenario active
-          },
-          shouldRender: baselineSeries.length > 0,
-        },
-        ...(hasScenarioLiquid
-          ? [{
-              seriesId: 'scenarioNetWorth' as const,
-              label: 'Net worth (scenario)',
-              color: theme.colors.text.primary, // Black/charcoal dotted line
-              data: scenarioNetWorthLiquidData || [],
-              style: {
-                strokeWidth: 1.8,
-                opacity: 0.9,
-                strokeDasharray: '6,3',
-              },
-              shouldRender: true,
-            }]
-          : []),
-        {
-          seriesId: 'assets',
-          label: 'Assets',
-          color: chartPalette.assetsLine,
-          data: liquidAssetsData,
-          style: {
-            strokeWidth: hasScenarioLiquid ? 1.5 : 1.8,
-            opacity: 0.35,
-            strokeDasharray: 'none',
-          },
-          shouldRender: true,
-        },
-        ...(hasScenarioLiquid && scenarioLiquidAssetsData
-          ? [{
-              seriesId: 'scenarioAssets' as const,
-              label: 'Assets (scenario)',
-              color: chartPalette.assetsLine,
-              data: scenarioLiquidAssetsData,
-              style: {
-                strokeWidth: 1.5,
-                opacity: 0.55,
-                strokeDasharray: '4,3',
-              },
-              shouldRender: true,
-            }]
-          : []),
-        {
-          seriesId: 'liabilities',
-          label: 'Liabilities',
-          color: chartPalette.liabilitiesLine,
-          data: liabilitiesData,
-          style: {
-            strokeWidth: hasScenarioLiquid ? 1.3 : 1.5,
-            opacity: 0.28,
-            strokeDasharray: 'none',
-          },
-          shouldRender: true,
-        },
-        ...(hasScenarioLiquid && scenarioLiabilitiesLiquidData
-          ? [{
-              seriesId: 'scenarioLiabilities' as const,
-              label: 'Liabilities (scenario)',
-              color: chartPalette.liabilitiesLine,
-              data: scenarioLiabilitiesLiquidData,
-              style: {
-                strokeWidth: 1.3,
-                opacity: 0.55,
-                strokeDasharray: '4,3',
-              },
-              shouldRender: true,
-            }]
-          : []),
-      ];
-
-      return { series, domainMin, domainMax, yTicks };
-    } else {
-      // Default view: Net Worth (blue) + Assets (grey) + Liabilities (lighter grey)
-      const assetsData = baselineSeries.map(p => ({ x: p.age, y: p.assets }));
-      const baselineNetWorthData = baselineSeries.map(p => ({ x: p.age, y: p.netWorth }));
-
-      // Phase Four: Derive scenario net worth from projection series (chart rule: render iff series.length > 0)
-      // Chart data comes ONLY from projection series, not A3
-      const scenarioNetWorthData = effectiveScenarioSeries && effectiveScenarioSeries.length > 0
-        ? effectiveScenarioSeries.map(p => ({ x: p.age, y: p.netWorth }))
-        : null;
-
-      // Scenario asset and liability lines (render when scenario active)
-      const scenarioAssetsData = effectiveScenarioSeries && effectiveScenarioSeries.length > 0
-        ? effectiveScenarioSeries.map(p => ({ x: p.age, y: p.assets }))
-        : null;
-      const scenarioLiabilitiesData = effectiveScenarioSeries && effectiveScenarioSeries.length > 0
-        ? effectiveScenarioSeries.map(p => ({ x: p.age, y: p.liabilities }))
-        : null;
-
-      // Compute Y-axis domain from ALL visible series (baseline + scenario)
-      // Include all rendered series (net worth, assets, liabilities) for accurate domain
-      const allYValues = [
-        ...baselineSeries.map(p => p.netWorth),
-        ...baselineSeries.map(p => p.assets),
-        ...baselineSeries.map(p => p.liabilities),
-        ...(scenarioNetWorthData ? scenarioNetWorthData.map(p => p.y) : []),
-        ...(scenarioAssetsData ? scenarioAssetsData.map(p => p.y) : []),
-        ...(scenarioLiabilitiesData ? scenarioLiabilitiesData.map(p => p.y) : []),
-      ];
-      
-      // Compute true min/max across all values (no clamping)
-      const rawMinY = allYValues.length > 0 ? Math.min(...allYValues) : 0;
-      const rawMaxY = allYValues.length > 0 ? Math.max(...allYValues) : 0;
-      
-      // Apply 5% padding after truth (preserves semantic zero)
-      const padding = (rawMaxY - rawMinY) * 0.05 || 0.01; // Fallback for zero range
-      const domainMin = rawMinY - padding;
-      const domainMax = rawMaxY + padding;
-      const yTicks = buildTicks(domainMin, domainMax);
-
-      // Phase 5.3: Build structured series array with stable semantic identifiers
-      const hasScenario = effectiveScenarioSeries && effectiveScenarioSeries.length > 0;
-      const series: ChartSeries[] = [
-        {
-          seriesId: 'netWorth',
-          label: 'Net worth',
-          color: theme.colors.text.primary, // Phase 7.11: Baseline net worth uses text.primary (charcoal/white)
-          data: baselineNetWorthData,
-          style: {
-            strokeWidth: 1.8,
-            opacity: 0.97, // Baseline net worth stays solid black even when scenario active
-          },
-          shouldRender: baselineSeries.length > 0,
-        },
-        ...(hasScenario
-          ? [{
-              seriesId: 'scenarioNetWorth' as const,
-              label: 'Net worth (scenario)',
-              color: theme.colors.text.primary, // Black/charcoal dotted line
-              data: scenarioNetWorthData || [],
-              style: {
-                strokeWidth: 1.8,
-                opacity: 0.9,
-                strokeDasharray: '6,3',
-              },
-              shouldRender: true,
-            }]
-          : []),
-        {
-          seriesId: 'assets',
-          label: 'Assets',
-          color: chartPalette.assetsLine,
-          data: assetsData,
-          style: {
-            strokeWidth: hasScenario ? 1.5 : 1.8,
-            opacity: 0.35,
-            strokeDasharray: 'none',
-          },
-          shouldRender: true,
-        },
-        ...(hasScenario && scenarioAssetsData
-          ? [{
-              seriesId: 'scenarioAssets' as const,
-              label: 'Assets (scenario)',
-              color: chartPalette.assetsLine,
-              data: scenarioAssetsData,
-              style: {
-                strokeWidth: 1.5,
-                opacity: 0.55,
-                strokeDasharray: '4,3',
-              },
-              shouldRender: true,
-            }]
-          : []),
-        {
-          seriesId: 'liabilities',
-          label: 'Liabilities',
-          color: chartPalette.liabilitiesLine,
-          data: liabilitiesData,
-          style: {
-            strokeWidth: hasScenario ? 1.3 : 1.5,
-            opacity: 0.28,
-            strokeDasharray: 'none',
-          },
-          shouldRender: true,
-        },
-        ...(hasScenario && scenarioLiabilitiesData
-          ? [{
-              seriesId: 'scenarioLiabilities' as const,
-              label: 'Liabilities (scenario)',
-              color: chartPalette.liabilitiesLine,
-              data: scenarioLiabilitiesData,
-              style: {
-                strokeWidth: 1.3,
-                opacity: 0.55,
-                strokeDasharray: '4,3',
-              },
-              shouldRender: true,
-            }]
-          : []),
-      ];
-
-      return { series, domainMin, domainMax, yTicks };
+    let scenarioNetWorthData: ChartPoint[] = [];
+    let scenarioAssetsData: ChartPoint[] = [];
+    let scenarioLiabilitiesData: ChartPoint[] = [];
+    if (scenarioPoints) {
+      scenarioLiabilitiesData = scenarioPoints.map(p => ({ x: p.age, y: p.liabilities }));
+      if (!showLiquidOnly) {
+        scenarioNetWorthData = scenarioPoints.map(p => ({ x: p.age, y: p.netWorth }));
+        scenarioAssetsData = scenarioPoints.map(p => ({ x: p.age, y: p.assets }));
+      } else if (scenarioLiquidAssetsSeries) {
+        // Liquid view: scenario liquid assets minus scenario liabilities (falls back to baseline liabilities).
+        scenarioNetWorthData = baselineSeries.map((p, idx) => ({
+          x: p.age,
+          y: scenarioLiquidAt(idx) - (idx < scenarioPoints.length ? scenarioPoints[idx].liabilities : p.liabilities),
+        }));
+        scenarioAssetsData = baselineSeries.map((p, idx) => ({ x: p.age, y: scenarioLiquidAt(idx) }));
+      }
     }
-  }, [baselineSeries, effectiveScenarioSeries, effectiveScenarioActive, liquidAssetsSeries, scenarioLiquidAssetsSeries, showLiquidOnly, chartPalette, activeScenarioSource, theme.colors.text.primary]);
 
-  const chartWidth: number = Math.max(320, windowWidth - 24);
-  // Keep this visually dominant, but give enough vertical space for Victory's top/bounds + labels.
-  const chartHeight: number = Math.round(Math.min(300, Math.max(240, windowWidth * 0.70)));
-  // Explicit chart padding: left for £ tick labels, bottom for x-axis labels + legend, top keeps line off border
-  const chartPadding = { top: 8, bottom: 36, left: 48, right: 16 } as const;
+    const series = [
+      { seriesId: 'netWorth' as const, data: netWorthData },
+      { seriesId: 'scenarioNetWorth' as const, data: scenarioNetWorthData },
+      { seriesId: 'assets' as const, data: assetsData },
+      { seriesId: 'scenarioAssets' as const, data: scenarioAssetsData },
+      { seriesId: 'liabilities' as const, data: liabilitiesData },
+      { seriesId: 'scenarioLiabilities' as const, data: scenarioLiabilitiesData },
+    ].filter(s => s.data.length > 0);
 
-  // Phase 5.2a: Helper to map touch X coordinate to age
-  // Returns null if mapping is invalid (e.g., invalid plottable width)
-  const mapTouchXToAge = useCallback((
-    touchX: number,
-    chartWidth: number,
-    chartPadding: { left: number; right: number },
-    currentAge: number,
-    endAge: number
-  ): number | null => {
-    const plottableWidth = chartWidth - chartPadding.left - chartPadding.right;
-    
-    // Guard against invalid plottable width
-    if (plottableWidth <= 0) return null;
-    
-    // Subtract left padding to get position relative to plottable area
-    const touchXRelative = touchX - chartPadding.left;
-    
-    // Clamp to plottable area
-    const clampedX = Math.max(0, Math.min(plottableWidth, touchXRelative));
-    
-    // Map to age using linear interpolation
-    const age = currentAge + (clampedX / plottableWidth) * (endAge - currentAge);
-    
-    // Snap to nearest integer year
-    const snappedAge = Math.round(age);
-    
-    // Clamp to valid age range
-    const finalAge = Math.max(currentAge, Math.min(endAge, snappedAge));
-    
-    return finalAge;
-  }, []);
+    // True min/max across ALL visible series (baseline + scenario), then small padding (preserves semantic zero).
+    const allY = series.flatMap(s => s.data.map(p => p.y));
+    const rawMinY = allY.length > 0 ? Math.min(...allY) : 0;
+    const rawMaxY = allY.length > 0 ? Math.max(...allY) : 0;
+    const padding = (rawMaxY - rawMinY) * CHART_DOMAIN_PADDING || CHART_DOMAIN_FALLBACK_PADDING;
+    const domainMin = rawMinY - padding;
+    const domainMax = rawMaxY + padding;
 
-  // Phase 5.2a: PanResponder for chart gesture interaction
-  // VictoryChart is intentionally render-only. Gesture handling is implemented via
-  // a transparent RN overlay to avoid Victory SVG interaction issues on mobile.
-  const chartPanResponder = useMemo(() => {
-    const currentAge = state.projection.currentAge;
-    const endAge = state.projection.endAge;
+    return { series, domainMin, domainMax, yTicks: niceTicks(domainMin, domainMax, CHART_Y_TICK_COUNT) };
+  }, [baselineSeries, effectiveScenarioSeries, liquidAssetsSeries, scenarioLiquidAssetsSeries, showLiquidOnly]);
 
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: (evt, gestureState) => {
-        // Allow termination if gesture is predominantly vertical (let ScrollView handle it)
-        // Use 1.2x bias to prevent accidental scroll takeover during horizontal drags
-        return Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2;
-      },
-      onPanResponderGrant: (evt, gestureState) => {
-        // Ignore predominantly vertical gestures (let ScrollView handle them)
-        if (Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2) return;
-
-        const touchX = evt.nativeEvent.locationX;
-        const mappedAge = mapTouchXToAge(touchX, chartWidth, chartPadding, currentAge, endAge);
-        
-        // Only update if age changed to avoid unnecessary re-renders
-        if (mappedAge !== null && mappedAge !== selectedAge) {
-          setSelectedAge(mappedAge);
-        }
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        // Ignore predominantly vertical gestures (let ScrollView handle them)
-        if (Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2) return;
-
-        const touchX = evt.nativeEvent.locationX;
-        const mappedAge = mapTouchXToAge(touchX, chartWidth, chartPadding, currentAge, endAge);
-        
-        // Only update if age changed to avoid unnecessary re-renders
-        if (mappedAge !== null && mappedAge !== selectedAge) {
-          setSelectedAge(mappedAge);
-        }
-      },
-    });
-  }, [chartWidth, chartPadding, state.projection.currentAge, state.projection.endAge, selectedAge, mapTouchXToAge, setSelectedAge]);
-
-  // Primary legend: Net Worth (dominant)
-  const legendPrimary = useMemo(() => {
-    if (effectiveScenarioActive && effectiveScenarioSeries) {
-      // Use persisted scenario amount if active, otherwise Quick What-If amount
-      const monthlyAmount = activeScenario
-        ? (flowAmountMonthly(activeScenario) ?? 0)
-        : scenario.monthlyAmount;
-      const formattedAmount = formatCurrencyFull(monthlyAmount);
-      return [
-        { label: 'Net worth', color: theme.colors.brand.primary },
-        { label: `+ ${formattedAmount} / month`, color: theme.colors.brand.primary },
-      ] as const;
-    } else {
-      return [
-        { label: 'Net worth', color: theme.colors.brand.primary },
-      ] as const;
-    }
-  }, [effectiveScenarioActive, activeScenario, scenario, effectiveScenarioSeries]);
-
-  // Secondary legend: Assets / Liabilities (recede visually)
-  const legendSecondary = useMemo(() => {
-    if (showLiquidOnly) {
-      return [
-        { label: 'Assets', color: chartPalette.assetsLine },
-        { label: 'Liabilities', color: chartPalette.liabilitiesLine },
-      ] as const;
-    } else {
-      return [
-        { label: 'Assets', color: chartPalette.assetsLine },
-        { label: 'Liabilities', color: chartPalette.liabilitiesLine },
-      ] as const;
-    }
-  }, [showLiquidOnly, chartPalette]);
+  // GlassLineChart inputs. With a scenario active the scenario net worth is the hero line and the
+  // baseline becomes the dashed comparison; assets/liabilities recede as thin context lines.
+  const hasScenarioLine = chartData.series.some(s => s.seriesId === 'scenarioNetWorth');
+  const chartSeries: ChartSeries[] = chartData.series.map(s => ({
+    id: s.seriesId,
+    points: s.data,
+    kind:
+      s.seriesId === 'scenarioNetWorth' ? 'primary'
+      : s.seriesId === 'netWorth' ? (hasScenarioLine ? 'baseline' : 'primary')
+      : 'secondary',
+  }));
+  const chartMarkers: ChartMarker[] = interpretation.keyMoments.flatMap(m => {
+    const label = KEY_MOMENT_CHART_LABELS[m.type];
+    return label ? [{ x: m.age, label, kind: 'neutral' as const, line: true }] : [];
+  });
+  const chartTooltip = (age: number): string => {
+    const lead = chartSeries.find(s => s.kind === 'primary')?.points;
+    const point = lead?.find(p => p.x >= age) ?? lead?.[lead.length - 1];
+    return `${formatCurrencyCompact(point?.y ?? 0)} at ${age}`;
+  };
+  const chartXTicks = niceTicks(state.projection.currentAge, state.projection.endAge, CHART_X_TICK_COUNT);
 
   const a3 = useMemo(() => {
     const v = valuesAtAge;
@@ -2952,7 +1976,7 @@ export default function ProjectionResultsScreen() {
       formatFnCompact?: (val: number) => string,
       showDividerAfter?: boolean,
       useExtraGrowthForScenario?: boolean
-    ): Row => {
+    ): DriverRow => {
       // Use compact formatting when scenario is active, full formatting otherwise
       const baselineFormatFn = showScenario ? (formatFnCompact || formatFn) : formatFn;
       
@@ -3001,7 +2025,7 @@ export default function ProjectionResultsScreen() {
         baselineText = baselineFormatFn(baselineDisplayValue);
       }
       
-      const row: Row = {
+      const row: DriverRow = {
         label,
         valueText: baselineText,
         showDividerAfter,
@@ -3134,103 +2158,87 @@ export default function ProjectionResultsScreen() {
     };
   }, [valuesAtAge, scenarioValuesAtAge, effectiveScenarioActive, series, selectedAge, state, activeScenario, scenarioDeltas]);
 
+  // Key moments card: derived from the interpretation of the baseline projection (observational).
+  const calendarYearAt = (age: number) => new Date().getFullYear() + Math.round(age - state.projection.currentAge);
+  const momentSubtitle = (age: number) => `Age ${Math.round(age)} · ${calendarYearAt(age)}`;
+  const debtFreeMoment = interpretation.keyMoments.find(m => m.type === 'DEBT_FREE');
+  const keyMomentRows: Array<{ key: string; icon: IconName; tone: 'neutral' | 'positive'; title: string; subtitle: string; value: string }> = [
+    ...(debtFreeMoment
+      ? [{ key: 'debt', icon: 'home-outline' as const, tone: 'neutral' as const, title: 'Debt-free', subtitle: momentSubtitle(debtFreeMoment.age), value: `${formatCurrencyCompact(debtFreeMoment.value)} owed` }]
+      : []),
+    {
+      key: 'retire',
+      icon: 'sunny-outline',
+      tone: 'neutral',
+      title: 'Retire',
+      subtitle: momentSubtitle(interpretation.retirementAge),
+      value: `${formatCurrencyCompact(interpretation.netWorthAtRetirement)} saved`,
+    },
+    interpretation.depletionAge !== undefined
+      ? { key: 'lasts', icon: 'hourglass-outline', tone: 'neutral', title: 'Money runs out', subtitle: momentSubtitle(interpretation.depletionAge), value: `Age ${Math.round(interpretation.depletionAge)}` }
+      : { key: 'lasts', icon: 'shield-checkmark-outline', tone: 'positive', title: 'Money lasts', subtitle: 'Savings never run out', value: `${Math.round(state.projection.endAge)}+` },
+  ];
+
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={styles.container}>
-      <ScrollView 
-        ref={scrollViewRef}
-        style={styles.scrollView} 
-        contentContainerStyle={styles.scrollContent}
-        stickyHeaderIndices={[0]}
-      >
-        <View 
-          ref={stickyHeaderRef}
-          style={[styles.projectionStickyHeader, { backgroundColor: theme.colors.bg.app }]}
-          onLayout={(event) => {
-            stickyHeaderHeight.current = event.nativeEvent.layout.height;
-          }}
-        >
+    <GlassScreen
+      headerScrolls
+      header={
+        <View style={{ gap: theme.spacing.base }}>
           <ScreenHeader
-            title="Where am I going?"
-            rightAccessory={
-              __DEV__ ? (
-                <Pressable
-                  onPress={handleExportDebugJSON}
-                  style={({ pressed }) => [
-                    {
-                      paddingHorizontal: spacing.sm,
-                      paddingVertical: spacing.xs,
-                      borderRadius: theme.radius.small,
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.border.subtle,
-                    },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Export debug JSON"
-                >
-                  <Text style={{ fontSize: theme.typography.body.fontSize, color: theme.colors.text.secondary }}>Export JSON</Text>
-                </Pressable>
-              ) : undefined
-            }
+            variant="large"
+            title="Forecast"
+            rightAccessory={__DEV__ ? <GlassPill label="Export JSON" size="sm" onPress={handleExportDebugJSON} /> : undefined}
           />
-
-          <ControlBar
-            col1={{
-              type: 'pill',
-              title: activeScenario ? activeScenario.name : 'Baseline',
-              onPress: () => {
-                if (!isSurplusNegative) {
-                  openLater(() => setScenarioSelectorOpen(true));
-                }
-              },
-              active: activeScenarioSource === 'persisted',
-              disabled: isSurplusNegative,
-            }}
-            col2={{
-              type: 'pill',
-              title: `Age ${selectedAge}`,
-              onPress: () => openLater(() => setAgeSelectorOpen(true)),
-              emphasis: true,
-            }}
-            col3Items={[
-              {
-                type: 'pill',
-                title: 'Settings',
-                chevron: 'right',
-                onPress: () => navigation.navigate('ProjectionSettings'),
-              },
-            ]}
-          />
+          <Text style={[theme.typography.lede, { color: theme.colors.text.hero }]}>{interpretation.headline}</Text>
+          {interpretation.subline ? (
+            <Text style={[theme.typography.body, { color: theme.colors.text.secondary }]}>{interpretation.subline}</Text>
+          ) : null}
         </View>
+      }
+    >
+      <ControlBar
+        col1={{
+          type: 'pill',
+          title: activeScenario ? activeScenario.name : 'Baseline',
+          onPress: () => {
+            if (!isSurplusNegative) {
+              openLater(() => setScenarioSelectorOpen(true));
+            }
+          },
+          active: activeScenarioSource === 'persisted',
+          disabled: isSurplusNegative,
+        }}
+        col2={{
+          type: 'pill',
+          title: `Age ${selectedAge}`,
+          onPress: () => openLater(() => setAgeSelectorOpen(true)),
+          emphasis: true,
+        }}
+        col3Items={[
+          {
+            type: 'pill',
+            title: 'Settings',
+            chevron: 'right',
+            onPress: () => navigation.navigate('ProjectionSettings'),
+          },
+        ]}
+      />
 
-        <View style={styles.innerContent}>
-          {/* Phase 10.4: Interpretation Card (replaces Financial Health Summary) */}
-          <InterpretationCard
-            kpiData={kpiData}
-            selectedKpiIds={selectedKpiIds}
-            onSaveKpis={(ids) => { setSelectedKpiIds(ids); saveSelectedKpiIds(ids); }}
-            hasLiabilities={state.liabilities.filter(l => l.isActive !== false).some(l => l.balance > UI_TOLERANCE)}
-            detectedProblems={detectedProblems}
-            onShowOptions={detectedProblems.length > 0
-              ? () => navigation.navigate('ProblemOptions', { problemSections: allProblemSections })
-              : undefined}
+      {/* Net worth chart */}
+      <GlassCard>
+        <SectionHeader
+          variant="card"
+          title="Net worth by age"
+          right={`Age ${state.projection.currentAge} → ${state.projection.endAge}`}
+        />
+        <View style={{ gap: theme.spacing.sm }}>
+          <GlassPill
+            size="sm"
+            icon="swap-horizontal"
+            label={showLiquidOnly ? 'Liquid assets only' : 'All assets'}
+            onPress={() => setShowLiquidOnly(v => !v)}
+            accessibilityLabel={showLiquidOnly ? 'Chart shows liquid assets only. Show all assets' : 'Chart shows all assets. Show liquid assets only'}
           />
-          <SectionCard fillColor="transparent" style={{ paddingBottom: spacing.sm, paddingHorizontal: spacing.sm }}>
-            {/* Section Header with Toggle below */}
-            <SectionHeader title={`Your Future Projection at Age ${selectedAge}`} />
-
-            {/* Liquid / All Assets toggle */}
-            <Pressable
-              onPress={() => setShowLiquidOnly(v => !v)}
-              style={{ alignSelf: 'center', paddingVertical: spacing.xs, marginBottom: spacing.xs }}
-              hitSlop={8}
-            >
-              <View style={{ borderBottomWidth: 1, borderBottomColor: palette.accent }}>
-                <Text style={[styles.chartMiniToggleText, { ...theme.typography.body, color: palette.accent }]}>
-                  {showLiquidOnly ? 'Chart shows liquid assets only. Show all assets >' : 'Chart shows all assets. Show liquid assets only >'}
-                </Text>
-              </View>
-            </Pressable>
-
             {/* Inline stats row: Net worth · Assets · Liabilities */}
             {valuesAtAge && (() => {
               const liquidIdx = (() => {
@@ -3254,189 +2262,89 @@ export default function ProjectionResultsScreen() {
 
               return (
                 <>
-                  <View style={styles.chartInlineStats}>
-                    <Text style={[styles.chartInlineStatText, { color: theme.colors.text.primary }]}>
-                      {effectiveScenarioActive ? 'Baseline NW' : 'Net worth'}: {formatCurrencyCompact(displayNetWorth)}
-                    </Text>
-                    <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.asset }]}>
-                      {showLiquidOnly ? 'Liquid assets' : 'Assets'}: {formatCurrencyCompact(displayAssets)}
-                    </Text>
-                    <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.liability }]}>
-                      Liabilities: {formatCurrencyCompact(valuesAtAge.liabilities)}
-                    </Text>
-                  </View>
+                  <ChartReadout
+                    items={[
+                      { label: effectiveScenarioActive ? 'Baseline NW' : 'Net worth', value: displayNetWorth },
+                      { label: showLiquidOnly ? 'Liquid assets' : 'Assets', value: displayAssets },
+                      { label: 'Liabilities', value: valuesAtAge.liabilities },
+                    ]}
+                  />
                   {effectiveScenarioActive && scenarioValuesAtAge && (
-                    <View style={styles.chartInlineStats}>
-                      <Text style={[styles.chartInlineStatText, { color: theme.colors.text.primary, fontStyle: 'italic' }]}>
-                        Scenario NW: {formatCurrencyCompact(scenarioDisplayNetWorth)}
-                      </Text>
-                      <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.asset, fontStyle: 'italic' }]}>
-                        {showLiquidOnly ? 'Liquid assets' : 'Assets'}: {formatCurrencyCompact(scenarioDisplayAssets)}
-                      </Text>
-                      <Text style={[styles.chartInlineStatText, { color: theme.colors.domain.liability, fontStyle: 'italic' }]}>
-                        Liabilities: {formatCurrencyCompact(scenarioDisplayLiabilities)}
-                      </Text>
-                    </View>
+                    <ChartReadout
+                      caption="With scenario"
+                      items={[
+                        { label: 'Scenario NW', value: scenarioDisplayNetWorth },
+                        { label: showLiquidOnly ? 'Liquid assets' : 'Assets', value: scenarioDisplayAssets },
+                        { label: 'Liabilities', value: scenarioDisplayLiabilities },
+                      ]}
+                    />
                   )}
                 </>
               );
             })()}
 
-            <View style={styles.chartCard}>
-            {/* Phase 5.2a: Chart container with gesture overlay
-                VictoryChart is render-only. Gesture handling via transparent RN overlay above. */}
-            <View style={{ height: chartHeight, width: chartWidth, position: 'relative' }}>
-              <VictoryChart
-                width={chartWidth}
-                height={chartHeight}
-                padding={chartPadding}
-                domain={{ y: [chartData.domainMin, chartData.domainMax] }}
-                domainPadding={{ x: 12, y: 6 }}
-                style={{ background: { fill: theme.colors.bg.app } }}
-              >
-                <VictoryAxis
-                  tickFormat={t => `${Number(t)}`}
-                  tickLabelComponent={<VictoryLabel dy={6} />}
-                  style={{
-                    axis: { stroke: chartPalette.axis },
-                    tickLabels: { fontSize: theme.typography.bodySmall.fontSize, fill: chartPalette.tickLabels },
-                    grid: { stroke: 'transparent' }, // Phase 7.11: Remove horizontal gridlines
-                  }}
-                />
-                <VictoryAxis
-                  dependentAxis
-                  tickValues={chartData.yTicks}
-                  tickFormat={t => formatCurrencyCompact(Number(t))}
-                  style={{
-                    axis: { stroke: chartPalette.axis },
-                    tickLabels: { fontSize: theme.typography.caption.fontSize, fill: chartPalette.tickLabels },
-                    grid: { stroke: 'transparent' }, // Phase 7.11: Remove vertical gridlines
-                  }}
-                />
+          <GlassLineChart
+            series={chartSeries}
+            height={theme.size.chartHeight.hero}
+            padding="hero"
+            yDomain={[chartData.domainMin, chartData.domainMax]}
+            yTickValues={chartData.yTicks}
+            xTicks={chartXTicks}
+            formatY={formatCurrencyCompact}
+            markers={chartMarkers}
+            selectedX={selectedAge}
+            onSelectX={age => setSelectedAge(Math.round(age))}
+            tooltip={chartTooltip}
+            accessibilityLabel="Net worth by age"
+          />
+          {showLiquidOnly && activeScenarioSource !== 'baseline' ? (
+            <Text style={[theme.typography.caption, { color: theme.colors.text.muted, textAlign: 'center' }]}>
+              Showing liquid assets only · Scenario applied
+            </Text>
+          ) : null}
+        </View>
+      </GlassCard>
 
-                {/* Phase 5.3: Render series from structured array with stable semantic identifiers */}
-                {chartData.series
-                  .filter(s => s.shouldRender)
-                  .map((series) => (
-                    <VictoryLine
-                      key={series.seriesId}
-                      data={series.data}
-                      style={{
-                        data: {
-                          stroke: series.color,
-                          strokeWidth: series.style.strokeWidth,
-                          opacity: series.style.opacity,
-                          ...(series.seriesId === 'netWorth' ? { strokeLinecap: 'round' } : {}), // Phase 7.11: Rounded caps for baseline net worth only
-                          strokeDasharray: series.style.strokeDasharray ?? 'none',
-                        },
-                      }}
-                    />
-                  ))}
-                {/* Phase 10.5: Render key moment dots (from interpretation engine) on baseline series */}
-                {interpretation.keyMoments
-                  .map((moment) => {
-                    if (MILESTONE_MOMENT_TYPES.has(moment.type)) return null;
-                    // Skip dots on net worth, assets, and liabilities lines
-                    if (moment.seriesId === 'netWorth' || moment.seriesId === 'assets' || moment.seriesId === 'liabilities') return null;
-                    const parentSeries = chartData.series.find(s => s.seriesId === moment.seriesId);
-                    if (!parentSeries || !parentSeries.shouldRender) return null;
-                    const dotSize = 4;
-                    return (
-                      <VictoryScatter
-                        key={moment.type}
-                        data={[{ x: moment.age, y: moment.value }]}
-                        style={{
-                          data: {
-                            fill: parentSeries.color,
-                            opacity: parentSeries.style.opacity,
-                          },
-                        }}
-                        size={dotSize}
-                      />
-                    );
-                  })
-                  .filter(Boolean)}
-                {/* Phase 7.11 Fix: Selected-age dots (explicit, independent from insight dots) */}
-                {/* Vertical marker line at selectedAge (visual cursor, not a filter) */}
-                 {/* Phase 7.11: Muted grey, thinner than data lines, darker and more dotted */}
-                 {selectedAge != null && (() => {
-                   // Shorten vertical span to ~90% of chart height (5% padding at top and bottom)
-                   const domainRange = chartData.domainMax - chartData.domainMin;
-                   const padding = domainRange * 0.05;
-                   const shortenedMin = chartData.domainMin + padding;
-                   const shortenedMax = chartData.domainMax - padding;
-                   
-                   return (
-                     <VictoryLine
-                       data={[
-                         { x: selectedAge, y: shortenedMin },
-                         { x: selectedAge, y: shortenedMax },
-                       ]}
-                       style={{
-                         data: {
-                           stroke: theme.colors.chart.markerLine, // Phase 7.11: Muted grey
-                           strokeWidth: 1.0, // Phase 7.11: Less weight (was 1.2)
-                           strokeDasharray: '2,2', // More dotted appearance (was '4,4')
-                           opacity: 0.72, // Phase 7.11: Reduced to read as reference, not divider (was 0.80)
-                         },
-                       }}
-                     />
-                   );
-                 })()}
-              </VictoryChart>
+      {/* Key moments */}
+      <GlassCard padding="none">
+        <View style={{ paddingHorizontal: theme.layout.cardPadding }}>
+          {keyMomentRows.map((row, i) => (
+            <ListRow
+              key={row.key}
+              leading={<IconTile icon={row.icon} tone={row.tone} />}
+              title={row.title}
+              subtitle={row.subtitle}
+              value={row.value}
+              divider={i < keyMomentRows.length - 1}
+            />
+          ))}
+        </View>
+      </GlassCard>
 
-              {/* Phase 5.2a: Transparent gesture overlay */}
-              <View
-                style={StyleSheet.absoluteFill}
-                {...chartPanResponder.panHandlers}
-              />
+      <Text style={[theme.typography.caption, { color: theme.colors.text.muted, textAlign: 'center' }]}>
+        In today's money · {state.projection.inflationPct}% inflation · retire at {interpretation.retirementAge}
+      </Text>
 
-              {/* Depletion age warning icon */}
-              {baselineSummary.depletionAge !== undefined && (() => {
-                const depAge = baselineSummary.depletionAge!;
-                const currentAge = baselineProjectionInputs.currentAge;
-                const endAge = baselineProjectionInputs.endAge;
-                const plottableWidth = chartWidth - chartPadding.left - chartPadding.right;
-                const effectiveDataWidth = plottableWidth - 2 * 12;
-                const depletionX = (chartPadding.left + 12) + ((depAge - currentAge) / (endAge - currentAge)) * effectiveDataWidth;
-                const iconSize = 14;
-                return (
-                  <View
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      left: depletionX - iconSize / 2,
-                      top: chartHeight - chartPadding.bottom + 2,
-                      width: iconSize,
-                      height: iconSize,
-                    }}
-                  >
-                    <Warning size={iconSize} color={theme.colors.semantic.warning} weight="fill" />
-                  </View>
-                );
-              })()}
-
-            </View>
-
-            {/* Helper text when both liquid toggle and scenario are ON */}
-            {showLiquidOnly && activeScenarioSource !== 'baseline' ? (
-              <Text style={styles.chartHelperText}>
-                Showing liquid assets only · Scenario applied
-              </Text>
-            ) : null}
-
-          </View>
-          </SectionCard>
+      <InterpretationCard
+        kpiData={kpiData}
+        selectedKpiIds={selectedKpiIds}
+        onSaveKpis={(ids) => { setSelectedKpiIds(ids); saveSelectedKpiIds(ids); }}
+        hasLiabilities={state.liabilities.filter(l => l.isActive !== false).some(l => l.balance > UI_TOLERANCE)}
+        detectedProblems={detectedProblems}
+        onShowOptions={detectedProblems.length > 0
+          ? () => navigation.navigate('ProblemOptions', { problemSections: allProblemSections })
+          : undefined}
+      />
 
           {/* Explain My Chart Section */}
-          <SectionCard fillColor="transparent">
+          <GlassCard>
             <Pressable
               onPress={() => setChartExplainExpanded(v => !v)}
               style={{ position: 'relative' }}
               accessibilityRole="button"
               accessibilityLabel={chartExplainExpanded ? 'Hide chart explanation' : 'Show chart explanation'}
             >
-              <SectionHeader title="Your Chart Explained" />
+              <SectionHeader variant="card" title="Your Chart Explained" />
               <View style={styles.sectionHeaderOverlay} pointerEvents="none">
                 <Text style={[styles.chartMiniToggleText, { color: theme.colors.text.muted }]}>
                   {chartExplainExpanded ? 'Hide' : 'Show'}
@@ -3444,25 +2352,25 @@ export default function ProjectionResultsScreen() {
               </View>
             </Pressable>
             {chartExplainExpanded && (
-              <View style={{ gap: layout.lg, marginTop: layout.md }}>
+              <View style={{ gap: theme.spacing.lg, marginTop: theme.spacing.md }}>
                 {chartExplanation.map((para, i) => (
                   <View key={i}>
-                    <Text style={[styles.explainHeading, { color: para.kind === 'warning' ? theme.colors.semantic.warning : theme.colors.text.secondary }]}>
+                    <Text style={[styles.explainHeading, { color: para.kind === 'warning' ? theme.colors.warning.text : theme.colors.text.secondary }]}>
                       {para.heading}
                     </Text>
-                    <Text style={[styles.explainBody, { color: para.kind === 'warning' ? theme.colors.semantic.warningText : theme.colors.text.muted }]}>
+                    <Text style={[styles.explainBody, { color: para.kind === 'warning' ? theme.colors.warning.text : theme.colors.text.muted }]}>
                       {para.body}
                     </Text>
                   </View>
                 ))}
               </View>
             )}
-          </SectionCard>
+          </GlassCard>
 
           {/* Phase Four: Scenario Impact Section (only when scenario is active and deltas are valid) */}
           {effectiveScenarioActive && scenarioDeltas && scenarioValuesAtAge && deltasValid ? (
-            <SectionCard fillColor="transparent">
-              <SectionHeader title="Scenario Impact" />
+            <GlassCard>
+              <SectionHeader variant="card" title="Scenario Impact" />
               <View style={styles.insightsList}>
                 {(() => {
                   // Calculate net worth change
@@ -3534,14 +2442,14 @@ export default function ProjectionResultsScreen() {
                           
                           {/* SubBullet 1: From higher contributions */}
                           {Math.abs(extraContributions) >= UI_TOLERANCE && (
-                            <Text style={[styles.bodyText, { marginLeft: spacing.xl }]}>
+                            <Text style={[styles.bodyText, { marginLeft: theme.spacing.xl }]}>
                         • From higher contributions: {formatCurrencyCompact(Math.abs(extraContributions))}{contributionPct !== null ? ` (${contributionPct}%)` : ''} (from {formatCurrencyCompact(baselineTotalContributions)} to {formatCurrencyCompact(scenarioTotalContributions)})
                       </Text>
                           )}
                           
                           {/* SubBullet 2: From investment growth */}
                           {Math.abs(growthDelta) >= UI_TOLERANCE && (
-                            <Text style={[styles.bodyText, { marginLeft: spacing.xl }]}>
+                            <Text style={[styles.bodyText, { marginLeft: theme.spacing.xl }]}>
                               • From investment growth: {formatCurrencyCompact(Math.abs(growthDelta))}{growthPct !== null ? ` (${growthPct}%)` : ''} (from {formatCurrencyCompact(valuesAtAge.growth)} to {formatCurrencyCompact(scenarioValuesAtAge.growth)})
                         </Text>
                           )}
@@ -3555,34 +2463,34 @@ export default function ProjectionResultsScreen() {
                           
                           {/* SubBullet 1: Total liabilities reduced */}
                           {hasLiabilityDelta && (
-                            <Text style={[styles.bodyText, { marginLeft: spacing.xl }]}>
+                            <Text style={[styles.bodyText, { marginLeft: theme.spacing.xl }]}>
                               • Total liabilities reduced by {formatCurrencyCompact(principalPaydownDelta)} (from {formatCurrencyCompact(valuesAtAge.liabilities)} to {formatCurrencyCompact(scenarioValuesAtAge.liabilities)})
                             </Text>
                           )}
                           
                           {/* SubBullet 2: From principal paydown */}
                           {hasLiabilityDelta && principalPaydownDelta > 0 && (
-                            <Text style={[styles.bodyText, { marginLeft: spacing.xl }]}>
+                            <Text style={[styles.bodyText, { marginLeft: theme.spacing.xl }]}>
                               • From principal paydown: {formatCurrencyCompact(principalPaydownDelta)}{principalPaydownPct !== null ? ` (${principalPaydownPct}%)` : ''} (from {formatCurrencyCompact(valuesAtAge.remainingDebt)} to {formatCurrencyCompact(scenarioValuesAtAge.remainingDebt)})
                             </Text>
                           )}
                           
                           {/* SubBullet 3: Lower interest paid */}
                           {interestSaved > 0 && (
-                            <Text style={[styles.bodyText, { marginLeft: spacing.xl }]}>
+                            <Text style={[styles.bodyText, { marginLeft: theme.spacing.xl }]}>
                               • Lower interest paid: {formatCurrencyCompact(interestSaved)} (from {formatCurrencyCompact(valuesAtAge.interestPaid)} to {formatCurrencyCompact(scenarioValuesAtAge.interestPaid)})
                             </Text>
                           )}
                           
                           {/* SubBullet 4: Time saved to loan payoff */}
                           {hasEarlierPayoff && baselinePayoffAge !== undefined && scenarioPayoffAge !== undefined && (yearsSaved > 0 || monthsSaved > 0) && (
-                            <Text style={[styles.bodyText, { marginLeft: spacing.xl }]}>
+                            <Text style={[styles.bodyText, { marginLeft: theme.spacing.xl }]}>
                               • Time saved to loan payoff: {yearsSaved > 0 ? `${yearsSaved} year${yearsSaved !== 1 ? 's' : ''}` : ''}{yearsSaved > 0 && monthsSaved > 0 ? ' ' : ''}{monthsSaved > 0 ? `${monthsSaved} month${monthsSaved !== 1 ? 's' : ''}` : ''} (age {Math.floor(baselinePayoffAge)} → age {Math.floor(scenarioPayoffAge)})
                             </Text>
                           )}
                           
                           {/* Explanatory text for liability-driven scenarios */}
-                          <Text style={[styles.bodyText, styles.bodyTextMuted, { marginLeft: spacing.xl, marginTop: spacing.tiny }]}>
+                          <Text style={[styles.bodyText, styles.bodyTextMuted, { marginLeft: theme.spacing.xl, marginTop: theme.spacing.tiny }]}>
                             Extra payments reduce the total interest charged on the loan, but mortgage payments are fixed. The interest saving isn't shown as lower expenses — it appears because the loan is paid off earlier, so those future interest payments never happen.
                           </Text>
                         </>
@@ -3591,18 +2499,18 @@ export default function ProjectionResultsScreen() {
                   );
                 })()}
               </View>
-            </SectionCard>
+            </GlassCard>
           ) : null}
 
           {/* Projected Cash Flow Section (Phase 10.7: collapsed by default) */}
-          <SectionCard fillColor="transparent">
+          <GlassCard>
             <Pressable
               onPress={() => setCashflowExpanded(v => !v)}
               style={{ position: 'relative' }}
               accessibilityRole="button"
               accessibilityLabel={cashflowExpanded ? 'Hide projected cash flow' : 'Show projected cash flow'}
             >
-              <SectionHeader title="Projected Cash Flow" subtitle={`Age ${selectedAge}`} />
+              <SectionHeader variant="card" title="Projected Cash Flow" right={`Age ${selectedAge}`} />
               <View style={styles.sectionHeaderOverlay} pointerEvents="none">
                 <Text style={[styles.chartMiniToggleText, { color: theme.colors.text.muted }]}>
                   {cashflowExpanded ? 'Hide' : 'Show details'}
@@ -3639,156 +2547,47 @@ export default function ProjectionResultsScreen() {
               const monthlySurplusScenario = scenarioValuesAtAge ? scenarioValuesAtAge.netSurplus - scenarioValuesAtAge.postTaxContributions - scenarioValuesAtAge.debtRepayment : undefined;
               const monthlySurplusProps = getScenarioProps(monthlySurplusBaseline, monthlySurplusScenario);
 
+              const rows: Array<{ title: string; description: string; amount: number; icon: IconName; tone: 'neutral' | 'positive' | 'feature'; scenario: { scenarioValueText?: string; deltaValueText?: string } }> = [
+                { title: 'Gross Income', description: 'Income before deductions', amount: valuesAtAge.grossIncome, icon: 'cash-outline', tone: 'neutral', scenario: grossIncomeProps },
+                { title: 'Pension', description: 'Pre-tax savings', amount: valuesAtAge.pensionContributions, icon: 'save-outline', tone: 'positive', scenario: pensionProps },
+                { title: 'Other Deductions', description: 'Tax and payroll deductions', amount: valuesAtAge.taxes, icon: 'receipt-outline', tone: 'neutral', scenario: taxesProps },
+                { title: 'Net Income', description: 'Take-home pay', amount: netIncomeBaseline, icon: 'cash-outline', tone: 'feature', scenario: netIncomeProps },
+                { title: 'Expenses', description: 'Monthly spending', amount: valuesAtAge.livingExpenses, icon: 'cart-outline', tone: 'neutral', scenario: expensesProps },
+                { title: 'Available Cash', description: 'After expenses', amount: valuesAtAge.netSurplus, icon: 'wallet-outline', tone: 'feature', scenario: availableCashProps },
+                { title: 'Asset Contribution', description: 'Saved or invested', amount: valuesAtAge.postTaxContributions, icon: 'trending-up-outline', tone: 'positive', scenario: assetContributionProps },
+                { title: 'Liability Reduction', description: 'Debt repayments', amount: valuesAtAge.debtRepayment, icon: 'trending-down-outline', tone: 'positive', scenario: liabilityReductionProps },
+                { title: 'Monthly Surplus', description: 'Unallocated cash', amount: monthlySurplusBaseline, icon: 'locate-outline', tone: 'feature', scenario: monthlySurplusProps },
+              ];
+
               return (
-                <CashflowCardStack>
-                  {/* Gross Income */}
-                  <CashflowCardWrapper>
-                    <CashflowPrimaryCard
-                      title="Gross Income"
-                      description="Income before deductions"
-                      valueText={formatCurrencyCompact(valuesAtAge.grossIncome)}
-                      icon={Coins}
-                      iconColor={theme.colors.text.secondary}
-                      valueColor={theme.colors.text.primary}
-                      scenarioValueText={grossIncomeProps.scenarioValueText}
-                      deltaValueText={grossIncomeProps.deltaValueText}
+                <View>
+                  {rows.map((r, i) => (
+                    <CashflowRow
+                      key={r.title}
+                      title={r.title}
+                      description={r.description}
+                      valueText={formatCurrencyCompact(r.amount)}
+                      icon={r.icon}
+                      tone={r.tone}
+                      scenarioValueText={r.scenario.scenarioValueText}
+                      deltaValueText={r.scenario.deltaValueText}
+                      divider={i < rows.length - 1}
                     />
-                  </CashflowCardWrapper>
-
-                  {/* Pension */}
-                  <CashflowCardWrapper>
-                    <CashflowSubCard
-                      title="Pension"
-                      description="Pre-tax savings"
-                      valueText={formatCurrencyCompact(valuesAtAge.pensionContributions)}
-                      icon={PiggyBank}
-                      iconColor={theme.colors.domain.asset}
-                      borderColor={getMutedBorderColor(theme.colors.semantic.successBorder, theme)}
-                      valueColor={Math.abs(valuesAtAge.pensionContributions) < UI_TOLERANCE ? theme.colors.text.muted : theme.colors.text.secondary}
-                      scenarioValueText={pensionProps.scenarioValueText}
-                      deltaValueText={pensionProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Other Deductions */}
-                  <CashflowCardWrapper>
-                    <CashflowSubCard
-                      title="Other Deductions"
-                      description="Tax and payroll deductions"
-                      valueText={formatCurrencyCompact(valuesAtAge.taxes)}
-                      icon={Receipt}
-                      iconColor={theme.colors.semantic.error}
-                      borderColor={getMutedBorderColor(theme.colors.semantic.errorBorder, theme)}
-                      valueColor={Math.abs(valuesAtAge.taxes) < UI_TOLERANCE ? theme.colors.text.muted : theme.colors.text.secondary}
-                      scenarioValueText={taxesProps.scenarioValueText}
-                      deltaValueText={taxesProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Net Income */}
-                  <CashflowCardWrapper marginTop={spacing.base}>
-                    <CashflowPrimaryCard
-                      title="Net Income"
-                      description="Take-home pay"
-                      valueText={formatCurrencyCompact(netIncomeBaseline)}
-                      icon={Coin}
-                      iconColor={theme.colors.text.secondary}
-                      valueColor={theme.colors.text.primary}
-                      scenarioValueText={netIncomeProps.scenarioValueText}
-                      deltaValueText={netIncomeProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Expenses */}
-                  <CashflowCardWrapper>
-                    <CashflowSubCard
-                      title="Expenses"
-                      description="Monthly spending"
-                      valueText={formatCurrencyCompact(valuesAtAge.livingExpenses)}
-                      icon={ShoppingCart}
-                      iconColor={theme.colors.semantic.error}
-                      borderColor={getMutedBorderColor(theme.colors.semantic.errorBorder, theme)}
-                      valueColor={Math.abs(valuesAtAge.livingExpenses) < UI_TOLERANCE ? theme.colors.text.muted : theme.colors.text.secondary}
-                      scenarioValueText={expensesProps.scenarioValueText}
-                      deltaValueText={expensesProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Available Cash */}
-                  <CashflowCardWrapper marginTop={spacing.base}>
-                    <CashflowPrimaryCard
-                      title="Available Cash"
-                      description="After expenses"
-                      valueText={formatCurrencyCompact(valuesAtAge.netSurplus)}
-                      icon={HandCoins}
-                      iconColor={theme.colors.text.secondary}
-                      valueColor={theme.colors.brand.primary}
-                      isOutcome={true}
-                      scenarioValueText={availableCashProps.scenarioValueText}
-                      deltaValueText={availableCashProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Asset Contribution */}
-                  <CashflowCardWrapper>
-                    <CashflowSubCard
-                      title="Asset Contribution"
-                      description="Saved or invested"
-                      valueText={formatCurrencyCompact(valuesAtAge.postTaxContributions)}
-                      icon={TrendUp}
-                      iconColor={theme.colors.semantic.success}
-                      borderColor={getMutedBorderColor(theme.colors.semantic.successBorder, theme)}
-                      valueColor={Math.abs(valuesAtAge.postTaxContributions) < UI_TOLERANCE ? theme.colors.text.muted : theme.colors.text.secondary}
-                      scenarioValueText={assetContributionProps.scenarioValueText}
-                      deltaValueText={assetContributionProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Liability Reduction */}
-                  <CashflowCardWrapper>
-                    <CashflowSubCard
-                      title="Liability Reduction"
-                      description="Debt repayments"
-                      valueText={formatCurrencyCompact(valuesAtAge.debtRepayment)}
-                      icon={TrendDown}
-                      iconColor={theme.colors.semantic.success}
-                      borderColor={getMutedBorderColor(theme.colors.semantic.successBorder, theme)}
-                      valueColor={Math.abs(valuesAtAge.debtRepayment) < UI_TOLERANCE ? theme.colors.text.muted : theme.colors.text.secondary}
-                      scenarioValueText={liabilityReductionProps.scenarioValueText}
-                      deltaValueText={liabilityReductionProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-
-                  {/* Monthly Surplus */}
-                  <CashflowCardWrapper marginTop={spacing.base} isLast={true}>
-                    <CashflowPrimaryCard
-                      title="Monthly Surplus"
-                      description="Unallocated cash"
-                      valueText={formatCurrencyCompact(monthlySurplusBaseline)}
-                      icon={Target}
-                      iconColor={theme.colors.brand.primary}
-                      valueColor={theme.colors.brand.primary}
-                      isOutcome={true}
-                      hasTint={true}
-                      tintColor={theme.colors.semantic.info}
-                      scenarioValueText={monthlySurplusProps.scenarioValueText}
-                      deltaValueText={monthlySurplusProps.deltaValueText}
-                    />
-                  </CashflowCardWrapper>
-                </CashflowCardStack>
+                  ))}
+                </View>
               );
             })()}
-          </SectionCard>
+          </GlassCard>
 
           {/* Net Worth Breakdown (Phase 10.8: collapsed by default) */}
-          <SectionCard fillColor="transparent">
+          <GlassCard>
             <Pressable
               onPress={() => setAttributionExpanded(v => !v)}
               style={{ position: 'relative' }}
               accessibilityRole="button"
               accessibilityLabel={attributionExpanded ? 'Hide net worth breakdown' : 'Show net worth breakdown'}
             >
-              <SectionHeader title="Net Worth Breakdown" subtitle={`Age ${selectedAge}`} />
+              <SectionHeader variant="card" title="Net Worth Breakdown" right={`Age ${selectedAge}`} />
               <View style={styles.sectionHeaderOverlay} pointerEvents="none">
                 <Text style={[styles.chartMiniToggleText, { color: theme.colors.text.muted }]}>
                   {attributionExpanded ? 'Hide' : 'Show details'}
@@ -3802,7 +2601,7 @@ export default function ProjectionResultsScreen() {
               <View style={styles.reconciliationOverlayContainer}>
                 <Pressable
                   onPress={() => setShowReconciliationOverlay(!showReconciliationOverlay)}
-                  style={[styles.reconciliationToggle, { backgroundColor: theme.colors.bg.subtle }]}
+                  style={[styles.reconciliationToggle, { backgroundColor: theme.colors.surface.secondary }]}
                 >
                   <Text style={styles.reconciliationToggleText}>
                     {showReconciliationOverlay ? '▼' : '▶'} Math Reconciliation (Dev)
@@ -3853,127 +2652,78 @@ export default function ProjectionResultsScreen() {
             </View>
             </>
             )}
-          </SectionCard>
+          </GlassCard>
 
           <GoalsSection
             goals={interpretation.goals}
             onEditPress={() => navigation.navigate('GoalEditor')}
           />
 
-        </View>
-      </ScrollView>
-
-
-      {/* Age selector modal */}
-      <Modal transparent={true} visible={ageSelectorOpen} animationType="slide" onRequestClose={() => setAgeSelectorOpen(false)}>
-        <View style={styles.modalRoot}>
-          <Pressable style={styles.modalBackdropFlex} onPress={() => setAgeSelectorOpen(false)} />
-          <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
-            <Text style={styles.modalTitle}>Select age</Text>
-            <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-              {Array.from({ length: state.projection.endAge - state.projection.currentAge + 1 }, (_, i) => {
-                const age = state.projection.currentAge + i;
-                const isSelected = selectedAge === age;
-                return (
-                  <Row
-                    key={age}
-                    onPress={() => {
-                      setSelectedAge(age);
-                      setAgeSelectorOpen(false);
-                    }}
-                    showBottomDivider={true}
-                    style={{ 
-                      paddingVertical: spacing.base,
-                      backgroundColor: isSelected ? theme.colors.bg.subtle : undefined
-                    }}
-                  >
-                    <Text style={[styles.modalOptionText, isSelected && { color: theme.colors.brand.primary }]}>
-                      Age {age}
-                    </Text>
-                  </Row>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Phase Four: Scenario Selector Modal */}
-      <Modal transparent={true} visible={scenarioSelectorOpen} animationType="slide" onRequestClose={() => setScenarioSelectorOpen(false)}>
-        <View style={styles.modalRoot}>
-          <Pressable style={styles.modalBackdropFlex} onPress={() => setScenarioSelectorOpen(false)} />
-          <View style={[styles.modalSheet, { backgroundColor: theme.colors.bg.card }]}>
-            <Text style={styles.modalTitle}>Select scenario</Text>
-            <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-              {/* Negative Surplus Banner in Modal */}
-              {isSurplusNegative && (
-                <View style={[styles.modalWarningBanner, { backgroundColor: theme.colors.semantic.warningBg, borderColor: theme.colors.semantic.warning }]}>
-                  <Text style={[styles.modalWarningBannerText, { color: theme.colors.semantic.warningText }]}>
-                    Monthly surplus is negative ({formatCurrencyFullSigned(baselineSurplus)}). Reduce allocations or expenses before running what-ifs.
-                  </Text>
-                </View>
-              )}
-              <Row
-                onPress={() => handleScenarioSelect(BASELINE_SCENARIO_ID)}
-                disabled={isSurplusNegative}
-                showBottomDivider={true}
-                style={{ 
-                  paddingVertical: spacing.base,
-                  opacity: isSurplusNegative ? 0.5 : 1,
-                  backgroundColor: (!activeScenarioId || activeScenarioId === BASELINE_SCENARIO_ID) ? theme.colors.bg.subtle : undefined
-                }}
-              >
-                <Text style={[styles.modalOptionText, (!activeScenarioId || activeScenarioId === BASELINE_SCENARIO_ID) && { color: theme.colors.brand.primary }]}>
-                  Baseline
-                </Text>
-              </Row>
-              {savedScenarios
-                .filter(s => s.id !== BASELINE_SCENARIO_ID) // Exclude baseline from scenarios list
-                .map(s => {
-                  const isSelected = activeScenarioId === s.id;
-                  return (
-                    <Row
-                      key={s.id}
-                      onPress={() => handleScenarioSelect(s.id)}
-                      disabled={isSurplusNegative}
-                      showBottomDivider={true}
-                      style={{ 
-                        paddingVertical: spacing.base,
-                        opacity: isSurplusNegative ? 0.5 : 1,
-                        backgroundColor: isSelected ? theme.colors.bg.subtle : undefined
-                      }}
-                    >
-                      <Text style={[styles.modalOptionText, isSelected && { color: theme.colors.brand.primary }]}>
-                        {s.name}
-                      </Text>
-                    </Row>
-                  );
-                })}
-              <View style={{ marginVertical: spacing.sm }}>
-                <Divider />
-              </View>
-              <Row
+      <GlassSheet visible={ageSelectorOpen} onClose={() => setAgeSelectorOpen(false)} title="Select age">
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {Array.from({ length: state.projection.endAge - state.projection.currentAge + 1 }, (_, i) => {
+            const age = state.projection.currentAge + i;
+            return (
+              <ListRow
+                key={age}
+                title={`Age ${age}`}
+                value={selectedAge === age ? <Icon name="checkmark" size="base" color={theme.colors.accent.strong} /> : undefined}
                 onPress={() => {
-                  setScenarioSelectorOpen(false);
-                  navigation.navigate('ScenarioManagement');
+                  setSelectedAge(age);
+                  setAgeSelectorOpen(false);
                 }}
-                showBottomDivider={true}
-                style={{ paddingVertical: spacing.base }}
-              >
-                <Text style={styles.modalOptionTextSecondary}>Manage scenarios…</Text>
-              </Row>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+              />
+            );
+          })}
+        </ScrollView>
+      </GlassSheet>
 
-      </SketchBackground>
-    </SafeAreaView>
+      <GlassSheet visible={scenarioSelectorOpen} onClose={() => setScenarioSelectorOpen(false)} title="Select scenario">
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {isSurplusNegative && (
+            <EducationBox
+              variant="warning"
+              lines={[`Monthly surplus is negative (${formatCurrencyFullSigned(baselineSurplus)}). Reduce allocations or expenses before running what-ifs.`]}
+            />
+          )}
+          <ListRow
+            title="Baseline"
+            disabled={isSurplusNegative}
+            value={!activeScenarioId || activeScenarioId === BASELINE_SCENARIO_ID ? <Icon name="checkmark" size="base" color={theme.colors.accent.strong} /> : undefined}
+            onPress={() => handleScenarioSelect(BASELINE_SCENARIO_ID)}
+          />
+          {savedScenarios
+            .filter(s => s.id !== BASELINE_SCENARIO_ID) // Exclude baseline from scenarios list
+            .map(s => (
+              <ListRow
+                key={s.id}
+                title={s.name}
+                disabled={isSurplusNegative}
+                value={activeScenarioId === s.id ? <Icon name="checkmark" size="base" color={theme.colors.accent.strong} /> : undefined}
+                onPress={() => handleScenarioSelect(s.id)}
+              />
+            ))}
+          <ListRow
+            title="Manage scenarios…"
+            divider={false}
+            chevron
+            onPress={() => {
+              setScenarioSelectorOpen(false);
+              navigation.navigate('ScenarioManagement');
+            }}
+          />
+        </ScrollView>
+      </GlassSheet>
+    </GlassScreen>
   );
 }
 
 function makeStyles(theme: Theme) {
   return StyleSheet.create({
+    chartMiniToggleText: {
+      ...theme.typography.cardLabel,
+      color: theme.colors.text.muted,
+    },
     container: {
       flex: 1,
     },
@@ -3981,654 +2731,25 @@ function makeStyles(theme: Theme) {
       flex: 1,
     },
     scrollContent: {
-      paddingTop: spacing.zero,
-      paddingBottom: spacing.base,
-    },
-    projectionStickyHeader: {
-      zIndex: 10,
-    },
-    toolbarPill: {
-      height: 28,
-      paddingHorizontal: layout.inputPadding,
-      borderRadius: theme.radius.base,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    pillText: {
-      ...theme.typography.label,
-    },
-    scenarioStatus: {
-      marginRight: spacing.base,
-    },
-    scenarioPrimary: {
-      ...theme.typography.label,
-    },
-    scenarioSecondary: {
-      marginTop: layout.micro,
-      ...theme.typography.bodySmall,
-    },
-    scenarioSelector: {
-      height: 28,
-      paddingHorizontal: spacing.base,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.tiny,
-      borderRadius: theme.radius.base,
-    },
-    scenarioSelectorText: {
-      ...theme.typography.label,
-    },
-    scenarioSelectorChevron: {
-      ...theme.typography.caption,
-    },
-    agePill: {
-      height: 28,
-      paddingHorizontal: spacing.base,
-      borderRadius: theme.radius.pill,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    agePillText: {
-      ...theme.typography.label,
-    },
-    ageChevron: {
-      marginLeft: spacing.xs,
-      ...theme.typography.caption,
-    },
-    iconText: {
-      ...theme.typography.bodyLarge,
-    },
-    settingsIcon: {
-      opacity: 0.6,
-    },
-    activeZapIcon: {
-      opacity: 0.8,
-    },
-    stickyToolbar: {
-      width: '100%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'nowrap',
-      paddingHorizontal: layout.screenPadding,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      zIndex: 20,
-    },
-    toolbarSpacer: {
-      flex: 1,
-    },
-    toolbarButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.tiny,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.sm,
-      borderRadius: theme.radius.base,
-      minHeight: 32,
-      flexShrink: 1,
-      minWidth: 0,
-    },
-    toolbarButtonLeft: {
-      flexShrink: 1,
-      minWidth: 80,
-    },
-    toolbarButtonRight: {
-      flexShrink: 0,
-      minWidth: 60,
-    },
-    toolbarButtonText: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-      flexShrink: 1,
-      minWidth: 0,
-    },
-    toolbarIconButton: {
-      width: 32,
-      height: 32,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radius.base,
-      flexShrink: 0,
-    },
-    quickWhatIfContainer: {
-      paddingHorizontal: layout.screenPadding,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.base,
-    },
-    quickWhatIfHint: {
-      ...theme.typography.bodySmall,
-      fontStyle: 'italic',
-      color: theme.colors.text.muted,
-      marginBottom: spacing.sm,
-    },
-    quickWhatIfHintAmount: {
-      fontWeight: '600',
-    },
-    quickRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginTop: spacing.xs,
-      gap: spacing.base,
-    },
-    quickLabel: {
-      width: 96,
-      ...theme.typography.label,
-      color: theme.colors.text.subtle,
-    },
-    quickWhatIfSelector: {
-      borderWidth: 1,
-      borderColor: theme.colors.border.subtle,
-      borderRadius: theme.radius.medium,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.base,
-      minHeight: 40,
-    },
-    quickWhatIfSelectorRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: layout.inputPadding,
-    },
-    quickWhatIfSelectorValue: {
-      flex: 1,
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.primary,
-    },
-    quickWhatIfPlaceholder: {
-      fontWeight: '600',
-      color: theme.colors.text.subtle,
-    },
-    quickWhatIfHelper: {
-      ...theme.typography.bodySmall,
-      fontStyle: 'italic',
-      color: theme.colors.text.muted,
-    },
-    quickWhatIfAmountInput: {
-      borderWidth: 1,
-      borderColor: theme.colors.border.subtle,
-      borderRadius: theme.radius.medium,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.base,
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.primary,
-      minHeight: 40,
-    },
-    quickWhatIfAmountInputError: {
-      borderWidth: 1.5,
-    },
-    quickWhatIfAvailableCash: {
-      ...theme.typography.bodySmall,
-      fontStyle: 'italic',
-      color: theme.colors.text.muted,
-    },
-    quickWhatIfAvailableCashAmount: {
-      fontWeight: '600',
-    },
-    quickWhatIfError: {
-      ...theme.typography.label,
-      marginTop: spacing.tiny,
-    },
-    clearScenarioText: {
-      marginTop: spacing.sm,
-      ...theme.typography.label,
-      color: theme.colors.text.disabled,
-      textDecorationLine: 'underline',
+      paddingTop: theme.spacing.zero,
+      paddingBottom: theme.spacing.base,
     },
     innerContent: {
-      padding: spacing.base,
-      paddingTop: spacing.tiny,
-    },
-    educationBlock: {
-      marginBottom: layout.educationBottom,
-      paddingHorizontal: layout.componentGapTiny,
-    },
-    educationText: {
-      ...theme.typography.bodyMedium,
-      color: theme.colors.text.secondary,
-    },
-    hairlineDivider: {
-      height: 0.5,
-      marginBottom: layout.lg,
-    },
-    block: {
-      marginBottom: layout.lg,
-    },
-    sectionHeaderRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.zero,
+      padding: theme.spacing.base,
+      paddingTop: theme.spacing.tiny,
     },
     sectionHeaderOverlay: {
       position: 'absolute',
-      right: spacing.sm,
+      right: theme.spacing.sm,
       top: 0,
       bottom: 0,
       justifyContent: 'center',
     },
-    chartMiniToggle: {
-      minWidth: 96,
-      height: 22,
-      paddingHorizontal: layout.inputPadding,
-      borderRadius: theme.radius.large,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    chartMiniToggleActive: {},
-    chartMiniToggleText: {
-      ...theme.typography.label,
-      color: theme.colors.text.muted,
-    },
-    chartMiniToggleTextActive: {
-      fontWeight: '600',
-    },
-    toggleCard: {
-      borderRadius: theme.radius.medium,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.base,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: spacing.base,
-    },
-    switchContainer: {
-      transform: [{ scaleX: 0.75 }, { scaleY: 0.75 }],
-      marginTop: layout.micro,
-    },
-    toggleTextContainer: {
-      flex: 1,
-    },
-    toggleLabel: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-      marginBottom: spacing.tiny,
-    },
-    toggleHelper: {
-      ...theme.typography.label,
-      color: theme.colors.text.muted,
-    },
     chartCard: {
       overflow: 'visible',
     },
-    legendRow: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginTop: spacing.xs,
-      gap: spacing.xl,
-    },
-    legendRowSecondary: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginTop: layout.micro,
-      gap: spacing.xl,
-    },
-    legendItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-    },
-    legendSwatch: {
-      width: 8,
-      height: 8,
-      borderRadius: theme.radius.small,
-    },
-    legendText: {
-      ...theme.typography.label,
-    },
-    legendTextMuted: {
-      ...theme.typography.bodySmall,
-    },
-    valueBar: {
-      flexDirection: 'column',
-      alignSelf: 'center',
-      gap: spacing.sm,
-    },
-    valueBarRow: {
-      flexDirection: 'row',
-      flexWrap: 'nowrap',
-      justifyContent: 'center',
-      alignItems: 'center',
-      gap: spacing.base,
-    },
-    valueBarRowLabel: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      marginRight: spacing.xs,
-    },
-    valueBarItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-    },
-    valueBarDot: {
-      width: 8,
-      height: 8,
-      borderRadius: theme.radius.small,
-    },
-    valueBarLabel: {
-      ...theme.typography.body,
-    },
-    valueBarValue: {
-      ...theme.typography.body,
-    },
-    insightText: {
-      ...theme.typography.bodySmall,
-      marginTop: spacing.xs,
-      marginBottom: spacing.zero,
-      textAlign: 'center',
-      fontStyle: 'italic',
-    },
-    chartInlineStats: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: spacing.xl,
-      paddingHorizontal: spacing.sm,
-      paddingBottom: spacing.sm,
-      paddingTop: spacing.xs,
-    },
-    chartInlineStatText: {
-      ...theme.typography.bodyLarge,
-    },
-    outcomeSubtitle: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.muted,
-      marginBottom: layout.inputPadding,
-    },
-    outcomeSummary: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.tertiary,
-      marginTop: spacing.base,
-    },
-    ageSelector: {
-      borderWidth: 1,
-      borderColor: theme.colors.border.subtle,
-      borderRadius: theme.radius.medium,
-      paddingVertical: layout.inputPadding,
-      paddingHorizontal: spacing.base,
-      marginTop: layout.inputPadding,
-      marginBottom: spacing.tiny,
-    },
-    ageSelectorRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: layout.inputPadding,
-    },
-    ageSelectorLabel: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.muted,
-    },
-    ageSelectorValue: {
-      flex: 1,
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.primary,
-      textAlign: 'right',
-    },
-    ageSelectorControlRow: {
-      borderRadius: theme.radius.medium,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.base,
-      marginTop: layout.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    ageSelectorControlLabel: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-    },
-    ageSelectorControlButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-    },
-    ageSelectorControlValue: {
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.primary,
-    },
-    keyDriversCard: {
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-      borderRadius: theme.radius.medium,
-      padding: layout.inputPadding,
-      marginBottom: spacing.tiny,
-    },
-    keyDriversTitle: {
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.primary,
-      marginBottom: spacing.xs,
-    },
-    keyDriversRows: {
-      gap: spacing.sm,
-    },
-    keyDriversRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      gap: layout.inputPadding,
-    },
-    keyDriversLabel: {
-      flex: 1,
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.tertiary,
-    },
-    keyDriversValue: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-      textAlign: 'right',
-    },
-    keyDriversValuesRow: {
-      flexDirection: 'row',
-      gap: spacing.base,
-      alignItems: 'flex-start',
-    },
-    keyDriversValueScenario: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    keyDriversValueDelta: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 60,
-    },
-    attrCard: {
-      borderWidth: 1,
-      borderColor: theme.colors.border.subtle,
-      borderRadius: theme.radius.large,
-      padding: spacing.base,
-    },
     breakdownGroupContainer: {
-      marginTop: spacing.base,
-    },
-    attrTitle: {
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.primary,
-      marginBottom: spacing.xs,
-    },
-    attrSubtitle: {
-      ...theme.typography.label,
-      color: theme.colors.text.secondary,
-      marginBottom: spacing.sm,
-    },
-    attrEducation: {
-      ...theme.typography.label,
-      color: theme.colors.text.muted,
-      marginBottom: layout.inputPadding,
-    },
-    attrRows: {
-      gap: spacing.sm,
-    },
-    attrRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      gap: layout.inputPadding,
-    },
-    attrLabel: {
-      flex: 1,
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.tertiary,
-    },
-    attrValue: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-      textAlign: 'right',
-    },
-    attrHeaderRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: layout.inputPadding,
-      marginBottom: spacing.sm,
-      paddingBottom: spacing.zero,
-      marginHorizontal: -spacing.base,
-      paddingHorizontal: spacing.base,
-    },
-    attrHeaderSpacer: {
-      flex: 1,
-    },
-    attrHeaderLabel: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    attrHeaderLabelScenario: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.brand.primary,
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    attrHeaderLabelDelta: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 60,
-    },
-    attrValuesRow: {
-      flexDirection: 'row',
-      gap: spacing.base,
-      alignItems: 'flex-start',
-    },
-    attrValueScenario: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    attrValueDelta: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 60,
-    },
-    attrValueScenarioUnchanged: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    keyDriversValueScenarioUnchanged: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    scenarioResultSummary: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.brand.primary,
-      marginBottom: spacing.sm,
-    },
-    keyDriversHeaderRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: layout.inputPadding,
-      marginBottom: spacing.sm,
-      paddingBottom: spacing.xs,
-    },
-    keyDriversHeaderSpacer: {
-      flex: 1,
-    },
-    keyDriversHeaderLabel: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    keyDriversHeaderLabelScenario: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.brand.primary,
-      textAlign: 'right',
-      minWidth: 70,
-    },
-    keyDriversHeaderLabelDelta: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      textAlign: 'right',
-      minWidth: 60,
-    },
-    endNetWorthSection: {
-      marginTop: spacing.base,
-      paddingTop: spacing.base,
-    },
-    endNetWorthLabel: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-      marginBottom: spacing.xs,
-    },
-    endNetWorthRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.tiny,
-    },
-    endNetWorthBaselineLabel: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.muted,
-    },
-    endNetWorthBaselineValue: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.primary,
-    },
-    endNetWorthScenarioLabel: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.muted,
-    },
-    endNetWorthScenarioValue: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.brand.primary,
-    },
-    attrRowUnchanged: {
-      opacity: 0.7,
-    },
-    attrLabelUnchanged: {
-      color: theme.colors.text.muted,
+      marginTop: theme.spacing.base,
     },
     modalRoot: {
       flex: 1,
@@ -4638,487 +2759,82 @@ function makeStyles(theme: Theme) {
       flex: 1,
     },
     modalSheet: {
-      borderTopLeftRadius: theme.radius.modal,
-      borderTopRightRadius: theme.radius.modal,
-      paddingHorizontal: layout.screenPadding,
-      paddingTop: layout.modalPaddingTop,
-      paddingBottom: layout.modalPaddingBottom,
+      borderTopLeftRadius: theme.radius.sheet,
+      borderTopRightRadius: theme.radius.sheet,
+      paddingHorizontal: theme.layout.screenPadding,
+      paddingTop: theme.layout.modalPaddingTop,
+      paddingBottom: theme.layout.modalPaddingBottom,
       maxHeight: '70%',
     },
     modalTitle: {
-      ...theme.typography.sectionTitle,
-      fontWeight: '700',
+      ...theme.typography.navTitle,
       color: theme.colors.text.primary,
-      marginBottom: layout.inputPadding,
+      marginBottom: theme.layout.inputPadding,
     },
     modalList: {
       flexGrow: 0,
     },
     modalListContent: {
-      paddingBottom: spacing.base,
-    },
-    modalOption: {
-      paddingVertical: spacing.base,
+      paddingBottom: theme.spacing.base,
     },
     modalOptionText: {
-      ...theme.typography.valueSmall,
+      ...theme.typography.rowValue,
       color: theme.colors.text.primary,
     },
     modalOptionTextSecondary: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
+      ...theme.typography.label,
       color: theme.colors.text.secondary,
-    },
-    modalDivider: {
-      height: 1,
-      marginVertical: spacing.sm,
-    },
-    modalOptionContent: {
-      flexDirection: 'column',
-      gap: layout.micro,
-    },
-    modalOptionMetadata: {
-      ...theme.typography.body,
-      color: theme.colors.text.subtle,
-    },
-    modalEmptyText: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.subtle,
-      fontStyle: 'italic',
-      paddingVertical: spacing.base,
-    },
-    modalOptionSubtext: {
-      ...theme.typography.body,
-      color: theme.colors.text.subtle,
-      marginTop: layout.micro,
-    },
-    projectedHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: spacing.tiny,
-      gap: spacing.base,
-    },
-    headerQualifier: {
-      color: theme.colors.text.muted,
-    },
-    projectedMainSubtitle: {
-      ...theme.typography.bodyMedium,
-      color: theme.colors.text.muted,
-    },
-    projectedSubHeading: {
-      ...theme.typography.valueSmall,
-      color: theme.colors.text.muted,
-      marginBottom: spacing.base,
-    },
-    column: {
-      marginBottom: spacing.xl,
-    },
-    cashflowColumn: {
-      marginBottom: spacing.sm,
-    },
-    cashflowCentered: {
-      width: '100%',
-    },
-    cashflowPrimaryCard: {
-      width: '100%',
-    },
-    cashflowCardStack: {
-      position: 'relative',
-      width: '100%',
-      paddingHorizontal: layout.inputPadding,
-    },
-    cashflowSpine: {
-      position: 'absolute',
-      left: spacing.xl + spacing.sm,
-      top: spacing.xs,
-      bottom: spacing.xs,
-      width: 1,
-      zIndex: 0,
-    },
-    cashflowSubGroup: {
-      marginTop: spacing.zero,
-      marginBottom: spacing.zero,
-    },
-    cashflowCard: {},
-    cashflowMb: {
-      marginBottom: spacing.sm,
-    },
-    cashflowGapMd: {
-      height: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    cashflowGapLg: {
-      height: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    cashflowChevron: {
-      ...theme.typography.body,
-      color: theme.colors.border.default,
-    },
-    cashflowEndSpacer: {
-      height: 12,
-    },
-    cashflowSubCard: {
-      width: '90%',
-      alignSelf: 'flex-end',
-    },
-    cashflowSubRow: {
-      flexDirection: 'row',
-      alignSelf: 'center',
-      width: '84%',
-      justifyContent: 'space-between',
-      alignItems: 'stretch',
-    },
-    cashflowSubCardHalf: {
-      width: '49%',
-    },
-    cashflowSubCardHalfLeft: {
-      marginRight: spacing.tiny,
-    },
-    cashflowTextCentered: {
-      textAlign: 'center',
-    },
-    cashflowCardRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      width: '100%',
-      gap: spacing.base,
-    },
-    cashflowCardLeft: {
-      flex: 1,
-      flexShrink: 1,
-      paddingRight: 100, // intentional: reserves space for absolutely-positioned right value
-    },
-    cashflowCardLeftIndented: {
-      flex: 1,
-      flexShrink: 1,
-      paddingRight: 100, // intentional: reserves space for absolutely-positioned right value
-    },
-    cashflowCardRight: {
-      position: 'absolute',
-      right: spacing.sm,
-      top: spacing.tiny,
-      alignItems: 'flex-end',
-    },
-    cashflowValueRight: {
-      textAlign: 'right',
-    },
-    projectedCard: {
-      padding: spacing.sm,
-      marginBottom: spacing.zero,
-      borderRadius: theme.radius.pill,
-      borderWidth: 0.5,
-      borderColor: theme.colors.border.default,
-    },
-    projectedCardMinimal: {
-      padding: spacing.sm,
-      marginBottom: spacing.zero,
-      borderRadius: theme.radius.pill,
-    },
-    projectedCardBordered: {
-      padding: spacing.sm,
-      marginBottom: spacing.zero,
-      borderRadius: theme.radius.pill,
-      borderWidth: 0.5,
-      borderColor: theme.colors.border.default,
-    },
-    projectedCardTitle: {
-      ...theme.typography.label,
-      fontWeight: '600',
-      marginBottom: layout.componentGapTiny,
-      color: theme.colors.text.tertiary,
-    },
-    projectedSubCardTitle: {
-      ...theme.typography.label,
-      fontWeight: '600',
-      marginBottom: layout.componentGapTiny,
-      color: theme.colors.text.muted,
-    },
-    projectedPrimaryValue: {
-      ...theme.typography.sectionTitle,
-      marginBottom: spacing.zero,
-      color: theme.colors.text.primary,
-    },
-    projectedPrimaryValueOutcome: {},
-    projectedSubCardValue: {
-      color: theme.colors.text.muted,
-    },
-    projectedSubtext: {
-      ...theme.typography.caption,
-      color: theme.colors.text.muted,
-      marginTop: layout.micro,
-    },
-    projectedDelta: {
-      ...theme.typography.bodySmall,
-      fontWeight: '600',
-      color: theme.colors.text.muted,
-      marginTop: spacing.tiny,
-    },
-    projectedDeltaScenario: {},
-    projectedDeltaAge: {
-      color: theme.colors.text.muted,
-    },
-    projectedPrimaryValueScenario: {},
-    dualValueRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'center',
-      gap: spacing.xs,
-    },
-    dualValueDivider: {
-      width: 1,
-      height: 20,
-    },
-    balanceSheetDualColumn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: '100%',
-      gap: spacing.tiny,
-    },
-    balanceSheetColumn: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    balanceSheetDeltaRow: {
-      minHeight: 16,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    balanceSheetDivider: {
-      width: 1,
-      alignSelf: 'stretch',
-    },
-    dotSeparatorTight: {
-      alignItems: 'center',
-      marginVertical: spacing.tiny,
-    },
-    dot: {
-      ...theme.typography.caption,
-      color: theme.colors.border.default,
-    },
-    projectedBalanceSheetCard: {
-      flex: 1,
-      minHeight: 80,
-      padding: spacing.sm,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    scenarioImpactBlocks: {
-      gap: layout.md,
-      marginTop: spacing.sm,
-    },
-    scenarioImpactBlock: {
-      borderRadius: theme.radius.medium,
-      padding: layout.md,
-      borderWidth: 1,
-      borderColor: theme.colors.border.default,
-    },
-    scenarioImpactBlockTitle: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      color: theme.colors.text.tertiary,
-      marginBottom: spacing.xs,
-    },
-    scenarioImpactBlockValue: {
-      ...theme.typography.valueLarge,
-      fontWeight: '700',
-      marginBottom: spacing.xs,
-    },
-    scenarioImpactPositive: {},
-    scenarioImpactNegative: {
-      color: theme.colors.text.muted,
-    },
-    scenarioImpactBlockSubline: {
-      ...theme.typography.label,
-      color: theme.colors.text.muted,
-    },
-    scenarioImpactBalanceSheetRows: {
-      gap: spacing.xs,
-      marginTop: spacing.xs,
-    },
-    scenarioImpactBalanceSheetRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    scenarioImpactBalanceSheetLabel: {
-      ...theme.typography.bodyLarge,
-      color: theme.colors.text.muted,
-    },
-    scenarioImpactBalanceSheetValue: {
-      ...theme.typography.valueSmall,
-    },
-    projectedSnapshotMuted: {
-      opacity: 0.7,
-    },
-    projectedSnapshotMutedText: {
-      color: theme.colors.text.muted,
-    },
-    projectedSnapshotMutedCard: {
-      borderColor: theme.colors.border.default,
     },
     insightsList: {
-      marginTop: layout.md,
+      marginTop: theme.spacing.md,
     },
     bodyText: {
-      ...theme.typography.bodyMedium,
+      ...theme.typography.body,
       color: theme.colors.text.secondary,
-      marginBottom: spacing.xs,
+      marginBottom: theme.spacing.xs,
     },
     bodyTextMuted: {
       color: theme.colors.text.muted,
-      opacity: 0.7,
+      opacity: theme.opacity.subdued,
     },
     explainHeading: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
+      ...theme.typography.label,
       textAlign: 'center',
-      marginBottom: spacing.xs,
+      marginBottom: theme.spacing.xs,
     },
     explainBody: {
-      ...theme.typography.bodyLarge,
-    },
-    snapshotCard: {
-      paddingVertical: spacing.tiny,
-      paddingHorizontal: spacing.sm,
-      marginBottom: spacing.sm,
-      borderRadius: spacing.xl,
-      borderWidth: 1,
-      borderColor: theme.colors.border.subtle,
-      zIndex: 1,
-    },
-    snapshotCardTitle: {
-      ...theme.typography.bodyLarge,
-      fontWeight: '600',
-      marginBottom: layout.componentGapTiny,
-      color: theme.colors.text.primary,
-    },
-    snapshotSubCardTitle: {
-      color: theme.colors.text.secondary,
-    },
-    snapshotSubCardValue: {
-      color: theme.colors.text.secondary,
-    },
-    snapshotPrimaryValue: {
-      ...theme.typography.value,
-      marginBottom: layout.componentGapTiny,
-      color: theme.colors.text.primary,
-    },
-    snapshotPrimaryValueOutcome: {},
-    snapshotPrimaryValueScenario: {},
-    snapshotCardDescription: {
-      ...theme.typography.body,
-      color: theme.colors.text.muted,
-      marginTop: layout.componentGapTiny,
-    },
-    snapshotDeltaValue: {
-      ...theme.typography.body,
-      color: theme.colors.text.muted,
-      marginTop: layout.componentGapTiny,
-    },
-    snapshotDeltaValueMuted: {},
-    comparisonValuesContainer: {
-      alignItems: 'flex-end',
-    },
-    comparisonValuesRow: {
-      flexDirection: 'row',
-      gap: spacing.base,
-      alignItems: 'flex-start',
-    },
-    comparisonValueColumn: {
-      minWidth: 70,
-      alignItems: 'flex-end',
-    },
-    comparisonDeltaRow: {
-      flexDirection: 'row',
-      gap: spacing.base,
-      alignItems: 'flex-start',
-      marginTop: layout.componentGapTiny,
+      ...theme.typography.input,
     },
     chartHelperText: {
-      ...theme.typography.label,
+      ...theme.typography.cardLabel,
       color: theme.colors.text.muted,
       textAlign: 'center',
-      marginTop: spacing.xs,
+      marginTop: theme.spacing.xs,
       fontStyle: 'italic',
     },
     reconciliationOverlayContainer: {
-      marginTop: layout.md,
-      marginBottom: spacing.xs,
+      marginTop: theme.spacing.md,
+      marginBottom: theme.spacing.xs,
     },
     reconciliationToggle: {
-      borderRadius: theme.radius.base,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: layout.inputPadding,
-      borderWidth: 1,
+      borderRadius: theme.radius.segment,
+      paddingVertical: theme.spacing.xs,
+      paddingHorizontal: theme.layout.inputPadding,
+      borderWidth: theme.size.border,
       borderColor: theme.colors.border.default,
     },
     reconciliationToggleText: {
       ...theme.typography.bodySmall,
       color: theme.colors.text.muted,
-      fontFamily: 'monospace',
-    },
-    reconciliationPanel: {
-      borderWidth: 1,
-      borderColor: theme.colors.border.subtle,
-      borderRadius: theme.radius.base,
-      padding: layout.inputPadding,
-      marginTop: spacing.sm,
-    },
-    reconciliationTitle: {
-      ...theme.typography.label,
-      fontWeight: '600',
-      color: theme.colors.text.tertiary,
-      marginBottom: spacing.sm,
-      fontFamily: 'monospace',
-    },
-    reconciliationRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.tiny,
-    },
-    reconciliationLabel: {
-      ...theme.typography.bodySmall,
-      color: theme.colors.text.muted,
-      fontFamily: 'monospace',
-      flex: 1,
-    },
-    reconciliationValue: {
-      ...theme.typography.bodySmall,
-      color: theme.colors.text.primary,
-      fontFamily: 'monospace',
-      fontWeight: '600',
-      textAlign: 'right',
-    },
-    reconciliationPass: {},
-    reconciliationFail: {},
-    reconciliationWarning: {
-      borderWidth: 1,
-      borderRadius: theme.radius.small,
-      padding: spacing.sm,
-      marginTop: spacing.sm,
-    },
-    reconciliationWarningText: {
-      ...theme.typography.bodySmall,
-      fontFamily: 'monospace',
     },
     modalWarningBanner: {
-      marginBottom: spacing.base,
-      padding: layout.blockPadding,
+      marginBottom: theme.spacing.base,
+      padding: theme.layout.blockPadding,
       borderRadius: theme.radius.medium,
-      borderWidth: 1,
+      borderWidth: theme.size.border,
     },
     modalWarningBannerText: {
-      ...theme.typography.bodyMedium,
+      ...theme.typography.body,
     },
   });
 }

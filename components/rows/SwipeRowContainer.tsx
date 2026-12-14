@@ -19,10 +19,10 @@
  * - Does not mutate state or perform business operations
  */
 
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
-import { spacing } from '../../ui/spacing';
+import { spacing, zIndex } from '../../ui/theme/theme';
 
 // Swipe gesture configuration constants
 const SWIPE_ACTIVE_OFFSET_X = 10; // Minimum horizontal movement to activate swipe (px)
@@ -73,7 +73,12 @@ export default function SwipeRowContainer({
     onSwipeableWillOpen?.();
   };
 
+  // The row surface is transparent (it sits on a glass card), so the actions behind it stay
+  // invisible until a drag starts and are hidden again once the row has closed.
+  const [dragging, setDragging] = useState(false);
+
   const handleSwipeableClose = () => {
+    setDragging(false);
     // Coordination callback (for swipe coordination)
     onSwipeableClose?.();
   };
@@ -87,12 +92,12 @@ export default function SwipeRowContainer({
       ref={swipeableRef}
       {...(leftActions && {
         renderLeftActions: () => (
-          <View style={styles.actionsContainer}>{leftActions}</View>
+          <View style={[styles.actionsContainer, !dragging && styles.hidden]}>{leftActions}</View>
         ),
       })}
       {...(rightActions && {
         renderRightActions: () => (
-          <View style={styles.actionsContainer}>{rightActions}</View>
+          <View style={[styles.actionsContainer, !dragging && styles.hidden]}>{rightActions}</View>
         ),
       })}
       overshootRight={false}
@@ -105,6 +110,8 @@ export default function SwipeRowContainer({
       activeOffsetX={[-SWIPE_ACTIVE_OFFSET_X, SWIPE_ACTIVE_OFFSET_X] as [number, number]}
       failOffsetY={[-SWIPE_FAIL_OFFSET_Y, SWIPE_FAIL_OFFSET_Y] as [number, number]}
       containerStyle={styles.swipeableContainer}
+      onSwipeableOpenStartDrag={() => setDragging(true)}
+      onSwipeableCloseStartDrag={() => setDragging(true)}
       onSwipeableOpen={handleSwipeableOpen}
       onSwipeableWillOpen={handleSwipeableWillOpen}
       onSwipeableClose={handleSwipeableClose}
@@ -117,6 +124,9 @@ export default function SwipeRowContainer({
 }
 
 const styles = StyleSheet.create({
+  hidden: {
+    opacity: 0,
+  },
   swipeableContainer: {
     overflow: 'hidden',
     backgroundColor: 'transparent',
@@ -130,7 +140,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'stretch',
     gap: spacing.tiny,
-    zIndex: 1,
+    zIndex: zIndex.content,
     // Background actions remain static, revealed as foreground translates
   },
 });

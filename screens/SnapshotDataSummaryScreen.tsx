@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassPill from '../components/glass/GlassPill';
+import SectionHeader from '../components/SectionHeader';
 import { useSnapshot } from '../context/SnapshotContext';
 import { initLoan, stepLoanMonth } from '../engines/loanEngine';
 import { formatCurrencyFull, formatPercent } from '../ui/formatters';
@@ -14,10 +16,6 @@ import { computeProjectionSummary, computeProjectionSeries, type ProjectionEngin
 import { computeA3Attribution } from '../engines/computeA3Attribution';
 import { serializeDebugState } from '../debug/serializeDebugState';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { spacing } from '../ui/spacing';
-import { layout } from '../ui/layout';
-import { typography } from '../ui/theme/theme';
 import Divider from '../components/Divider';
 
 function formatLiquidity(asset: AssetItem): string {
@@ -31,7 +29,6 @@ function formatSnapshotDate(): string {
 
 export default function SnapshotDataSummaryScreen() {
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { state, isSwitching } = useSnapshot();
   const [showCopiedFeedback, setShowCopiedFeedback] = useState(false);
 
@@ -248,96 +245,63 @@ export default function SnapshotDataSummaryScreen() {
     }
   };
 
-  return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.accent} style={{flex:1}}>
-      <ScreenHeader
-        title="Snapshot Data Summary"
-        rightAccessory={
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {__DEV__ && (
-              <Pressable
-                onPress={handleExportDebugJSON}
-                style={({ pressed }) => [
-                  styles.copyButton,
-                  styles.debugButton,
-                  {
-                    borderRadius: theme.radius.base,
-                    backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.semantic.warningBg,
-                    borderColor: theme.colors.semantic.warning,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Export debug JSON"
-              >
-                <Text style={[styles.copyButtonText, { color: theme.colors.semantic.warningText }]}>Export Debug JSON</Text>
-              </Pressable>
-            )}
-            <Pressable
-              onPress={handleCopyAll}
-              style={({ pressed }) => [
-                styles.copyButton,
-                {
-                  borderRadius: theme.radius.base,
-                  backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                  borderColor: theme.colors.border.default,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Copy all"
-            >
-              <Text style={[styles.copyButtonText, { color: theme.colors.text.tertiary }]}>Copy All</Text>
-            </Pressable>
-          </View>
-        }
-      />
-      {showCopiedFeedback ? (
-        <View style={[styles.feedbackContainer, { backgroundColor: theme.colors.semantic.successBg }]}>
-          <Text style={[styles.feedbackText, { color: theme.colors.semantic.successText }]}>Copied</Text>
-        </View>
-      ) : null}
+  const mono = [theme.typography.body, { color: theme.colors.text.legend }];
 
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+  return (
+    <GlassScreen
+      header={
+        <ScreenHeader
+          title="Snapshot Data Summary"
+          rightAccessory={
+            <View style={[styles.actions, { gap: theme.spacing.sm }]}>
+              {__DEV__ && <GlassPill label="Debug JSON" size="sm" tone="accent" onPress={handleExportDebugJSON} accessibilityLabel="Export debug JSON" />}
+              <GlassPill label={showCopiedFeedback ? 'Copied' : 'Copy all'} size="sm" tone={showCopiedFeedback ? 'positive' : 'neutral'} onPress={handleCopyAll} />
+            </View>
+          }
+        />
+      }
+    >
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
         {/* Section 1: Meta */}
-        <View style={[styles.section, { borderRadius: theme.radius.medium, borderColor: theme.colors.border.default, backgroundColor: theme.colors.bg.subtle }]}>
-          <Text style={[styles.sectionHeader, { color: theme.colors.text.primary }]}>Section 1: Meta</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Current age: {state.projection.currentAge}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Snapshot date: {formatSnapshotDate()}</Text>
-        </View>
+        <GlassCard>
+          <SectionHeader variant="card" title="Section 1: Meta" />
+          <Text style={[mono]}>Current age: {state.projection.currentAge}</Text>
+          <Text style={[mono]}>Snapshot date: {formatSnapshotDate()}</Text>
+        </GlassCard>
 
         {/* Section 2: Assets */}
-        <View style={[styles.section, { borderRadius: theme.radius.medium, borderColor: theme.colors.border.default, backgroundColor: theme.colors.bg.subtle }]}>
-          <Text style={[styles.sectionHeader, { color: theme.colors.text.primary }]}>Section 2: Assets</Text>
+        <GlassCard>
+          <SectionHeader variant="card" title="Section 2: Assets" />
           {state.assets.length === 0 ? (
-            <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>(no assets)</Text>
+            <Text style={[mono]}>(no assets)</Text>
           ) : (
             state.assets.map((asset, index) => {
               const monthlyContribution = assetContributionsMap.get(asset.id) ?? 0;
               const isLast = index === state.assets.length - 1;
               return (
                 <React.Fragment key={asset.id}>
-                  <View style={styles.assetBlock}>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Asset ID: {asset.id}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Name: {asset.name}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Balance: {formatCurrencyFull(asset.balance)}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>
+                  <View style={{ paddingBottom: theme.spacing.base, gap: theme.spacing.hair }}>
+                    <Text style={[mono]}>Asset ID: {asset.id}</Text>
+                    <Text style={[mono]}>Name: {asset.name}</Text>
+                    <Text style={[mono]}>Balance: {formatCurrencyFull(asset.balance)}</Text>
+                    <Text style={[mono]}>
                       Growth rate: {formatPercent(asset.annualGrowthRatePct, { decimals: 2 })} per year
                     </Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Liquidity: {formatLiquidity(asset)}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Monthly contribution: {formatCurrencyFull(monthlyContribution)}</Text>
+                    <Text style={[mono]}>Liquidity: {formatLiquidity(asset)}</Text>
+                    <Text style={[mono]}>Monthly contribution: {formatCurrencyFull(monthlyContribution)}</Text>
                   </View>
-                  {!isLast && <Divider variant="subtle" />}
+                  {!isLast && <Divider />}
                 </React.Fragment>
               );
             })
           )}
-        </View>
+        </GlassCard>
 
         {/* Section 3: Liabilities / Loans */}
-        <View style={[styles.section, { borderRadius: theme.radius.medium, borderColor: theme.colors.border.default, backgroundColor: theme.colors.bg.subtle }]}>
-          <Text style={[styles.sectionHeader, { color: theme.colors.text.primary }]}>Section 3: Liabilities / Loans</Text>
+        <GlassCard>
+          <SectionHeader variant="card" title="Section 3: Liabilities / Loans" />
           {state.liabilities.length === 0 ? (
-            <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>(no liabilities)</Text>
+            <Text style={[mono]}>(no liabilities)</Text>
           ) : (
             state.liabilities.map((liability, index) => {
               const derived = loanDerived.get(liability.id);
@@ -345,25 +309,25 @@ export default function SnapshotDataSummaryScreen() {
               const isLast = index === state.liabilities.length - 1;
               return (
                 <React.Fragment key={liability.id}>
-                  <View style={styles.loanBlock}>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Loan ID: {liability.id}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Name: {liability.name}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Outstanding balance: {formatCurrencyFull(liability.balance)}</Text>
-                    <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>
+                  <View style={{ paddingBottom: theme.spacing.base, gap: theme.spacing.hair }}>
+                    <Text style={[mono]}>Loan ID: {liability.id}</Text>
+                    <Text style={[mono]}>Name: {liability.name}</Text>
+                    <Text style={[mono]}>Outstanding balance: {formatCurrencyFull(liability.balance)}</Text>
+                    <Text style={[mono]}>
                       Interest rate: {formatPercent(liability.annualInterestRatePct, { decimals: 2 })} per year
                     </Text>
                     {isLoan && typeof liability.remainingTermYears === 'number' ? (
                       <>
-                        <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Remaining term: {liability.remainingTermYears} years</Text>
-                        <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Loan start date: null</Text>
+                        <Text style={[mono]}>Remaining term: {liability.remainingTermYears} years</Text>
+                        <Text style={[mono]}>Loan start date: null</Text>
                         {derived ? (
                           <>
-                            <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Derived (monthly):</Text>
-                            <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>- Monthly payment: {formatCurrencyFull(derived.monthlyPayment)}</Text>
-                            <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>
+                            <Text style={[mono]}>Derived (monthly):</Text>
+                            <Text style={[mono]}>- Monthly payment: {formatCurrencyFull(derived.monthlyPayment)}</Text>
+                            <Text style={[mono]}>
                               - Monthly interest (initial): {formatCurrencyFull(derived.monthlyInterest)}
                             </Text>
-                            <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>
+                            <Text style={[mono]}>
                               - Monthly principal (initial): {formatCurrencyFull(derived.monthlyPrincipal)}
                             </Text>
                           </>
@@ -371,98 +335,32 @@ export default function SnapshotDataSummaryScreen() {
                       </>
                     ) : null}
                   </View>
-                  {!isLast && <Divider variant="subtle" />}
+                  {!isLast && <Divider />}
                 </React.Fragment>
               );
             })
           )}
-        </View>
+        </GlassCard>
 
         {/* Section 4: Snapshot Cash Flow (Monthly Inputs) */}
-        <View style={[styles.section, { borderRadius: theme.radius.medium, borderColor: theme.colors.border.default, backgroundColor: theme.colors.bg.subtle }]}>
-          <Text style={[styles.sectionHeader, { color: theme.colors.text.primary }]}>Section 4: Snapshot Cash Flow (Monthly Inputs)</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Gross income: {formatCurrencyFull(totals.grossIncome)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Pension deduction: {formatCurrencyFull(totals.pension)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Other deductions: {formatCurrencyFull(totals.deductions)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Net income: {formatCurrencyFull(totals.netIncome)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Expenses: {formatCurrencyFull(totals.expenses)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Available cash: {formatCurrencyFull(totals.availableCash)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Asset contributions: {formatCurrencyFull(totals.assetContributions)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Debt repayment: {formatCurrencyFull(totals.liabilityReduction)}</Text>
-          <Text style={[styles.monoText, { color: theme.colors.text.tertiary }]}>Monthly surplus: {formatCurrencyFull(totals.monthlySurplus)}</Text>
-        </View>
-      </ScrollView>
-      </SketchBackground>
-    </SafeAreaView>
+        <GlassCard>
+          <SectionHeader variant="card" title="Section 4: Snapshot Cash Flow (Monthly Inputs)" />
+          <Text style={[mono]}>Gross income: {formatCurrencyFull(totals.grossIncome)}</Text>
+          <Text style={[mono]}>Pension deduction: {formatCurrencyFull(totals.pension)}</Text>
+          <Text style={[mono]}>Other deductions: {formatCurrencyFull(totals.deductions)}</Text>
+          <Text style={[mono]}>Net income: {formatCurrencyFull(totals.netIncome)}</Text>
+          <Text style={[mono]}>Expenses: {formatCurrencyFull(totals.expenses)}</Text>
+          <Text style={[mono]}>Available cash: {formatCurrencyFull(totals.availableCash)}</Text>
+          <Text style={[mono]}>Asset contributions: {formatCurrencyFull(totals.assetContributions)}</Text>
+          <Text style={[mono]}>Debt repayment: {formatCurrencyFull(totals.liabilityReduction)}</Text>
+          <Text style={[mono]}>Monthly surplus: {formatCurrencyFull(totals.monthlySurplus)}</Text>
+        </GlassCard>
+      </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    // backgroundColor moved to inline style with theme.colors.bg.card
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: spacing.base,
-    paddingBottom: spacing.huge,
-  },
-  section: {
-    marginBottom: layout.sectionGap,
-    borderWidth: 1,
-    // borderColor moved to inline style with theme.colors.border.default
-    // borderRadius applied inline with theme.radius.medium
-    padding: spacing.base,
-    // backgroundColor moved to inline style with theme.colors.bg.subtle
-  },
-  sectionHeader: {
-    ...typography.valueSmall,
-    // color moved to inline style with theme.colors.text.primary
-    marginBottom: layout.inputPadding,
-  },
-  monoText: {
-    ...typography.body,
-    fontFamily: 'monospace',
-    // color moved to inline style with theme.colors.text.tertiary
-    marginBottom: layout.componentGapTiny,
-  },
-  assetBlock: {
-    marginBottom: spacing.base,
-    paddingBottom: spacing.base,
-  },
-  loanBlock: {
-    marginBottom: spacing.base,
-    paddingBottom: spacing.base,
-  },
-  copyButton: {
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.xs,
-    // borderRadius applied inline with theme.radius.base
-    // backgroundColor moved to inline style with theme.colors.bg.subtle
-    borderWidth: 1,
-    // borderColor moved to inline style with theme.colors.border.default
-  },
-  copyButtonText: {
-    ...typography.valueSmall,
-    // color moved to inline style with theme.colors.text.tertiary
-  },
-  feedbackContainer: {
-    // backgroundColor moved to inline style with theme.colors.semantic.successBg
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    alignItems: 'center',
-  },
-  feedbackText: {
-    // color moved to inline style with theme.colors.semantic.successText
-    ...typography.valueSmall,
-  },
-  debugButton: {
-    // backgroundColor moved to inline style with theme.colors.semantic.warningBg
-    // borderColor moved to inline style with theme.colors.semantic.warning
-  },
-  debugButtonText: {
-    // color moved to inline style with theme.colors.semantic.warningText
-  },
+  stack: { flexDirection: 'column' },
+  actions: { flexDirection: 'row' },
 });

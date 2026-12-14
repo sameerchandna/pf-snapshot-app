@@ -12,18 +12,18 @@
  */
 
 import React, { useState } from 'react';
+import { useTheme } from '../../ui/theme/useTheme';
 import { View } from 'react-native';
 import SemanticRow from './SemanticRow';
 import RowVisual from './RowVisual';
 import SwipeAction from '../SwipeAction';
 import ItemActiveCheckbox from '../ItemActiveCheckbox';
-import { useScreenPalette } from '../../ui/theme/palettes';
 
 type CollectionRowWithActionsProps = {
   name: string;
   amountText: string;
   subtitle?: string | null;
-  subtitleVariant?: 'valueSmall' | 'caption';
+  subtitleVariant?: 'rowValue' | 'caption';
 
   locked: boolean;
   isActive?: boolean;              // optional: if provided AND onToggleActive provided, show checkbox
@@ -69,7 +69,7 @@ export default function CollectionRowWithActions({
   onSwipeableOpen,
   onSwipeableClose,
 }: CollectionRowWithActionsProps) {
-  const palette = useScreenPalette();
+  const { theme } = useTheme();
   // Track swipe state for visual feedback
   const [isSwiping, setIsSwiping] = useState(false);
 
@@ -148,7 +148,7 @@ export default function CollectionRowWithActions({
         dimmed={dimRow}
         swipeActive={isSwiping}
         isLastInGroup={isLastInGroup}
-        highlightColor={isCurrentlyEditing ? palette.accent : undefined}
+        highlightColor={isCurrentlyEditing ? theme.colors.accent.strong : undefined}
       />
     </SemanticRow>
   );

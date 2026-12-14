@@ -1,30 +1,26 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Swipeable } from 'react-native-gesture-handler';
+import type { Swipeable } from 'react-native-gesture-handler';
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
-import SketchCard from '../components/SketchCard';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import { useTabBarClearance } from '../components/glass/useTabBarClearance';
 import SectionHeader from '../components/SectionHeader';
-import Divider from '../components/Divider';
 import Icon from '../components/Icon';
 import SwipeAction from '../components/SwipeAction';
-import Row from '../components/PressableRow';
-import { layout } from '../ui/layout';
-import { spacing } from '../ui/spacing';
+import ListRow from '../components/ListRow';
+import SwipeRowContainer from '../components/rows/SwipeRowContainer';
+import ConfirmSheet from '../components/ConfirmSheet';
+import NameSheet from '../components/NameSheet';
 import { useSnapshot } from '../context/SnapshotContext';
 import { useTheme } from '../ui/theme/useTheme';
-import { useScreenPalette } from '../ui/theme/palettes';
-import { radius } from '../ui/theme/theme';
 import type { ProfileId, ProfileState, ProfilesState } from '../types';
-
-const ROW_HEIGHT = 44;
 
 export default function ProfilesManagementScreen() {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
-  const palette = useScreenPalette();
   const { 
     profilesState,
     switchProfile: switchProfileFromContext, 
@@ -203,7 +199,7 @@ export default function ProfilesManagementScreen() {
       const handleDeletePress = () => handleDeleteRequest(profileId);
 
       return (
-        <View style={styles.swipeActionsContainer}>
+        <>
           <SwipeAction
             variant="rename"
             onPress={handleRenamePress}
@@ -219,482 +215,113 @@ export default function ProfilesManagementScreen() {
             onPress={handleDeletePress}
             accessibilityLabel="Delete"
           />
-        </View>
+        </>
       );
     },
     [handleRenameRequest, handleResetRequest, handleDeleteRequest]
   );
 
+  const clearance = useTabBarClearance();
+
   if (!profilesState) {
     return (
-      <SafeAreaView edges={['top']} style={styles.container}>
-        <SketchBackground color={palette.accent} style={{flex:1}}>
-        <ScreenHeader title="Profiles" />
-        <View style={styles.loadingContainer}>
-          <Text style={[styles.loadingText, theme.typography.bodyLarge, { color: theme.colors.text.muted }]}>Loading...</Text>
-        </View>
-        </SketchBackground>
-      </SafeAreaView>
+      <GlassScreen header={<ScreenHeader title="Profiles" />}>
+        <Text style={[theme.typography.body, { color: theme.colors.text.muted }]}>Loading...</Text>
+      </GlassScreen>
     );
   }
 
   const activeProfileId = profilesState.activeProfileId;
 
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={palette.bg} style={{flex:1}}>
-      <ScreenHeader title="Profiles" />
+    <GlassScreen scroll={false} header={<ScreenHeader title="Profiles" />}>
       <ScrollView
-        style={styles.scrollView} 
-        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: clearance }}
         scrollEnabled={openSwipeableId === null}
         onScrollBeginDrag={() => {
           closeAllSwipeables();
           setOpenSwipeableId(null);
         }}
       >
-        <View style={styles.section}>
-          <SectionHeader title="Profiles" />
-          <View style={{ marginTop: layout.sectionTitleBottom, marginBottom: layout.componentGap }}>
-            <Divider />
+        <SectionHeader title="Profiles" />
+        <GlassCard padding="none">
+          <View style={{ paddingHorizontal: theme.layout.cardPadding }}>
+            {sortedProfiles.length === 0 ? <ListRow title="No profiles" /> : null}
+            {sortedProfiles.map(({ id, profile }) => {
+              const isActive = activeProfileId === id;
+              return (
+                <SwipeRowContainer
+                  key={id}
+                  swipeableRef={(ref: Swipeable | null) => {
+                    if (ref) swipeableRefs.current.set(id, ref);
+                    else swipeableRefs.current.delete(id);
+                  }}
+                  rightActions={renderSwipeActions(id)}
+                  onSwipeableWillOpen={() => {
+                    closeAllSwipeables(id);
+                    setOpenSwipeableId(id);
+                  }}
+                  onSwipeableOpen={() => setOpenSwipeableId(id)}
+                  onSwipeableClose={() => {
+                    if (openSwipeableId === id) setOpenSwipeableId(null);
+                  }}
+                >
+                  <ListRow
+                    title={profile.meta.name}
+                    onPress={() => handleActivateProfile(id)}
+                    leading={
+                      <Icon
+                        name={isActive ? 'radio-button-on' : 'radio-button-off'}
+                        size="large"
+                        color={isActive ? theme.colors.accent.strong : theme.colors.text.muted}
+                      />
+                    }
+                  />
+                </SwipeRowContainer>
+              );
+            })}
+            <ListRow title="+ Add new profile" divider={false} onPress={handleCreateRequest} />
           </View>
-          {sortedProfiles.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, theme.typography.bodyLarge]}>No profiles</Text>
-            </View>
-          ) : (
-            <View style={styles.list}>
-              {sortedProfiles.map(({ id, profile }) => {
-                const isActive = activeProfileId === id;
-                return (
-                  <View key={id}>
-                    <Swipeable
-                      ref={(ref) => {
-                        if (ref) {
-                          swipeableRefs.current.set(id, ref);
-                        } else {
-                          swipeableRefs.current.delete(id);
-                        }
-                      }}
-                      renderRightActions={() => renderSwipeActions(id)}
-                      overshootRight={false}
-                      friction={2}
-                      rightThreshold={30}
-                      overshootFriction={8}
-                      activeOffsetX={[-10, 10]}
-                      failOffsetY={[-5, 5]}
-                      containerStyle={[styles.swipeableContainer, { backgroundColor: theme.colors.bg.card }]}
-                      onSwipeableWillOpen={() => {
-                        closeAllSwipeables(id);
-                        setOpenSwipeableId(id);
-                      }}
-                      onSwipeableOpen={() => {
-                        setOpenSwipeableId(id);
-                      }}
-                      onSwipeableClose={() => {
-                        if (openSwipeableId === id) {
-                          setOpenSwipeableId(null);
-                        }
-                      }}
-                    >
-                      <Row
-                        onPress={() => handleActivateProfile(id)}
-                        leading={
-                          <View style={styles.dotContainer}>
-                            <Pressable
-                              onPress={() => handleActivateProfile(id)}
-                              hitSlop={10}
-                              style={styles.dotPressable}
-                              accessibilityRole="radio"
-                              accessibilityState={{ selected: isActive }}
-                            >
-                              <View style={[
-                                styles.dot,
-                                isActive
-                                  ? { backgroundColor: theme.colors.brand.primary, borderColor: theme.colors.brand.primary }
-                                  : { backgroundColor: 'transparent', borderColor: theme.colors.border.default }
-                              ]} />
-                            </Pressable>
-                          </View>
-                        }
-                        showBottomDivider={true}
-                      >
-                        <Text style={[
-                          styles.rowTitle,
-                          theme.typography.value,
-                          { color: isActive ? theme.colors.brand.primary : theme.colors.text.primary }
-                        ]}>
-                          {profile.meta.name}
-                        </Text>
-                      </Row>
-                    </Swipeable>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          {/* Create Profile Row */}
-          <Divider variant="subtle" />
-          <Pressable
-            onPress={handleCreateRequest}
-            style={({ pressed }) => [
-              styles.createRow,
-              {
-                backgroundColor: pressed ? theme.colors.bg.subtle : 'transparent',
-              }
-            ]}
-          >
-            <Text style={[styles.createRowText, theme.typography.value, { color: theme.colors.brand.primary }]}>+ Add new profile</Text>
-          </Pressable>
-        </View>
+        </GlassCard>
       </ScrollView>
 
-      {/* Rename modal */}
-      {pendingRenameId ? (
-        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelRename}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Rename profile</Text>
-              <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
-                borderRadius={radius.medium}
-                style={styles.modalInputWrapper}
-              >
-                <TextInput
-                  style={[styles.modalInputInner, theme.typography.input, { color: theme.colors.text.primary }]}
-                  value={pendingRenameName}
-                  onChangeText={setPendingRenameName}
-                  placeholder="Profile name"
-                  autoFocus={true}
-                  maxLength={50}
-                />
-              </SketchCard>
-              <View style={styles.modalActions}>
-                <Pressable
-                  onPress={cancelRename}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                      borderColor: theme.colors.border.default,
-                    }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmRename}
-                  disabled={!pendingRenameName.trim()}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    {
-                      backgroundColor: pressed || !pendingRenameName.trim() ? theme.colors.bg.subtle : theme.colors.brand.primary,
-                    }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Save"
-                >
-                  <Text style={[styles.modalButtonConfirmText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Save</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-
-      {/* Reset confirmation modal */}
-      {pendingResetId ? (
-        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelReset}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Reset profile?</Text>
-              <Text style={[styles.modalMessage, theme.typography.bodyLarge, { color: theme.colors.text.secondary }]}>This will clear all snapshot data, scenarios, and settings. Profile name will be kept.</Text>
-              <View style={styles.modalActions}>
-                <Pressable
-                  onPress={cancelReset}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                      borderColor: theme.colors.border.default,
-                    }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmReset}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    { backgroundColor: pressed ? theme.colors.semantic.warningBg : theme.colors.semantic.warning }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Reset"
-                >
-                  <Text style={[styles.modalButtonResetText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Reset</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-
-      {/* Delete confirmation modal */}
-      {pendingDeleteId ? (
-        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelDelete}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>Delete profile?</Text>
-              <Text style={[styles.modalMessage, theme.typography.bodyLarge, { color: theme.colors.text.secondary }]}>All data will be permanently deleted. This cannot be undone.</Text>
-              <View style={styles.modalActions}>
-                <Pressable
-                  onPress={cancelDelete}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                      borderColor: theme.colors.border.default,
-                    }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmDelete}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    { backgroundColor: pressed ? theme.colors.semantic.errorBg : theme.colors.semantic.error }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Delete"
-                >
-                  <Text style={[styles.modalButtonDeleteText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Delete</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-
-      {/* Create profile modal */}
-      {pendingCreate ? (
-        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelCreate}>
-          <View style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim50 }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.colors.bg.card }]}>
-              <Text style={[styles.modalTitle, theme.typography.valueLarge, { color: theme.colors.text.primary }]}>New profile</Text>
-              <SketchCard
-                borderColor={palette.accent}
-                fillColor={theme.colors.bg.card}
-                borderRadius={radius.medium}
-                style={styles.modalInputWrapper}
-              >
-                <TextInput
-                  style={[styles.modalInputInner, theme.typography.input, { color: theme.colors.text.primary }]}
-                  value={pendingCreateName}
-                  onChangeText={setPendingCreateName}
-                  placeholder="Profile name"
-                  autoFocus={true}
-                  maxLength={50}
-                />
-              </SketchCard>
-              <View style={styles.modalActions}>
-                <Pressable
-                  onPress={cancelCreate}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    {
-                      backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.subtle,
-                      borderColor: theme.colors.border.default,
-                    }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                >
-                  <Text style={[styles.modalButtonCancelText, theme.typography.button, { color: theme.colors.text.tertiary }]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmCreate}
-                  disabled={!pendingCreateName.trim()}
-                  style={({ pressed }) => [
-                    styles.modalButton,
-                    {
-                      backgroundColor: pressed || !pendingCreateName.trim() ? theme.colors.bg.subtle : theme.colors.brand.primary,
-                    }
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Create"
-                >
-                  <Text style={[styles.modalButtonConfirmText, theme.typography.button, { color: theme.colors.brand.onPrimary }]}>Create</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-      </SketchBackground>
-    </SafeAreaView>
+      <NameSheet
+        visible={!!pendingRenameId}
+        title="Rename profile"
+        value={pendingRenameName}
+        onChangeText={setPendingRenameName}
+        placeholder="Profile name"
+        maxLength={50}
+        onConfirm={confirmRename}
+        onCancel={cancelRename}
+      />
+      <ConfirmSheet
+        visible={!!pendingResetId}
+        title="Reset profile?"
+        message="This will clear all snapshot data, scenarios, and settings. Profile name will be kept."
+        confirmLabel="Reset"
+        onConfirm={confirmReset}
+        onCancel={cancelReset}
+      />
+      <ConfirmSheet
+        visible={!!pendingDeleteId}
+        title="Delete profile?"
+        message="All data will be permanently deleted. This cannot be undone."
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
+      />
+      <NameSheet
+        visible={pendingCreate}
+        title="New profile"
+        value={pendingCreateName}
+        onChangeText={setPendingCreateName}
+        placeholder="Profile name"
+        confirmLabel="Create"
+        maxLength={50}
+        onConfirm={confirmCreate}
+        onCancel={cancelCreate}
+      />
+    </GlassScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    // Typography moved to inline style with theme token
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: layout.screenPaddingBottom,
-  },
-  section: {
-    marginTop: layout.sectionGap,
-    paddingHorizontal: layout.screenPadding,
-  },
-  hr: {
-    // Divider component handles visual styling
-  },
-  list: {
-    gap: spacing.zero,
-  },
-  dotContainer: {
-    width: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: layout.componentGap,
-  },
-  dotPressable: {
-    padding: spacing.sm,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.small,
-    borderWidth: 1.5,
-  },
-  rowTitle: {
-    // Typography moved to inline style with theme token
-  },
-  emptyState: {
-    paddingVertical: layout.sectionGap,
-    alignItems: 'center',
-  },
-  emptyText: {
-    // Typography moved to inline style with theme token
-    fontStyle: 'italic',
-  },
-  createRow: {
-    paddingVertical: layout.rowPaddingVertical,
-    paddingHorizontal: layout.rowPaddingHorizontal,
-    marginTop: layout.componentGap,
-  },
-  createRowText: {
-    // Typography moved to inline style with theme token
-  },
-  swipeableContainer: {
-    height: ROW_HEIGHT,
-    overflow: 'hidden',
-  },
-  swipeActionsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    height: ROW_HEIGHT,
-    paddingLeft: layout.micro,
-    paddingRight: layout.micro,
-    paddingVertical: spacing.tiny,
-    backgroundColor: 'transparent',
-    gap: spacing.tiny,
-  },
-  swipeActionRename: {
-    width: 35,
-    height: ROW_HEIGHT - 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: radius.medium,
-  },
-  swipeActionReset: {
-    width: 35,
-    height: ROW_HEIGHT - 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: radius.medium,
-    marginLeft: spacing.xs,
-  },
-  swipeActionDelete: {
-    width: 35,
-    height: ROW_HEIGHT - 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: radius.medium,
-    marginLeft: spacing.xs,
-  },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.section,
-  },
-  modalContent: {
-    borderRadius: radius.large,
-    padding: spacing.section,
-    width: '100%',
-    maxWidth: 320,
-  },
-  modalTitle: {
-    // Typography moved to inline style with theme token (18px/700 → 18px/600 via theme.typography.valueLarge)
-    marginBottom: spacing.sm,
-  },
-  modalMessage: {
-    // Typography moved to inline style with theme token
-    marginBottom: layout.sectionGap,
-  },
-  modalInputWrapper: {
-    marginBottom: layout.sectionGap,
-  },
-  modalInputInner: {
-    padding: spacing.base,
-    alignSelf: 'stretch',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.base,
-  },
-  modalButton: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.section,
-    borderRadius: radius.medium,
-    minWidth: 80,
-    alignItems: 'center',
-  },
-  modalButtonCancelText: {
-    // Typography moved to inline style with theme token
-  },
-  modalButtonConfirmText: {
-    // Typography moved to inline style with theme token
-  },
-  modalButtonResetText: {
-    // Typography moved to inline style with theme token
-  },
-  modalButtonDeleteText: {
-    // Typography moved to inline style with theme token
-  },
-});
