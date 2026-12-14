@@ -249,6 +249,7 @@ const styles = StyleSheet.create({
   },
   activeEntryNameSplit: {
     flex: 1,
+    minWidth: size.field.narrow,
     justifyContent: 'center',
   },
   activeEntrySecondarySplit: {
@@ -256,6 +257,7 @@ const styles = StyleSheet.create({
   },
   activeEntryAmountSplit: {
     flex: 0.45,
+    minWidth: size.field.amount,
   },
   // Row 2: assumptions
   assumptionsRow: {

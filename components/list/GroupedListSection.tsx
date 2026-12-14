@@ -12,7 +12,7 @@ interface GroupedListSectionProps {
  * 
  * Features:
  * - rounded card corners (theme radius)
- * - backgroundColor: bg.card (white group surface)
+ * - no fill of its own: the parent GlassCard is the surface
  * - overflow: 'hidden' (clips content to rounded corners)
  * - NO internal padding (rows handle their own padding)
  * 
@@ -26,7 +26,6 @@ export default function GroupedListSection({ children, style }: GroupedListSecti
       style={[
         styles.container,
         {
-          backgroundColor: theme.colors.surface.solid,
           borderRadius: theme.radius.large,
         },
         style,
