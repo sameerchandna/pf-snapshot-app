@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Dimensions, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Icon from '../components/Icon';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { VictoryArea, VictoryAxis, VictoryChart, VictoryLabel, VictoryLine, VictoryScatter, VictoryStack } from 'victory-native';
 
 import ScreenHeader from '../components/ScreenHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import GlassSheet from '../components/glass/GlassSheet';
+import GlassLineChart, { type ChartMarker, type ChartSeries } from '../components/charts/GlassLineChart';
 import SectionHeader from '../components/SectionHeader';
-import SectionCard from '../components/SectionCard';
-import Icon from '../components/Icon';
-import IconButton from '../components/IconButton';
+import ListRow from '../components/ListRow';
+import StatTile from '../components/StatTile';
+import { Legend } from '../components/ProportionBar';
 import ControlBar from '../components/ControlBar';
 import { useTheme } from '../ui/theme/useTheme';
 import { useSnapshot } from '../context/SnapshotContext';
@@ -18,9 +20,8 @@ import { applyScenarioToProjectionInputs } from '../projection/applyScenarioToIn
 import { computeSingleAssetTimeSeries, computeSingleLiabilityTimeSeries } from '../engines/projectionEngine';
 import { getActiveScenario, getScenarios, getActiveScenarioId } from '../scenarioState';
 import { ATTRIBUTION_TOLERANCE } from '../constants';
-import { formatCurrencyFull, formatCurrencyCompact, formatPercent } from '../ui/formatters';
-import type { Theme } from '../ui/theme/theme';
-import { radius, typography, spacing, layout } from '../ui/theme/theme';
+import { formatCurrencyCompact, formatPercent } from '../ui/formatters';
+import { niceTicks } from '../ui/charts/geometry';
 import { generateSavingsInsights, generateMortgageInsights, type BalanceInsight } from '../engines/balanceInsights';
 import SavingsEducationOverlay from '../components/SavingsEducationOverlay';
 import MortgageEducationOverlay from '../components/MortgageEducationOverlay';
@@ -44,22 +45,6 @@ type ActiveHighlight = {
   ageStart: number;
   ageEnd: number;
 } | null;
-
-// Chart color palette helper (matches ProjectionResultsScreen pattern)
-function getChartPalette(theme: Theme) {
-  return {
-    contributions: theme.colors.accent.strong,
-    growth: theme.colors.accent.strong,
-    // Mortgage/liability colors (distinct from savings)
-    balance: theme.colors.text.muted,
-    principal: theme.colors.text.legend,
-    interest: theme.colors.warning.text,
-    markerLine: theme.colors.accent.strong,
-    axis: theme.colors.border.default,
-    grid: theme.colors.border.hairline,
-    tickLabels: theme.colors.text.secondary,
-  };
-}
 
 export default function BalanceDeepDiveScreen() {
   const { theme } = useTheme();
@@ -357,8 +342,6 @@ export default function BalanceDeepDiveScreen() {
       return formatPercent((value / total) * 100);
     };
     
-    const palette = getChartPalette(theme);
-    
     return {
       headline: totalBalance,
       rows: [
@@ -372,13 +355,13 @@ export default function BalanceDeepDiveScreen() {
           label: 'Additional contributions',
           value: contributions,
           percent: calculatePercent(contributions, totalBalance),
-          color: palette.contributions,
+          color: theme.colors.segments[0],
         },
         {
           label: 'Growth',
           value: growth,
           percent: calculatePercent(growth, totalBalance),
-          color: palette.growth,
+          color: theme.colors.segments[1],
         },
       ],
     };
@@ -456,8 +439,6 @@ export default function BalanceDeepDiveScreen() {
       return formatPercent((value / total) * 100);
     };
     
-    const palette = getChartPalette(theme);
-    
     return {
       headline: remainingBalance,
       rows: [
@@ -471,13 +452,13 @@ export default function BalanceDeepDiveScreen() {
           label: 'Principal repaid',
           value: principalPaid,
           percent: calculatePercent(principalPaid, originalBalance),
-          color: palette.principal,
+          color: theme.colors.segments[0],
         },
         {
           label: 'Interest paid',
           value: interestPaid,
           percent: calculatePercent(interestPaid, originalBalance),
-          color: palette.interest,
+          color: theme.colors.segments[1],
         },
       ],
     };
@@ -619,106 +600,15 @@ export default function BalanceDeepDiveScreen() {
     };
   }, [liabilityTimeSeries, liabilityReconciliationValid, payoffMoment]);
 
-  const windowWidth = Dimensions.get('window').width;
-  const chartWidth = Math.max(320, windowWidth - 24);
-  const chartHeight = 240;
-  const chartPadding = { left: 50, top: 20, right: 20, bottom: 40 };
-  const chartPalette = getChartPalette(theme);
-
-  // Phase 5.9: Helper to compute opacity for chart series based on activeHighlight
-  const getSeriesOpacity = useCallback((series: HighlightSeries, baseOpacity: number): number => {
-    if (!activeHighlight) return baseOpacity;
-    // Emphasize matching series (full opacity), de-emphasize others (reduced opacity)
-    return activeHighlight.series === series ? baseOpacity : baseOpacity * 0.3;
+  // Insight ↔ chart linking: de-emphasise every series except the highlighted one.
+  const emphasisFor = useCallback(
+    (series: HighlightSeries): ChartSeries['emphasis'] => (activeHighlight && activeHighlight.series !== series ? 'dim' : 'normal'),
+    [activeHighlight],
+  );
+  const handleScrubAge = useCallback((age: number) => {
+    if (activeHighlight) setActiveHighlight(null);
+    setSelectedAge(Math.round(age));
   }, [activeHighlight]);
-
-  // Phase 5.9: Helper to compute stroke width for lines based on activeHighlight
-  const getSeriesStrokeWidth = useCallback((series: HighlightSeries, baseStrokeWidth: number): number => {
-    if (!activeHighlight) return baseStrokeWidth;
-    // Emphasize matching series (thicker stroke), de-emphasize others (thinner stroke)
-    return activeHighlight.series === series ? baseStrokeWidth * 1.5 : baseStrokeWidth * 0.5;
-  }, [activeHighlight]);
-
-  // Touch-to-age mapping helper (reused from ProjectionResultsScreen)
-  const mapTouchXToAge = useCallback((
-    touchX: number,
-    chartWidth: number,
-    chartPadding: { left: number; right: number },
-    currentAge: number,
-    endAge: number
-  ): number | null => {
-    const plottableWidth = chartWidth - chartPadding.left - chartPadding.right;
-    
-    // Guard against invalid plottable width
-    if (plottableWidth <= 0) return null;
-    
-    // Subtract left padding to get position relative to plottable area
-    const touchXRelative = touchX - chartPadding.left;
-    
-    // Clamp to plottable area
-    const clampedX = Math.max(0, Math.min(plottableWidth, touchXRelative));
-    
-    // Map to age using linear interpolation
-    const age = currentAge + (clampedX / plottableWidth) * (endAge - currentAge);
-    
-    // Snap to nearest integer year
-    const snappedAge = Math.round(age);
-    
-    // Clamp to valid age range
-    const finalAge = Math.max(currentAge, Math.min(endAge, snappedAge));
-    
-    return finalAge;
-  }, []);
-
-  // PanResponder for chart gesture interaction (reused from ProjectionResultsScreen)
-  const chartPanResponder = useMemo(() => {
-    const currentAge = state.projection.currentAge ?? 30;
-    const endAge = state.projection.endAge ?? 100;
-
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: (evt, gestureState) => {
-        // Allow termination if gesture is predominantly vertical (let ScrollView handle it)
-        // Use 1.2x bias to prevent accidental scroll takeover during horizontal drags
-        return Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2;
-      },
-      onPanResponderGrant: (evt, gestureState) => {
-        // Ignore predominantly vertical gestures (let ScrollView handle them)
-        if (Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2) return;
-
-        // Phase 5.9: Clear highlight on chart interaction
-        if (activeHighlight) {
-          setActiveHighlight(null);
-        }
-
-        const touchX = evt.nativeEvent.locationX;
-        const mappedAge = mapTouchXToAge(touchX, chartWidth, chartPadding, currentAge, endAge);
-        
-        // Only update if age changed to avoid unnecessary re-renders
-        if (mappedAge !== null && mappedAge !== selectedAge) {
-          setSelectedAge(mappedAge);
-        }
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        // Ignore predominantly vertical gestures (let ScrollView handle them)
-        if (Math.abs(gestureState.dy) > Math.abs(gestureState.dx) * 1.2) return;
-
-        // Phase 5.9: Clear highlight on chart interaction
-        if (activeHighlight) {
-          setActiveHighlight(null);
-        }
-
-        const touchX = evt.nativeEvent.locationX;
-        const mappedAge = mapTouchXToAge(touchX, chartWidth, chartPadding, currentAge, endAge);
-        
-        // Only update if age changed to avoid unnecessary re-renders
-        if (mappedAge !== null && mappedAge !== selectedAge) {
-          setSelectedAge(mappedAge);
-        }
-      },
-    });
-  }, [chartWidth, chartPadding, state.projection.currentAge, state.projection.endAge, selectedAge, mapTouchXToAge, setSelectedAge, activeHighlight]);
 
   // Get current age from projection settings
   const currentAge = useMemo(() => {
@@ -773,729 +663,184 @@ export default function BalanceDeepDiveScreen() {
     }
   };
 
+  const savingsSeries: ChartSeries[] = chartData
+    ? [
+        { id: 'contributions', kind: 'area', stackGroup: 'balance', points: chartData.contributionsData, emphasis: emphasisFor('contributions') },
+        { id: 'growth', kind: 'area', stackGroup: 'balance', points: chartData.growthData, emphasis: emphasisFor('growth') },
+      ]
+    : [];
+  const mortgageSeries: ChartSeries[] = mortgageChartData
+    ? [
+        { id: 'principal', kind: 'area', stackGroup: 'paid', points: mortgageChartData.principalData, emphasis: emphasisFor('principal') },
+        { id: 'interest', kind: 'area', stackGroup: 'paid', points: mortgageChartData.interestData, emphasis: emphasisFor('interest') },
+        { id: 'balance', kind: 'primary', area: false, points: mortgageChartData.balanceData, emphasis: emphasisFor('balance') },
+      ]
+    : [];
+  const payoffMarkers: ChartMarker[] = payoffMoment ? [{ x: payoffMoment.age, kind: 'accent' }] : [];
+  const ageTicks = (lo: number, hi: number) => niceTicks(lo, hi, 5);
+  const ages = Array.from(
+    { length: (state.projection.endAge ?? 100) - (state.projection.currentAge ?? 30) + 1 },
+    (_, i) => (state.projection.currentAge ?? 30) + i,
+  );
+
+  const chartCard = (
+    title: string,
+    valid: boolean,
+    data: { yMin: number; yMax: number } | null,
+    series: ChartSeries[],
+    markers: ChartMarker[],
+  ) => (
+    <GlassCard>
+      <SectionHeader variant="card" title={title} right={`Age ${selectedAge}`} />
+      {!valid ? (
+        <Text style={[theme.typography.cardLabel, { color: theme.colors.negative.text }]}>
+          Data reconciliation failed. Please refresh or contact support.
+        </Text>
+      ) : data ? (
+        <GlassLineChart
+          series={series}
+          height={theme.size.chartHeight.deepDive}
+          padding="deepDive"
+          yDomain={[data.yMin, data.yMax]}
+          xTicks={ageTicks(currentAge, state.projection.endAge ?? 100)}
+          formatY={formatCurrencyCompact}
+          markers={markers}
+          selectedX={selectedAge}
+          onSelectX={handleScrubAge}
+          accessibilityLabel={title}
+        />
+      ) : (
+        <Text style={[theme.typography.body, { color: theme.colors.text.disabled }]}>No projection data available</Text>
+      )}
+    </GlassCard>
+  );
+
+  const insightsBlock = (insights: BalanceInsight[]) =>
+    insights.length > 0 ? (
+      <>
+        <Divider />
+        <View style={[styles.insights, { gap: theme.spacing.xs, paddingTop: theme.spacing.sm }]}>
+          {insights.map((insight, idx) => (
+            <Pressable key={insight.id} onPress={() => handleInsightPress(insight)} accessibilityRole="button">
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  { color: activeHighlight?.insightId === insight.id ? theme.colors.accent.strong : theme.colors.text.secondary },
+                ]}
+              >
+                {insight.sentence}
+                {idx < insights.length - 1 && ' · '}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </>
+    ) : null;
+
+  const withPercent = (value: number, percent: string) =>
+    percent && percent !== '—' ? `${formatCurrencyCompact(value)} (${percent})` : formatCurrencyCompact(value);
+
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
-      <ScreenHeader title="Balance Deep Dive" />
-      
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        {/* Toolbar */}
+    <GlassScreen header={<ScreenHeader title="Balance Deep Dive" />}>
+      <View style={[styles.stack, { gap: theme.layout.cardGap }]}>
         <ControlBar
-          col1={{
-            type: 'itemButton',
-            title: itemName,
-            subtitle: itemMetadata ?? undefined,
-            onPress: () => setItemPickerOpen(true),
-          }}
-          col2={{
-            type: 'pill',
-            title: `Age ${selectedAge}`,
-            onPress: () => setAgeSelectorOpen(true),
-            emphasis: true,
-          }}
+          col1={{ type: 'itemButton', title: itemName, subtitle: itemMetadata ?? undefined, onPress: () => setItemPickerOpen(true) }}
+          col2={{ type: 'pill', title: `Age ${selectedAge}`, onPress: () => setAgeSelectorOpen(true), emphasis: true }}
           col3Items={[
             ...(isSavingsAsset
-              ? [
-                  {
-                    type: 'icon' as const,
-                    icon: 'information-circle-outline' as const,
-                    onPress: handleToggleSavingsEducation,
-                    accessibilityLabel: 'Savings information',
-                    active: savingsEducationOpen,
-                  },
-                ]
+              ? [{ type: 'icon' as const, icon: 'information-circle-outline' as const, onPress: handleToggleSavingsEducation, accessibilityLabel: 'Savings information', active: savingsEducationOpen }]
               : []),
             ...(isMortgageLiability
-              ? [
-                  {
-                    type: 'icon' as const,
-                    icon: 'information-circle-outline' as const,
-                    onPress: handleToggleMortgageEducation,
-                    accessibilityLabel: 'Mortgage information',
-                    active: mortgageEducationOpen,
-                  },
-                ]
+              ? [{ type: 'icon' as const, icon: 'information-circle-outline' as const, onPress: handleToggleMortgageEducation, accessibilityLabel: 'Mortgage information', active: mortgageEducationOpen }]
               : []),
           ]}
         />
 
-        <View style={styles.innerContent}>
-          {/* Chart */}
-          {isSavingsAsset && (
-          <SectionCard style={{ marginTop: layout.sectionGap, marginBottom: spacing.xs }}>
-            <SectionHeader title="Savings Balance Over Time" />
-            {!reconciliationValid ? (
-              <View style={styles.errorContainer}>
-                <Text style={[styles.errorText, { color: theme.colors.negative.text }]}>
-                  Data reconciliation failed. Please refresh or contact support.
-                </Text>
-              </View>
-            ) : chartData ? (
-              <View style={styles.chartContainer}>
-                <View style={{ height: chartHeight, width: chartWidth, position: 'relative' }}>
-                  <VictoryChart
-                    width={chartWidth}
-                    height={chartHeight}
-                    padding={chartPadding}
-                    domain={{ y: [chartData.yMin, chartData.yMax] }}
-                    domainPadding={{ x: 12, y: 6 }}
-                  >
-                    <VictoryAxis
-                      tickFormat={t => `${Number(t)}`}
-                      tickLabelComponent={<VictoryLabel dy={6} />}
-                      style={{
-                        axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 11, fill: chartPalette.tickLabels },
-                        grid: { stroke: 'transparent' },
-                      }}
-                    />
-                    <VictoryAxis
-                      dependentAxis
-                      tickFormat={t => formatCurrencyCompact(Number(t))}
-                      style={{
-                        axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 10, fill: chartPalette.tickLabels },
-                        grid: { stroke: chartPalette.grid, strokeDasharray: '2,4' },
-                      }}
-                    />
-                    <VictoryStack>
-                      {/* Phase 5.9: Conditional opacity based on activeHighlight */}
-                      <VictoryArea
-                        data={chartData.contributionsData}
-                        style={{
-                          data: {
-                            fill: chartPalette.contributions,
-                            fillOpacity: getSeriesOpacity('contributions', 0.6),
-                          },
-                        }}
-                      />
-                      <VictoryArea
-                        data={chartData.growthData}
-                        style={{
-                          data: {
-                            fill: chartPalette.growth,
-                            fillOpacity: getSeriesOpacity('growth', 0.4),
-                          },
-                        }}
-                      />
-                    </VictoryStack>
-                    {/* Vertical marker line at selectedAge (visual cursor, not a filter) */}
-                    <VictoryLine
-                      data={[
-                        { x: selectedAge, y: chartData.yMin },
-                        { x: selectedAge, y: chartData.yMax },
-                      ]}
-                      style={{
-                        data: {
-                          stroke: chartPalette.markerLine,
-                          strokeWidth: 1.5,
-                          strokeDasharray: '4,4',
-                          opacity: 0.6,
-                        },
-                      }}
-                    />
-                  </VictoryChart>
+        {isSavingsAsset && chartCard('Savings Balance Over Time', reconciliationValid, chartData, savingsSeries, [])}
+        {isMortgageLiability &&
+          chartCard('Mortgage Balance and Payments Over Time', liabilityReconciliationValid, mortgageChartData, mortgageSeries, payoffMarkers)}
 
-                  {/* Transparent gesture overlay */}
-                  <View
-                    style={StyleSheet.absoluteFill}
-                    {...chartPanResponder.panHandlers}
-                  />
-                </View>
-              </View>
-            ) : (
-              <View style={styles.placeholderContainer}>
-                <Text style={[styles.placeholderText, { color: theme.colors.text.disabled }]}>
-                  No projection data available
-                </Text>
-              </View>
-            )}
-          </SectionCard>
-        )}
-
-        {/* Chart for Mortgage/Loan Liability */}
-        {isMortgageLiability && (
-          <SectionCard style={{ marginBottom: spacing.xs }}>
-            <SectionHeader title="Mortgage Balance and Payments Over Time" />
-            {!liabilityReconciliationValid ? (
-              <View style={styles.errorContainer}>
-                <Text style={[styles.errorText, { color: theme.colors.negative.text }]}>
-                  Data reconciliation failed. Please refresh or contact support.
-                </Text>
-              </View>
-            ) : mortgageChartData ? (
-              <View style={styles.chartContainer}>
-                <View style={{ height: chartHeight, width: chartWidth, position: 'relative' }}>
-                  <VictoryChart
-                    width={chartWidth}
-                    height={chartHeight}
-                    padding={chartPadding}
-                    domain={{ y: [mortgageChartData.yMin, mortgageChartData.yMax] }}
-                    domainPadding={{ x: 12, y: 6 }}
-                  >
-                    <VictoryAxis
-                      tickFormat={t => `${Number(t)}`}
-                      tickLabelComponent={<VictoryLabel dy={6} />}
-                      style={{
-                        axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 11, fill: chartPalette.tickLabels },
-                        grid: { stroke: 'transparent' },
-                      }}
-                    />
-                    <VictoryAxis
-                      dependentAxis
-                      tickFormat={t => formatCurrencyCompact(Number(t))}
-                      style={{
-                        axis: { stroke: chartPalette.axis },
-                        tickLabels: { fontSize: 10, fill: chartPalette.tickLabels },
-                        grid: { stroke: chartPalette.grid, strokeDasharray: '2,4' },
-                      }}
-                    />
-                    {/* Balance line */}
-                    {/* Phase 5.9: Conditional stroke width based on activeHighlight */}
-                    <VictoryLine
-                      data={mortgageChartData.balanceData}
-                      style={{
-                        data: {
-                          stroke: chartPalette.balance,
-                          strokeWidth: getSeriesStrokeWidth('balance', 2),
-                          opacity: getSeriesOpacity('balance', 1),
-                        },
-                      }}
-                    />
-                    {/* Stacked areas: principal (bottom), interest (top) */}
-                    {/* Phase 5.9: Conditional opacity based on activeHighlight */}
-                    <VictoryStack>
-                      <VictoryArea
-                        data={mortgageChartData.principalData}
-                        style={{
-                          data: {
-                            fill: chartPalette.principal,
-                            fillOpacity: getSeriesOpacity('principal', 0.6),
-                          },
-                        }}
-                      />
-                      <VictoryArea
-                        data={mortgageChartData.interestData}
-                        style={{
-                          data: {
-                            fill: chartPalette.interest,
-                            fillOpacity: getSeriesOpacity('interest', 0.4),
-                          },
-                        }}
-                      />
-                    </VictoryStack>
-                    {/* Payoff moment annotation */}
-                    {payoffMoment && (
-                      <VictoryScatter
-                        data={[{ x: payoffMoment.age, y: payoffMoment.balance }]}
-                        style={{
-                          data: {
-                            fill: chartPalette.balance,
-                            opacity: 1,
-                          },
-                        }}
-                        size={4}
-                      />
-                    )}
-                    {/* Vertical marker line at selectedAge (visual cursor, not a filter) */}
-                    <VictoryLine
-                      data={[
-                        { x: selectedAge, y: mortgageChartData.yMin },
-                        { x: selectedAge, y: mortgageChartData.yMax },
-                      ]}
-                      style={{
-                        data: {
-                          stroke: chartPalette.markerLine,
-                          strokeWidth: 1.5,
-                          strokeDasharray: '4,4',
-                          opacity: 0.6,
-                        },
-                      }}
-                    />
-                  </VictoryChart>
-
-                  {/* Transparent gesture overlay */}
-                  <View
-                    style={StyleSheet.absoluteFill}
-                    {...chartPanResponder.panHandlers}
-                  />
-                </View>
-              </View>
-            ) : (
-              <View style={styles.placeholderContainer}>
-                <Text style={[styles.placeholderText, { color: theme.colors.text.disabled }]}>
-                  No projection data available
-                </Text>
-              </View>
-            )}
-          </SectionCard>
-        )}
-
-        {/* Compact Values Card for Savings Asset */}
         {isSavingsAsset && savingsBreakdown && savingsBreakdown.rows.length >= 3 && (
-          <SectionCard style={{ marginTop: spacing.xs, padding: spacing.sm }}>
-            <View style={[styles.valueBar, { width: chartWidth }]}>
-              {/* Row 1: Total Balance */}
-              <View style={styles.valueBarRow}>
-                <View style={styles.valueBarItem}>
-                  <Text style={[styles.valueBarLabel, styles.valueBarLabelLarge, { color: theme.colors.text.muted }]}>Total balance</Text>
-                  <Text style={[styles.valueBarValue, styles.valueBarValueLarge, { color: theme.colors.text.primary }]}>
-                    {formatCurrencyCompact(savingsBreakdown.headline)}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Row 2: Contributions and Growth */}
-              <View style={styles.valueBarRow}>
-                {/* Contributions */}
-                <View style={styles.valueBarItem}>
-                  <View style={[styles.valueBarDot, { backgroundColor: chartPalette.contributions, borderRadius: theme.radius.small }]} />
-                  <Text style={[styles.valueBarLabel, { color: theme.colors.text.muted }]}>Contributions</Text>
-                  <View style={styles.valueBarValueContainer}>
-                    <Text style={[styles.valueBarValue, { color: theme.colors.text.primary }]}>
-                      {formatCurrencyCompact(savingsBreakdown.rows[1].value)}
-                    </Text>
-                    {savingsBreakdown.rows[1].percent && savingsBreakdown.rows[1].percent !== '—' && (
-                      <Text style={[styles.valueBarPercent, { color: theme.colors.text.muted }]}>
-                        {' '}({savingsBreakdown.rows[1].percent})
-                      </Text>
-                    )}
-                  </View>
-                </View>
-
-                {/* Growth */}
-                <View style={styles.valueBarItem}>
-                  <View style={[styles.valueBarDot, { backgroundColor: chartPalette.growth, borderRadius: theme.radius.small }]} />
-                  <Text style={[styles.valueBarLabel, { color: theme.colors.text.muted }]}>Growth</Text>
-                  <View style={styles.valueBarValueContainer}>
-                    <Text style={[styles.valueBarValue, { color: theme.colors.text.primary }]}>
-                      {formatCurrencyCompact(savingsBreakdown.rows[2].value)}
-                    </Text>
-                    {savingsBreakdown.rows[2].percent && savingsBreakdown.rows[2].percent !== '—' && (
-                      <Text style={[styles.valueBarPercent, { color: theme.colors.text.muted }]}>
-                        {' '}({savingsBreakdown.rows[2].percent})
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              </View>
-
-              {/* Balance Insights (below numeric values) */}
-              {/* Phase 5.9: Individual insight elements for tap-to-highlight */}
-              {savingsInsights.length > 0 && (
-                <>
-                  <Divider />
-                  <View style={styles.insightsContainer}>
-                    {savingsInsights.map((insight, idx) => (
-                      <Pressable
-                        key={insight.id}
-                        onPress={() => handleInsightPress(insight)}
-                        style={({ pressed }) => [
-                          styles.insightPressable,
-                          activeHighlight?.insightId === insight.id && styles.insightPressableActive,
-                          pressed && styles.insightPressablePressed,
-                        ]}
-                      >
-                        <Text style={[
-                          styles.insightText,
-                          { color: theme.colors.text.secondary },
-                          activeHighlight?.insightId === insight.id && { color: theme.colors.accent.strong },
-                        ]}>
-                          {insight.sentence}
-                          {idx < savingsInsights.length - 1 && ' · '}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </>
-              )}
-            </View>
-          </SectionCard>
-        )}
-
-        {/* Compact Values Card for Mortgage/Loan Liability */}
-        {isMortgageLiability && mortgageBreakdown && mortgageBreakdown.rows.length >= 3 && (
-          <SectionCard style={{ marginTop: spacing.xs, padding: spacing.sm }}>
-            <View style={[styles.valueBar, { width: chartWidth }]}>
-              {/* Row 1: Remaining Balance */}
-              <View style={styles.valueBarRow}>
-                <View style={styles.valueBarItem}>
-                  <Text style={[styles.valueBarLabel, styles.valueBarLabelLarge, { color: theme.colors.text.muted }]}>Remaining balance</Text>
-                  <Text style={[styles.valueBarValue, styles.valueBarValueLarge, { color: theme.colors.text.primary }]}>
-                    {formatCurrencyCompact(mortgageBreakdown.headline)}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Row 2: Principal Paid and Interest Paid */}
-              <View style={styles.valueBarRow}>
-                {/* Principal Paid */}
-                <View style={styles.valueBarItem}>
-                  <View style={[styles.valueBarDot, { backgroundColor: chartPalette.principal, borderRadius: theme.radius.small }]} />
-                  <Text style={[styles.valueBarLabel, { color: theme.colors.text.muted }]}>Principal paid</Text>
-                  <Text style={[styles.valueBarValue, { color: theme.colors.text.primary }]}>
-                    {formatCurrencyCompact(mortgageBreakdown.rows[1].value)}
-                  </Text>
-                </View>
-
-                {/* Interest Paid */}
-                <View style={styles.valueBarItem}>
-                  <View style={[styles.valueBarDot, { backgroundColor: chartPalette.interest, borderRadius: theme.radius.small }]} />
-                  <Text style={[styles.valueBarLabel, { color: theme.colors.text.muted }]}>Interest paid</Text>
-                  <Text style={[styles.valueBarValue, { color: theme.colors.text.primary }]}>
-                    {formatCurrencyCompact(mortgageBreakdown.rows[2].value)}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Balance Insights (below numeric values) */}
-              {/* Phase 5.9: Individual insight elements for tap-to-highlight */}
-              {mortgageInsights.length > 0 && (
-                <>
-                  <Divider />
-                  <View style={styles.insightsContainer}>
-                    {mortgageInsights.map((insight, idx) => (
-                      <Pressable
-                        key={insight.id}
-                        onPress={() => handleInsightPress(insight)}
-                        style={({ pressed }) => [
-                          styles.insightPressable,
-                          activeHighlight?.insightId === insight.id && styles.insightPressableActive,
-                          pressed && styles.insightPressablePressed,
-                        ]}
-                      >
-                        <Text style={[
-                          styles.insightText,
-                          { color: theme.colors.text.secondary },
-                          activeHighlight?.insightId === insight.id && { color: theme.colors.accent.strong },
-                        ]}>
-                          {insight.sentence}
-                          {idx < mortgageInsights.length - 1 && ' · '}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </>
-              )}
-            </View>
-          </SectionCard>
-        )}
-        </View>
-      </ScrollView>
-
-      {/* Item Picker Modal */}
-      <Modal
-        transparent={true}
-        visible={itemPickerOpen}
-        animationType="slide"
-        onRequestClose={() => setItemPickerOpen(false)}
-      >
-        <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}
-          onPress={() => setItemPickerOpen(false)}
-        >
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select Item</Text>
-              <IconButton
-                icon="close-outline"
-                size="md"
-                onPress={() => setItemPickerOpen(false)}
-                accessibilityLabel="Close"
+          <GlassCard>
+            <View style={{ gap: theme.spacing.sm }}>
+              <StatTile
+                label="Total balance"
+                value={<Text style={[theme.typography.valueMedium, { color: theme.colors.text.primary }]}>{formatCurrencyCompact(savingsBreakdown.headline)}</Text>}
               />
+              <Legend
+                items={[
+                  { label: 'Contributions', value: withPercent(savingsBreakdown.rows[1].value, savingsBreakdown.rows[1].percent), tone: 'seg0' },
+                  { label: 'Growth', value: withPercent(savingsBreakdown.rows[2].value, savingsBreakdown.rows[2].percent), tone: 'seg1' },
+                ]}
+              />
+              {insightsBlock(savingsInsights)}
             </View>
-            <Divider />
-            
-            <ScrollView style={styles.modalList}>
-              {allItems.map((item, index) => {
-                const isLast = index === allItems.length - 1;
-                return (
-                  <React.Fragment key={item.id}>
-                    <Pressable
-                      onPress={() => handleSelectItem(item.id)}
-                      style={({ pressed }) => [
-                        styles.modalItem,
-                        {
-                          backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
-                        },
-                        selectedItemId === item.id && { backgroundColor: theme.colors.surface.secondary },
-                      ]}
-                    >
-                      <Text style={[styles.modalItemText, { color: theme.colors.text.primary }]}>
-                        {item.name}
-                      </Text>
-                      <Text style={[styles.modalItemType, { color: theme.colors.text.muted }]}>
-                        {item.type === 'asset' ? 'Asset' : 'Liability'}
-                      </Text>
-                    </Pressable>
-                    {!isLast && <Divider />}
-                  </React.Fragment>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
+          </GlassCard>
+        )}
 
-      {/* Age Selector Modal */}
-      <Modal
-        transparent={true}
-        visible={ageSelectorOpen}
-        animationType="slide"
-        onRequestClose={() => setAgeSelectorOpen(false)}
-      >
-        <View style={styles.modalRoot}>
-          <Pressable style={styles.modalBackdropFlex} onPress={() => setAgeSelectorOpen(false)} />
-          <View style={[styles.modalSheet, { backgroundColor: theme.colors.surface.solid }]}>
-            <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select age</Text>
-            <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-              {Array.from({ length: (state.projection.endAge ?? 100) - (state.projection.currentAge ?? 30) + 1 }, (_, i) => {
-                const age = (state.projection.currentAge ?? 30) + i;
-                const totalAges = (state.projection.endAge ?? 100) - (state.projection.currentAge ?? 30) + 1;
-                const isLast = i === totalAges - 1;
-                return (
-                  <React.Fragment key={age}>
-                    <Pressable
-                      onPress={() => {
-                        setSelectedAge(age);
-                        setAgeSelectorOpen(false);
-                        // Phase 5.9: Clear highlight on age selector change
-                        setActiveHighlight(null);
-                      }}
-                      style={({ pressed }) => [
-                        styles.modalOption,
-                        {
-                          backgroundColor: pressed ? theme.colors.surface.secondary : (selectedAge === age ? theme.colors.surface.secondary : 'transparent'),
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.modalOptionText, { color: selectedAge === age ? theme.colors.accent.strong : theme.colors.text.primary }]}>
-                        Age {age}
-                      </Text>
-                    </Pressable>
-                    {!isLast && <Divider />}
-                  </React.Fragment>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        {isMortgageLiability && mortgageBreakdown && mortgageBreakdown.rows.length >= 3 && (
+          <GlassCard>
+            <View style={{ gap: theme.spacing.sm }}>
+              <StatTile
+                label="Remaining balance"
+                value={<Text style={[theme.typography.valueMedium, { color: theme.colors.text.primary }]}>{formatCurrencyCompact(mortgageBreakdown.headline)}</Text>}
+              />
+              <Legend
+                items={[
+                  { label: 'Principal paid', value: formatCurrencyCompact(mortgageBreakdown.rows[1].value), tone: 'seg0' },
+                  { label: 'Interest paid', value: formatCurrencyCompact(mortgageBreakdown.rows[2].value), tone: 'seg1' },
+                ]}
+              />
+              {insightsBlock(mortgageInsights)}
+            </View>
+          </GlassCard>
+        )}
+      </View>
 
-      {/* Phase 5.8: Savings Education Overlay Modal */}
-      {/* Educational overlays are separate from insights: overlays explain concepts, insights explain data */}
-      {/* Overlays are passive, optional, and read-only - no state mutation */}
-      {/* Uses bottom-sheet modal pattern (same as Item Picker) for visual consistency */}
-      <Modal
-        transparent={true}
-        visible={savingsEducationOpen}
-        animationType="slide"
-        onRequestClose={() => setSavingsEducationOpen(false)}
-      >
-        <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}
-          onPress={() => setSavingsEducationOpen(false)}
-        >
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
-            <SavingsEducationOverlay onClose={() => setSavingsEducationOpen(false)} />
-          </View>
-        </Pressable>
-      </Modal>
+      <GlassSheet visible={itemPickerOpen} onClose={() => setItemPickerOpen(false)} title="Select Item">
+        <ScrollView>
+          {allItems.map((item, index) => (
+            <ListRow
+              key={item.id}
+              title={item.name}
+              value={item.type === 'asset' ? 'Asset' : 'Liability'}
+              divider={index < allItems.length - 1}
+              onPress={() => handleSelectItem(item.id)}
+            />
+          ))}
+        </ScrollView>
+      </GlassSheet>
 
-      {/* Phase 5.8: Mortgage Education Overlay Modal */}
-      {/* Educational overlays are separate from insights: overlays explain concepts, insights explain data */}
-      {/* Overlays are passive, optional, and read-only - no state mutation */}
-      {/* Uses bottom-sheet modal pattern (same as Item Picker) for visual consistency */}
-      <Modal
-        transparent={true}
-        visible={mortgageEducationOpen}
-        animationType="slide"
-        onRequestClose={() => setMortgageEducationOpen(false)}
-      >
-        <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}
-          onPress={() => setMortgageEducationOpen(false)}
-        >
-          <View style={[styles.modalContent, { backgroundColor: theme.colors.surface.solid }]}>
-            <MortgageEducationOverlay onClose={() => setMortgageEducationOpen(false)} />
-          </View>
-        </Pressable>
-      </Modal>
-      </SketchBackground>
-    </SafeAreaView>
+      <GlassSheet visible={ageSelectorOpen} onClose={() => setAgeSelectorOpen(false)} title="Select age">
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {ages.map((age, i) => (
+            <ListRow
+              key={age}
+              title={`Age ${age}`}
+              value={selectedAge === age ? <Icon name="checkmark" size="base" color={theme.colors.accent.strong} /> : undefined}
+              divider={i < ages.length - 1}
+              onPress={() => {
+                setSelectedAge(age);
+                setAgeSelectorOpen(false);
+                setActiveHighlight(null);
+              }}
+            />
+          ))}
+        </ScrollView>
+      </GlassSheet>
+
+      {/* Educational overlays explain concepts (static, optional, read-only); insights explain data. */}
+      <GlassSheet visible={savingsEducationOpen} onClose={() => setSavingsEducationOpen(false)}>
+        <SavingsEducationOverlay onClose={() => setSavingsEducationOpen(false)} />
+      </GlassSheet>
+      <GlassSheet visible={mortgageEducationOpen} onClose={() => setMortgageEducationOpen(false)}>
+        <MortgageEducationOverlay onClose={() => setMortgageEducationOpen(false)} />
+      </GlassSheet>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingTop: spacing.zero,
-    paddingBottom: spacing.base,
-  },
-  innerContent: {
-    padding: spacing.base,
-    paddingTop: spacing.base,
-  },
-  placeholderContainer: {
-    paddingVertical: spacing.xl,
-    alignItems: 'center',
-  },
-  placeholderText: {
-    ...typography.body,
-    textAlign: 'center',
-  },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    maxHeight: '80%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.base,
-  },
-  modalTitle: {
-    ...typography.valueMedium,
-  },
-  modalList: {
-    maxHeight: 400,
-  },
-  modalListContent: {
-    paddingBottom: spacing.base,
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalBackdropFlex: {
-    flex: 1,
-  },
-  modalSheet: {
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: layout.modalPaddingTop,
-    paddingBottom: layout.modalPaddingBottom,
-    maxHeight: '80%',
-  },
-  modalOption: {
-    paddingVertical: spacing.base,
-  },
-  modalOptionText: {
-    ...typography.button,
-  },
-  modalItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.base,
-  },
-  modalItemText: {
-    ...typography.rowValue,
-    flex: 1,
-  },
-  modalItemType: {
-    ...typography.body,
-    marginLeft: spacing.sm,
-  },
-  chartContainer: {
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-  },
-  errorContainer: {
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.base,
-    alignItems: 'center',
-  },
-  errorText: {
-    ...typography.cardLabel,
-    textAlign: 'center',
-  },
-  // Compact values card (matches ProjectionResultsScreen pattern)
-  valueBar: {
-    flexDirection: 'column',
-    alignSelf: 'center',
-    gap: spacing.sm,
-  },
-  valueBarRow: {
-    flexDirection: 'row',
-    flexWrap: 'nowrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.base,
-  },
-  valueBarItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  valueBarDot: {
-    width: 8,
-    height: 8,
-    // borderRadius applied inline with theme.radius.small
-  },
-  valueBarLabel: {
-    ...typography.body,
-  },
-  valueBarLabelLarge: {
-    ...typography.input,
-  },
-  valueBarValue: {
-    ...typography.cardLabel,
-  },
-  valueBarValueLarge: {
-    ...typography.rowValue,
-  },
-  valueBarValueContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  valueBarPercent: {
-    ...typography.body,
-  },
-  // Balance insights styles (matching ProjectionResultsScreen pattern)
-  insightsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-    marginBottom: spacing.zero,
-  },
-  insightPressable: {
-    // Inline style preserved - no visual change when not active
-  },
-  insightPressableActive: {
-    // Visual feedback handled via text color change
-  },
-  insightPressablePressed: {
-    opacity: 0.7,
-  },
-  insightText: {
-    ...typography.bodySmall,
-    textAlign: 'center',
-  },
-  // Phase 5.8: Educational overlay styles
-  toolbarEducationButton: {
-    width: 32,
-    height: 32,
-    // borderRadius applied inline with theme.radius.segment
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.xs,
-  },
+  stack: { flexDirection: 'column' },
+  insights: { flexDirection: 'row', flexWrap: 'wrap' },
 });
