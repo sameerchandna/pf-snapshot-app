@@ -416,8 +416,8 @@ const lightGlass: Record<GlassVariantName, GlassVariant> = {
     ],
   },
   tabBar: {
-    fill: ['rgba(255,255,255,.78)', 'rgba(255,255,255,.6)'],
-    pressedFill: ['rgba(255,255,255,.78)', 'rgba(255,255,255,.6)'],
+    fill: ['rgba(255,255,255,.88)', 'rgba(255,255,255,.8)'],
+    pressedFill: ['rgba(255,255,255,.88)', 'rgba(255,255,255,.8)'],
     angle: 180,
     border: 'rgba(255,255,255,.9)',
     sheen: [],
@@ -474,8 +474,8 @@ const darkGlass: Record<GlassVariantName, GlassVariant> = {
     boxShadow: [shadow(0, 1, 0, 0, 'rgba(255,255,255,.35)', true), shadow(0, 8, 18, -8, 'rgba(0,0,0,.8)')],
   },
   tabBar: {
-    fill: ['rgba(255,255,255,.11)', 'rgba(255,255,255,.045)'],
-    pressedFill: ['rgba(255,255,255,.11)', 'rgba(255,255,255,.045)'],
+    fill: ['rgba(44,44,48,.86)', 'rgba(34,34,38,.8)'],
+    pressedFill: ['rgba(44,44,48,.86)', 'rgba(34,34,38,.8)'],
     angle: 180,
     border: 'rgba(255,255,255,.14)',
     sheen: [],
