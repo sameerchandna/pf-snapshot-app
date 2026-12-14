@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Swipeable } from 'react-native-gesture-handler';
 
@@ -10,11 +9,8 @@ import { selectPension } from '../engines/selectors';
 import { formatCurrencyFullSigned } from '../ui/formatters';
 import { parseMoney } from '../domain/domainValidation';
 import { useTheme } from '../ui/theme/useTheme';
-import { typography, radius, spacing, layout } from '../ui/theme/theme';
-import SketchCard from '../components/SketchCard';
-import Icon from '../components/Icon';
+import AssetPickerField from '../components/AssetPickerField';
 import CollectionRowWithActions from '../components/rows/CollectionRowWithActions';
-import Divider from '../components/Divider';
 
 type RouteParams = {
   preselectAssetId?: string;
@@ -75,7 +71,6 @@ export default function PensionDetailScreen() {
   const { state, setAssetContributions } = useSnapshot();
   const params = (route.params as RouteParams) || {};
 
-  const [assetPickerOpen, setAssetPickerOpen] = useState<boolean>(false);
   const [preselectedAssetId, setPreselectedAssetId] = useState<string | null>(null);
 
   // Refs to store the onChange function and editor state from renderAssetPicker
@@ -135,93 +130,15 @@ export default function PensionDetailScreen() {
     editorValueRef.current = props.value;
     editingItemIdRef.current = props.editingItemId;
 
-    const handleSelectAsset = (assetId: string) => {
-      props.onChange(assetId);
-      setAssetPickerOpen(false);
-      // Note: If this asset already has a pension contribution, the upsert logic will handle it on save.
-      // The GroupedListDetailScreen will automatically switch to edit mode if findExistingByKey returns a match.
-    };
-
     return (
-      <>
-        <SketchCard
-          borderColor={theme.colors.accent.strong}
-          fillColor={theme.colors.surface.secondary}
-          borderRadius={theme.radius.medium}
-        >
-          <Pressable
-            onPress={() => {
-              if (state.assets.length === 0) {
-                navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'PensionDetail' });
-                return;
-              }
-              setAssetPickerOpen(true);
-            }}
-            style={({ pressed }) => [
-              styles.selectorInner,
-              { backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent' },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Select asset"
-          >
-            <View style={styles.selectorRow}>
-              <Text
-                style={[
-                  styles.selectorValue,
-                  { color: theme.colors.text.primary },
-                  !props.value ? [styles.selectorPlaceholder, { color: theme.colors.text.muted }] : null
-                ]}
-                numberOfLines={1}
-              >
-                {props.value ? getAssetName(props.value) : 'Select asset'}
-              </Text>
-              <Icon name="chevron-down-outline" size="small" color={theme.colors.text.muted} />
-            </View>
-          </Pressable>
-        </SketchCard>
-
-        {/* Asset picker modal */}
-        <Modal transparent={true} visible={assetPickerOpen} animationType="slide" onRequestClose={() => setAssetPickerOpen(false)}>
-          <View style={styles.modalRoot}>
-            <Pressable style={[styles.modalBackdropFlex, { backgroundColor: theme.colors.overlay.scrim }]} onPress={() => setAssetPickerOpen(false)} />
-            <View style={[styles.modalSheet, { backgroundColor: theme.colors.surface.solid }]}>
-              <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]}>Select asset</Text>
-              <ScrollView style={styles.modalList} contentContainerStyle={styles.modalListContent} keyboardShouldPersistTaps="handled">
-                {state.assets.map(a => (
-                  <React.Fragment key={a.id}>
-                    <Pressable
-                      onPress={() => handleSelectAsset(a.id)}
-                      style={({ pressed }) => [
-                        styles.modalOption,
-                        {
-                          backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
-                        }
-                      ]}
-                    >
-                      <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>{a.name}</Text>
-                    </Pressable>
-                    <Divider />
-                  </React.Fragment>
-                ))}
-                <Pressable
-                  onPress={() => {
-                    setAssetPickerOpen(false);
-                    navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'PensionDetail' });
-                  }}
-                  style={({ pressed }) => [
-                    styles.modalOption,
-                    {
-                      backgroundColor: pressed ? theme.colors.surface.secondary : 'transparent',
-                    }
-                  ]}
-                >
-                  <Text style={[styles.modalOptionText, { color: theme.colors.text.primary }]}>+ Create new asset</Text>
-                </Pressable>
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
-      </>
+      <AssetPickerField
+        value={props.value}
+        assets={state.assets}
+        onChange={props.onChange}
+        onCreate={() =>
+          navigation.navigate('AssetsDetail', { createForContribution: true, returnRouteKey: route.key, returnRouteName: 'PensionDetail' })
+        }
+      />
     );
   };
 
@@ -358,55 +275,3 @@ export default function PensionDetailScreen() {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  selectorInner: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.base,
-    alignSelf: 'stretch',
-  },
-  selectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: layout.inputPadding,
-  },
-  selectorValue: {
-    flex: 1,
-    ...typography.button,
-  },
-  selectorPlaceholder: {
-    fontWeight: '400',
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalBackdropFlex: {
-    flex: 1,
-  },
-  modalSheet: {
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: layout.screenPadding,
-    paddingTop: layout.modalPaddingTop,
-    paddingBottom: layout.modalPaddingBottom,
-    maxHeight: '70%',
-  },
-  modalTitle: {
-    ...typography.navTitle,
-    marginBottom: layout.inputPadding,
-  },
-  modalList: {
-    flexGrow: 0,
-  },
-  modalListContent: {
-    paddingBottom: spacing.base,
-  },
-  modalOption: {
-    paddingVertical: spacing.base,
-  },
-  modalOptionText: {
-    ...typography.button,
-  },
-});
