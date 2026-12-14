@@ -47,7 +47,7 @@ All glass components render through `components/glass/GlassSurface` (outer shado
 
 ## Charts
 
-`react-native-svg` only (no Victory). `GlassLineChart` draws a gradient stroke with two under-strokes as glow (no SVG filters, so it is identical on iOS and web), a gradient area, dashed baseline/secondary series, stacked bands, markers with collision-aware label pills (labels stack upward when they would overlap) and a scrubbable tooltip that avoids labels. `Sparkline` is the same component without axes.
+`react-native-svg` only (no Victory). `GlassLineChart` draws a gradient stroke with two under-strokes as glow (no SVG filters, so it is identical on iOS and web), a gradient area, dashed baseline/secondary series, stacked bands, markers with label pills in a dedicated lane above the x-axis (pills that would overlap stack into extra rows; the curve is drawn above the lane, dashed guides run down to each pill) and a scrubbable tooltip kept inside the curve area. `Sparkline` is the same component without axes.
 
 ## Re-theming
 

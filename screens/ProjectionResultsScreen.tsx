@@ -296,7 +296,8 @@ export default function ProjectionResultsScreen() {
   void setProjection; // Results screen does not edit projection inputs.
 
   const [showLiquidOnly, setShowLiquidOnly] = useState(false);
-  const [selectedAge, setSelectedAge] = useState<number>(state.projection.endAge);
+  // null = user hasn't picked/scrubbed an age; the default (retirement / peak) is derived below.
+  const [pickedAge, setSelectedAge] = useState<number | null>(null);
   const [ageSelectorOpen, setAgeSelectorOpen] = useState(false);
   const [showDeltaColumn, setShowDeltaColumn] = useState(false);
   // Phase 10.7/10.8: Collapsible sections (collapsed by default)
@@ -469,10 +470,10 @@ export default function ProjectionResultsScreen() {
 
   // Sync selectedAge when endAge changes
   useEffect(() => {
-    if (selectedAge > state.projection.endAge) {
-      setSelectedAge(state.projection.endAge);
+    if (pickedAge !== null && pickedAge > state.projection.endAge) {
+      setSelectedAge(null);
     }
-  }, [state.projection.endAge, selectedAge]);
+  }, [state.projection.endAge, pickedAge]);
 
   // Dev-only: Export debug JSON with all visible projection screen data
   const handleExportDebugJSON = async () => {
@@ -557,6 +558,17 @@ export default function ProjectionResultsScreen() {
   const baselineProjectionInputs = baselineProjection.inputs;
   const baselineSeries = baselineProjection.series;
   const baselineSummary = baselineProjection.summary;
+
+  // Display default for the tooltip / readout: retirement age, else the peak net-worth age
+  // (when retirement is outside the projected range). Presentation only; scrubbing overrides.
+  const defaultAge = useMemo(() => {
+    const { currentAge, endAge, retirementAge } = state.projection;
+    if (retirementAge >= currentAge && retirementAge <= endAge) return Math.round(retirementAge);
+    let best = baselineSeries[0];
+    for (const p of baselineSeries) if (p.netWorth > best.netWorth) best = p;
+    return best ? Math.round(best.age) : endAge;
+  }, [state.projection, baselineSeries]);
+  const selectedAge = pickedAge ?? defaultAge;
 
   const chartExplanation = useMemo(() => {
     const netMonthlyIncome = state.netIncomeItems.reduce(
