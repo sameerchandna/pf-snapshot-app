@@ -7,7 +7,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import GlassScreen from '../components/glass/GlassScreen';
 import GlassCard from '../components/glass/GlassCard';
 import GlassSheet from '../components/glass/GlassSheet';
-import Button from '../components/Button';
+import ConfirmSheet from '../components/ConfirmSheet';
 import SectionHeader from '../components/SectionHeader';
 import GroupedListSection from '../components/list/GroupedListSection';
 import Divider from '../components/Divider';
@@ -1269,20 +1269,7 @@ export default function EditableCollectionScreen<TItem>({
         </GlassSheet>
       ) : null}
 
-      {/* Delete confirmation */}
-      <GlassSheet visible={!!pendingDeleteItemId} onClose={cancelDeleteItem} title="Delete item?">
-        <Text style={[theme.typography.body, { color: theme.colors.text.secondary, marginBottom: theme.layout.sectionGap }]}>
-          This action cannot be undone.
-        </Text>
-        <View style={[styles.deleteModalActions, { gap: spacing.base }]}>
-          <View style={styles.flex}>
-            <Button variant="secondary" size="md" onPress={cancelDeleteItem}>Cancel</Button>
-          </View>
-          <View style={styles.flex}>
-            <Button variant="primary" size="md" onPress={confirmDeleteItem}>Delete</Button>
-          </View>
-        </View>
-      </GlassSheet>
+      <ConfirmSheet visible={!!pendingDeleteItemId} title="Delete item?" onConfirm={confirmDeleteItem} onCancel={cancelDeleteItem} />
     </GlassScreen>
   );
 }
@@ -1404,10 +1391,6 @@ const styles = StyleSheet.create({
   groupNameErrorText: {
     marginBottom: spacing.xs,
   },
-  deleteModalActions: {
-    flexDirection: 'row',
-  },
-  flex: { flex: 1 },
   swipeActionsContainer: {
     // Container for swipe actions - sizing handled by SwipeAction component
     // Alignment and gap handled by SwipeRowContainer actionsContainer

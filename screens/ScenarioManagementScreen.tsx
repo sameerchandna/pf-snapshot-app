@@ -1,12 +1,17 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import { useTabBarClearance } from '../components/glass/useTabBarClearance';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Swipeable } from 'react-native-gesture-handler';
+import type { Swipeable } from 'react-native-gesture-handler';
 import ScreenHeader from '../components/ScreenHeader';
 import SectionHeader from '../components/SectionHeader';
-import SketchBackground from '../components/SketchBackground';
+import GlassScreen from '../components/glass/GlassScreen';
+import GlassCard from '../components/glass/GlassCard';
+import ListRow from '../components/ListRow';
 import Icon from '../components/Icon';
+import ConfirmSheet from '../components/ConfirmSheet';
+import SwipeRowContainer from '../components/rows/SwipeRowContainer';
 import SwipeAction from '../components/SwipeAction';
 import { useSnapshot } from '../context/SnapshotContext';
 import { formatCurrencyFull, formatCurrencyFullSigned } from '../ui/formatters';
@@ -17,8 +22,6 @@ import { BASELINE_SCENARIO_ID } from '../domain/scenario/types';
 import { getScenarios, getActiveScenarioId, setActiveScenarioId, getActiveScenario, deleteScenario } from '../scenarioState';
 import { isScenarioTargetValid } from '../domain/scenario/validation';
 import { useTheme } from '../ui/theme/useTheme';
-import { radius, typography, layout, spacing } from '../ui/theme/theme';
-import Divider from '../components/Divider';
 
 // Generate preview text for a scenario
 function getScenarioPreviewText(scenario: Scenario, assets: Array<{ id: string; name: string }>, liabilities: Array<{ id: string; name: string }>): string {
@@ -161,7 +164,7 @@ export default function ScenarioManagementScreen() {
       const handleDeletePress = () => handleDeleteRequest(scenario.id);
 
       return (
-        <View style={styles.swipeActionsContainer}>
+        <>
           <SwipeAction
             variant="edit"
             onPress={handleEditPress}
@@ -172,7 +175,7 @@ export default function ScenarioManagementScreen() {
             onPress={handleDeletePress}
             accessibilityLabel="Delete"
           />
-        </View>
+        </>
       );
     },
     [handleEdit, handleDeleteRequest]
@@ -183,414 +186,101 @@ export default function ScenarioManagementScreen() {
     [savedScenarios, activeScenarioId]
   );
 
+  const clearance = useTabBarClearance();
+  const radio = (selected: boolean, disabled = false) => (
+    <Icon
+      name={selected ? 'radio-button-on' : 'radio-button-off'}
+      size="large"
+      color={disabled ? theme.colors.text.disabled : selected ? theme.colors.accent.strong : theme.colors.text.muted}
+    />
+  );
+  const listedScenarios = savedScenarios.filter(scenario => scenario.id !== BASELINE_SCENARIO_ID);
+
   return (
-    <SafeAreaView edges={['top']} style={styles.container}>
-      <SketchBackground color={theme.colors.accent.strong} style={{flex:1}}>
-      <ScreenHeader title="Scenario Management" />
-      <ScrollView 
-        style={styles.scrollView} 
-        contentContainerStyle={styles.scrollContent}
+    <GlassScreen
+      scroll={false}
+      header={<ScreenHeader title="Scenario Management" />}
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: clearance, gap: theme.layout.sectionGap }}
         scrollEnabled={openSwipeableId === null}
         onScrollBeginDrag={() => {
           closeAllSwipeables();
           setOpenSwipeableId(null);
         }}
       >
-        {/* Negative Surplus Banner */}
         {isSurplusNegative && (
-          <View style={[styles.warningBanner, { backgroundColor: theme.colors.warning.bg, borderColor: theme.colors.warning.text, borderRadius: theme.radius.medium }]}>
-            <Text style={[styles.warningBannerText, { color: theme.colors.warning.text, ...theme.typography.input }]}>
+          <View style={{ backgroundColor: theme.colors.warning.bg, borderRadius: theme.radius.medium, padding: theme.layout.inputPadding }}>
+            <Text style={[theme.typography.body, { color: theme.colors.warning.text }]}>
               Monthly surplus is negative ({formatCurrencyFullSigned(baselineSurplus)}). Reduce allocations or expenses before running what-ifs.
             </Text>
           </View>
         )}
 
-        {/* Baseline Section */}
-        <View style={styles.section}>
+        <View>
           <SectionHeader title="Baseline" />
-          <View style={[styles.hr, { backgroundColor: theme.colors.border.default }]} />
-          <View style={styles.list}>
-            <Pressable
-              onPress={handleActivateBaseline}
+          <GlassCard>
+            <ListRow
+              title="Baseline"
+              subtitle="Default view"
+              leading={radio(!activeScenarioId, isSurplusNegative)}
               disabled={isSurplusNegative}
-              style={({ pressed }) => [
-                styles.row,
-                { backgroundColor: theme.colors.surface.solid },
-                pressed ? { backgroundColor: theme.colors.surface.secondary } : null,
-                isSurplusNegative ? styles.rowDisabled : null
-              ]}
-            >
-              <View style={[styles.rowMain, { backgroundColor: theme.colors.surface.solid }]}>
-                <View style={styles.dotContainer}>
-                  <Pressable
-                    onPress={handleActivateBaseline}
-                    hitSlop={10}
-                    style={styles.dotPressable}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: !activeScenarioId }}
-                  >
-                    <View style={[
-                      styles.dot,
-                      { borderColor: theme.colors.accent.strong },
-                      !activeScenarioId ? { backgroundColor: theme.colors.accent.strong } : { backgroundColor: 'transparent', borderColor: theme.colors.border.default }
-                    ]} />
-                  </Pressable>
-                </View>
-                <View style={styles.rowBody}>
-                  <Text style={[
-                    styles.rowTitle,
-                    { color: theme.colors.text.primary, ...theme.typography.rowValue },
-                    !activeScenarioId ? { color: theme.colors.accent.strong } : null
-                  ]}>Baseline</Text>
-                  <Text style={[styles.rowSubtext, { color: theme.colors.text.secondary }]}>Default view</Text>
-                </View>
-              </View>
-            </Pressable>
-          </View>
+              divider={false}
+              onPress={handleActivateBaseline}
+            />
+          </GlassCard>
         </View>
 
-        {/* Scenarios Section */}
-        <View style={styles.section}>
+        <View>
           <SectionHeader title="Scenarios" />
-          <View style={[styles.hr, { backgroundColor: theme.colors.border.default }]} />
-          {savedScenarios.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, { color: theme.colors.text.muted, ...theme.typography.input }]}>No scenarios yet</Text>
-            </View>
-          ) : (
-            <View style={styles.list}>
-              {savedScenarios
-                .filter(scenario => scenario.id !== BASELINE_SCENARIO_ID) // Exclude baseline from scenarios list
-                .map(scenario => {
-                const isActive = activeScenarioId === scenario.id;
-                const previewText = getScenarioPreviewText(scenario, state.assets, state.liabilities);
-                return (
-                  <View key={scenario.id}>
-                    <Swipeable
-                      ref={(ref) => {
-                        if (ref) {
-                          swipeableRefs.current.set(scenario.id, ref);
-                        } else {
-                          swipeableRefs.current.delete(scenario.id);
-                        }
+          <GlassCard padding="none">
+            <View style={{ paddingHorizontal: theme.layout.cardPadding }}>
+              {listedScenarios.length === 0 ? (
+                <ListRow title="No scenarios yet" />
+              ) : (
+                listedScenarios.map(scenario => {
+                  const isActive = activeScenarioId === scenario.id;
+                  return (
+                    <SwipeRowContainer
+                      key={scenario.id}
+                      swipeableRef={(ref: Swipeable | null) => {
+                        if (ref) swipeableRefs.current.set(scenario.id, ref);
+                        else swipeableRefs.current.delete(scenario.id);
                       }}
-                      renderRightActions={() => renderSwipeActions(scenario)}
-                      overshootRight={false}
-                      friction={2}
-                      rightThreshold={30}
-                      overshootFriction={8}
-                      activeOffsetX={[-10, 10]}
-                      failOffsetY={[-5, 5]}
-                      containerStyle={[styles.swipeableContainer, { backgroundColor: theme.colors.surface.solid }]}
+                      rightActions={renderSwipeActions(scenario)}
                       onSwipeableWillOpen={() => {
                         closeAllSwipeables(scenario.id);
                         setOpenSwipeableId(scenario.id);
                       }}
-                      onSwipeableOpen={() => {
-                        setOpenSwipeableId(scenario.id);
-                      }}
+                      onSwipeableOpen={() => setOpenSwipeableId(scenario.id)}
                       onSwipeableClose={() => {
-                        if (openSwipeableId === scenario.id) {
-                          setOpenSwipeableId(null);
-                        }
+                        if (openSwipeableId === scenario.id) setOpenSwipeableId(null);
                       }}
                     >
-                      <View style={[styles.row, { backgroundColor: theme.colors.surface.solid }]}>
-                        <View style={[styles.rowMain, { backgroundColor: theme.colors.surface.solid }]}>
-                          <View style={styles.dotContainer}>
-                            <Pressable
-                              onPress={() => handleActivateScenario(scenario.id)}
-                              disabled={isSurplusNegative}
-                              hitSlop={10}
-                              style={[styles.dotPressable, isSurplusNegative ? styles.dotPressableDisabled : null]}
-                              accessibilityRole="radio"
-                              accessibilityState={{ selected: isActive, disabled: isSurplusNegative }}
-                            >
-                              <View style={[
-                                styles.dot,
-                                { borderColor: theme.colors.accent.strong },
-                                isActive ? { backgroundColor: theme.colors.accent.strong } : { backgroundColor: 'transparent', borderColor: theme.colors.border.default },
-                                isSurplusNegative ? { borderColor: theme.colors.border.default, opacity: 0.5 } : null
-                              ]} />
-                            </Pressable>
-                          </View>
-                          <View style={styles.rowBody}>
-                            <Text style={[
-                              styles.rowTitle,
-                              { color: theme.colors.text.primary, ...theme.typography.rowValue },
-                              isActive ? { color: theme.colors.accent.strong } : null
-                            ]}>{scenario.name}</Text>
-                            <Text style={[styles.rowSubtext, { color: theme.colors.text.secondary }]}>{previewText}</Text>
-                          </View>
-                        </View>
-                      </View>
-                    </Swipeable>
-                  </View>
-                );
-              })}
+                      <ListRow
+                        title={scenario.name}
+                        subtitle={getScenarioPreviewText(scenario, state.assets, state.liabilities)}
+                        leading={radio(isActive, isSurplusNegative)}
+                        disabled={isSurplusNegative}
+                        onPress={() => handleActivateScenario(scenario.id)}
+                      />
+                    </SwipeRowContainer>
+                  );
+                })
+              )}
+              <ListRow
+                title="+ Create Scenario"
+                disabled={isSurplusNegative}
+                divider={false}
+                onPress={() => navigation.navigate('ScenarioEditor', { scenarioId: undefined })}
+              />
             </View>
-          )}
-
-          {/* Create Scenario Row */}
-          <Divider />
-          <Pressable
-            onPress={() => {
-              if (!isSurplusNegative) {
-                navigation.navigate('ScenarioEditor', { scenarioId: undefined });
-              }
-            }}
-            disabled={isSurplusNegative}
-            style={({ pressed }) => [
-              styles.createRow,
-              pressed ? { backgroundColor: theme.colors.surface.secondary } : null,
-              isSurplusNegative ? styles.createRowDisabled : null
-            ]}
-          >
-            <Text style={[
-              styles.createRowText,
-              { color: theme.colors.accent.strong, ...theme.typography.rowValue },
-              isSurplusNegative ? { color: theme.colors.text.muted } : null
-            ]}>
-              + Create Scenario
-            </Text>
-          </Pressable>
+          </GlassCard>
         </View>
       </ScrollView>
 
-      {/* Delete confirmation modal */}
-      {pendingDeleteId ? (
-        <Modal transparent={true} visible={true} animationType="fade" onRequestClose={cancelDelete}>
-          <View style={[styles.deleteModalBackdrop, { backgroundColor: theme.colors.overlay.scrim }]}>
-            <View style={[styles.deleteModalContent, { backgroundColor: theme.colors.surface.solid, borderRadius: theme.radius.large }]}>
-              <Text style={[
-                styles.deleteModalTitle,
-                { color: theme.colors.text.primary, ...theme.typography.valueMedium }
-              ]}>Delete scenario?</Text>
-              <Text style={[
-                styles.deleteModalMessage,
-                { color: theme.colors.text.secondary, ...theme.typography.input }
-              ]}>This action cannot be undone.</Text>
-              <View style={styles.deleteModalActions}>
-                <Pressable
-                  onPress={cancelDelete}
-                  style={({ pressed }) => [
-                    styles.deleteModalButton,
-                    styles.deleteModalButtonCancel,
-                    {
-                      backgroundColor: theme.colors.surface.secondary,
-                      borderColor: theme.colors.border.default,
-                      borderRadius: theme.radius.medium,
-                    },
-                    pressed ? { backgroundColor: theme.colors.border.hairline } : null
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                >
-                  <Text style={[
-                    styles.deleteModalButtonCancelText,
-                    { color: theme.colors.text.legend, ...theme.typography.button }
-                  ]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmDelete}
-                  style={({ pressed }) => [
-                    styles.deleteModalButton,
-                    styles.deleteModalButtonConfirm,
-                    { backgroundColor: theme.colors.negative.text, borderRadius: theme.radius.medium },
-                    pressed ? { backgroundColor: theme.colors.negative.bg } : null
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Delete"
-                >
-                  <Text style={[
-                    styles.deleteModalButtonConfirmText,
-                    { color: theme.colors.text.primary, ...theme.typography.button }
-                  ]}>Delete</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-      </SketchBackground>
-    </SafeAreaView>
+      <ConfirmSheet visible={!!pendingDeleteId} title="Delete scenario?" onConfirm={confirmDelete} onCancel={cancelDelete} />
+    </GlassScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: layout.screenPaddingBottom,
-  },
-  section: {
-    marginTop: layout.sectionGap,
-    paddingHorizontal: layout.screenPadding,
-  },
-  hr: {
-    height: 1,
-    marginTop: layout.sectionTitleBottom,
-    marginBottom: layout.componentGap,
-  },
-  list: {
-    gap: spacing.zero,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  rowMain: {
-    flex: 1,
-    height: ROW_HEIGHT,
-    paddingHorizontal: layout.rowPaddingHorizontal,
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  dotContainer: {
-    width: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: layout.componentGap,
-  },
-  dotPressable: {
-    padding: spacing.sm,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.small,
-    borderWidth: 1.5,
-  },
-  rowBody: {
-    flex: 1,
-  },
-  rowTitle: {
-    ...typography.rowValue,
-    marginBottom: 2,
-  },
-  rowSubtext: {
-    ...typography.input,
-  },
-  emptyState: {
-    paddingVertical: layout.sectionGap,
-    alignItems: 'center',
-  },
-  emptyText: {
-    ...typography.input,
-    fontStyle: 'italic',
-  },
-  createRow: {
-    paddingVertical: layout.rowPaddingVertical,
-    paddingHorizontal: layout.rowPaddingHorizontal,
-    marginTop: layout.componentGap,
-  },
-  createRowText: {
-    ...typography.rowValue,
-  },
-  swipeableContainer: {
-    height: ROW_HEIGHT,
-    overflow: 'hidden',
-  },
-  swipeActionsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    height: ROW_HEIGHT,
-    paddingLeft: spacing.hair,
-    paddingRight: spacing.hair,
-    paddingVertical: spacing.tiny,
-    backgroundColor: 'transparent',
-    gap: spacing.tiny,
-  },
-  swipeActionEdit: {
-    width: 35,
-    height: ROW_HEIGHT - 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    // borderRadius set inline with theme.radius.medium
-  },
-  swipeActionDelete: {
-    width: 35,
-    height: ROW_HEIGHT - 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    // borderRadius set inline with theme.radius.medium
-    marginLeft: spacing.xs,
-  },
-  deleteModalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.section,
-  },
-  deleteModalContent: {
-    // borderRadius set inline with theme.radius.large
-    padding: spacing.section,
-    width: '100%',
-    maxWidth: 320,
-  },
-  deleteModalTitle: {
-    ...typography.valueMedium,
-    marginBottom: spacing.sm,
-  },
-  deleteModalMessage: {
-    ...typography.input,
-    marginBottom: layout.sectionGap,
-  },
-  deleteModalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.base,
-  },
-  deleteModalButton: {
-    paddingVertical: layout.inputPadding,
-    paddingHorizontal: spacing.section,
-    // borderRadius set inline with theme.radius.medium
-    minWidth: 80,
-    alignItems: 'center',
-  },
-  deleteModalButtonCancel: {
-    borderWidth: 1,
-  },
-  deleteModalButtonConfirm: {
-    // backgroundColor set inline
-  },
-  deleteModalButtonCancelText: {
-    ...typography.button,
-  },
-  deleteModalButtonConfirmText: {
-    ...typography.button,
-  },
-  warningBanner: {
-    marginTop: layout.sectionGap,
-    marginHorizontal: layout.screenPadding,
-    padding: layout.blockPadding,
-    // borderRadius set inline with theme.radius.medium
-    borderWidth: 1,
-  },
-  warningBannerText: {
-    ...typography.input,
-  },
-  rowDisabled: {
-    opacity: 0.5,
-  },
-  dotPressableDisabled: {
-    opacity: 0.5,
-  },
-  dotDisabled: {
-    opacity: 0.5,
-  },
-  createRowDisabled: {
-    opacity: 0.5,
-  },
-  createRowTextDisabled: {
-    // color set inline
-  },
-});
